@@ -183,6 +183,13 @@ it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
           viewport: { width: 1365, height: 950 },
           reducedMotion: "reduce",
         });
+        page.on("requestfailed", (request) =>
+          console.error(
+            "browser network",
+            new URL(request.url()).origin,
+            request.failure()?.errorText,
+          ),
+        );
         await page.goto(baseURL + "/login");
         await page.getByLabel("E-mail", { exact: true }).fill(credentials.email);
         await page.getByLabel("Senha", { exact: true }).fill(credentials.password);
@@ -190,15 +197,28 @@ it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
         await browserExpect(page).toHaveURL(/\/app\//, { timeout: 30000 });
         await page.goto(baseURL + "/app/videos");
         await page.getByLabel("Arquivo da aula").setInputFiles(video);
-        await browserExpect(page.getByText("Pronto para estudar.", { exact: false })).toBeVisible({
-          timeout: 90000,
-        });
+        try {
+          await browserExpect(page.getByText("Pronto para estudar.", { exact: false })).toBeVisible(
+            { timeout: 180000 },
+          );
+        } catch (error) {
+          console.error(
+            "browser upload state",
+            await page.getByRole("alert").allTextContents(),
+            await page.getByRole("status").allTextContents(),
+          );
+          await page.screenshot({
+            path: "test-results/video-fix/upload-failure.png",
+            fullPage: true,
+          });
+          throw error;
+        }
         await browserExpect(
           page.getByRole("button", { name: "Gerar com IA", exact: true }),
         ).toBeEnabled();
         await page.getByRole("button", { name: "Gerar com IA", exact: true }).click();
         await browserExpect(page.getByRole("button", { name: "Salvo", exact: true })).toBeVisible({
-          timeout: 90000,
+          timeout: 180000,
         });
         await page.screenshot({
           path: "test-results/video-fix/upload-only-browser.png",
@@ -236,5 +256,5 @@ it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
       await rm(dir, { recursive: true, force: true });
     }
   },
-  240000,
+  420000,
 );

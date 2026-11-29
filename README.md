@@ -165,7 +165,7 @@ docs/                      # Operação, avaliações e planejamento de entregas
 | :------------- | :------------------------- | :-------------------------------------------- | :------------------------------------- |
 | Persistência   | SQLite no servidor         | PostgreSQL e Storage                          | Memória                                |
 | Acesso         | E-mail e senha próprios    | Supabase Auth; Google opcional                | Sem conta real                         |
-| Recuperação    | Link por e-mail             | Fluxo de recuperação por e-mail               | Não se aplica                          |
+| Recuperação    | Link por e-mail            | Fluxo de recuperação por e-mail               | Não se aplica                          |
 | Infraestrutura | Node com disco persistente | Projeto Supabase e servidor da aplicação      | A mesma aplicação, com Repo em memória |
 | Indicação      | Hospedagem independente    | Instalações que preferem serviços gerenciados | Explorar a interface                   |
 

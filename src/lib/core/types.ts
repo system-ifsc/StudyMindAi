@@ -3,6 +3,8 @@ export type Priority = 1 | 2 | 3;
 
 export interface Profile {
   id: string;
+  education?: import("./education").Education | null | undefined;
+  academic?: import("./academic").AcademicProfile | null | undefined;
   display_name: string;
   course: string;
   objective: string;
@@ -14,6 +16,9 @@ export interface Profile {
 }
 
 export interface Subject {
+  academic_key?: string | null | undefined;
+  academic_phase?: number | null | undefined;
+  academic_hours?: number | null | undefined;
   id: string;
   name: string;
   color: string;
@@ -42,6 +47,7 @@ export interface StudySession {
   minutes: number;
 }
 export interface Flashcard {
+  reviews?: { grade: 0 | 1 | 2 | 3; on: string }[] | undefined;
   id: string;
   subject_id: string | null;
   front: string;
@@ -58,12 +64,17 @@ export interface Goal {
   done: boolean;
 }
 export interface Material {
+  folder?: string | undefined;
+  favorite?: boolean | undefined;
+  source_url?: string | null | undefined;
+  source_type?: "transcript" | null | undefined;
+  academic_key?: string | null | undefined;
   id: string;
   name: string;
   kind: "txt" | "md" | "pdf";
   content: string;
   updated_at?: string;
-  subject_id?: string | null;
+  subject_id?: string | null | undefined;
 }
 export interface QuizAnswer {
   id: string;

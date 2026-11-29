@@ -1,12 +1,31 @@
+import {
+  visibleEducationSubjects,
+  visibleEducationMaterials,
+  filterEducationReferences,
+  educationScopeKey,
+} from "@/lib/core/education";
+import {
+  prioritizeAcademicSubjects,
+  prioritizeAcademicMaterials,
+} from "@/lib/core/academic-import";
 import { createContext, useContext, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { Repo, NewRow } from "@/lib/repo/types";
+import type { Repo, NewRow, RecordFilter } from "@/lib/repo/types";
 import { TABLES, type TableName, type Tables, type Profile } from "@/lib/core/types";
 
 const Ctx = createContext<Repo | null>(null);
+const AcademicCtx = createContext<Profile | null>(null);
+function AcademicPriorityProvider({ children }: { children: ReactNode }) {
+  const profile = useProfile();
+  return <AcademicCtx.Provider value={profile.data ?? null}>{children}</AcademicCtx.Provider>;
+}
 export function DataProvider({ repo, children }: { repo: Repo; children: ReactNode }) {
-  return <Ctx.Provider value={repo}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={repo}>
+      <AcademicPriorityProvider>{children}</AcademicPriorityProvider>
+    </Ctx.Provider>
+  );
 }
 export function useRepo() {
   const r = useContext(Ctx);
@@ -26,9 +45,32 @@ const key = (repo: Repo, t: string) => {
   return [repo.mode, id, t];
 };
 
-export function useTable<T extends TableName>(table: T) {
+export function useTable<T extends TableName>(table: T, filter?: RecordFilter) {
   const repo = useRepo();
-  return useQuery<Tables[T][]>({ queryKey: key(repo, table), queryFn: () => repo.list(table) });
+  const academic = useContext(AcademicCtx);
+  const roster = useQuery({
+    queryKey: key(repo, "subjects"),
+    queryFn: () => repo.list("subjects"),
+  });
+  return useQuery<Tables[T][]>({
+    queryKey: filter ? [...key(repo, table), filter] : key(repo, table),
+    queryFn: () =>
+      filter && filter.values.length === 0 ? Promise.resolve([]) : repo.list(table, filter),
+    select: (allRows) => {
+      const rows = filterEducationReferences(allRows, roster.data ?? [], academic);
+      return table === "subjects"
+        ? (prioritizeAcademicSubjects(
+            visibleEducationSubjects(rows as Tables["subjects"][], academic),
+            academic?.academic,
+          ) as Tables[T][])
+        : table === "materials"
+          ? (prioritizeAcademicMaterials(
+              visibleEducationMaterials(rows as Tables["materials"][], academic),
+              academic?.academic,
+            ) as Tables[T][])
+          : rows;
+    },
+  });
 }
 export function useProfile() {
   const repo = useRepo();
@@ -52,7 +94,17 @@ export function useSave<A>(
   });
 }
 export const useInsert = <T extends TableName>(t: T, success = "Salvo") =>
-  useSave<NewRow<T>>((r, row) => r.insert(t, row), { invalidate: [t], success });
+  useSave<NewRow<T>>(
+    async (r, row) => {
+      if (t === "subjects" || t === "materials") {
+        const scope = educationScopeKey(await r.getProfile());
+        if (scope && !(row as { academic_key?: string }).academic_key)
+          row = { ...row, academic_key: `${scope}manual` };
+      }
+      await r.insert(t, row);
+    },
+    { invalidate: [t], success },
+  );
 export const useUpdate = <T extends TableName>(t: T, success?: string) =>
   useSave<{ id: string; patch: Partial<Tables[T]> }>((r, a) => r.update(t, a.id, a.patch), {
     invalidate: [t],

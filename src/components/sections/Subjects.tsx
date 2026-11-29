@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Plus, Pencil } from "lucide-react";
 import { useInsert, useRemove, useTable, useUpdate, useProfile } from "@/hooks/use-data";
@@ -28,7 +29,10 @@ import type { Subject } from "@/lib/core/types";
 
 export function Subjects() {
   const profile = useProfile();
-  const course = findCourse(profile.data?.course ?? "");
+  const course =
+    profile.data?.academic || profile.data?.education
+      ? undefined
+      : findCourse(profile.data?.course ?? "");
   const subjects = useTable("subjects"),
     tasks = useTable("tasks"),
     sessions = useTable("study_sessions");
@@ -50,11 +54,19 @@ export function Subjects() {
   const list = (subjects.data ?? []).filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
+      {profile.data?.education && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {profile.data.education.course_name} · {profile.data.education.year}º{" "}
+          {profile.data.education.level === "technical" ? "semestre" : "ano"}.{" "}
+          <Link to="/onboarding" className="text-primary underline">
+            Alterar curso ou ano escolar
+          </Link>
+        </p>
+      )}
       {course && (
         <Panel title={course.name}>
           <p className="mb-3 text-sm text-muted-foreground">
-            Sugestões de disciplinas para seu curso. Adicione somente as que fazem parte dos seus
-            estudos.
+            Adicione as disciplinas que você cursa.
           </p>
           <div className="flex flex-wrap gap-2">
             {course.subjects.map((name) => (
@@ -76,9 +88,13 @@ export function Subjects() {
           </div>
         </Panel>
       )}
+      {profile.data?.education?.level === "technical" && !profile.data.academic && (
+        <Panel title={`Semestre ${profile.data.education.year}`}>
+          Importe e confirme o PPC em Configurações para carregar as disciplinas deste semestre.
+        </Panel>
+      )}
       <PageHeader
         title="Disciplinas"
-        description="Organize o seu curso em disciplinas; atividades, cartões e sessões podem ser ligados a elas."
         actions={
           <Button onClick={() => setEdit("new")}>
             <Plus className="size-4" aria-hidden />

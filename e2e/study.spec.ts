@@ -39,6 +39,23 @@ test.beforeEach(async ({ page }) => {
   await register(page);
 });
 
+test("continua sem PPC com disciplina manual e histórico persistente", async ({ page }) => {
+  await page.goto("/app/configuracoes");
+  await page.getByRole("button", { name: /Personalização acadêmica/ }).click();
+  await expect(page.getByText("O PPC é opcional.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "continuar com suas disciplinas e materiais" }).click();
+  await page.getByRole("button", { name: "Nova disciplina", exact: true }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Disciplina informada pelo estudante");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.reload();
+  await expect(
+    page.getByText("Disciplina informada pelo estudante", { exact: true }),
+  ).toBeVisible();
+  const response = await page.request.post("/api/local", { data: { op: "profile" } });
+  expect((await response.json()).data.academic ?? null).toBeNull();
+});
+
 test("a mesma conta compartilha dados entre site e outro dispositivo", async ({
   page,
   browser,
@@ -295,6 +312,7 @@ test("material agenda revisões persistentes e cartões alimentam associação",
     });
   }
   await page.goto("/app/flashcards");
+  await page.getByRole("button", { name: "Meus conjuntos", exact: true }).click();
   await page.getByRole("button", { name: "Começar associação" }).click();
   await page.getByRole("button", { name: "DNA?", exact: true }).click();
   await page.getByRole("button", { name: "Material genético", exact: true }).click();
@@ -359,6 +377,7 @@ test("revisão para prova, retomada do Foco e caderno de erros usam os dados rea
   await expect(page.getByLabel("Duração do ciclo (min)")).toBeDisabled();
   await page.getByRole("button", { name: "Descartar sessão" }).click();
   await page.goto("/app/exercicios");
+  await page.getByRole("button", { name: "Histórico e erros", exact: true }).click();
   await page.getByRole("button", { name: /Qual é o coeficiente b/ }).click();
   await page.getByRole("radio", { name: "−5", exact: true }).check();
   await page

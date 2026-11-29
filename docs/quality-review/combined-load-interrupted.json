@@ -1,0 +1,21 @@
+{
+  "status": "interrupted",
+  "conditions": "HTTP load, Vitest and two Chromium workers running simultaneously on a 3653 MB machine",
+  "observedFailure": "fetch failed / ECONNRESET during the 5000-record stage",
+  "observedMemoryMB": {
+    "total": 3653,
+    "available": 949,
+    "swapUsed": 1199
+  },
+  "lastCompletedSample": {
+    "records": 5000,
+    "filtered": false,
+    "concurrency": 4,
+    "requests": 8,
+    "p50Ms": 6840,
+    "p95Ms": 7777,
+    "responseBytes": 3750010,
+    "returnedRows": 5000
+  },
+  "interpretation": "Resource contention is a hypothesis supported by memory pressure, not a proven root cause. This run is not counted as a passed load test. Repeat serially; retain this failure."
+}

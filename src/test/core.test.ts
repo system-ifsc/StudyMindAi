@@ -1,3 +1,29 @@
+import {
+  educationSchema,
+  educationQuestions,
+  educationScopeKey,
+  filterEducationReferences,
+  selectedEducationCourse,
+  educationAllowsCourse,
+  schoolSubjects,
+  schoolSubjectRows,
+  visibleEducationSubjects,
+} from "@/lib/core/education";
+import { academicImportPlan, rankAcademicDocuments } from "@/lib/core/academic";
+import {
+  academicDiscoveryScore,
+  academicEducationPriority,
+  institutionalAcronyms,
+  institutionalSearchForms,
+} from "@/lib/core/academic-discovery";
+import {
+  academicKey,
+  matchesAcademic,
+  phaseSubjects,
+  academicMaterial,
+  academicContext,
+  isOfficialAcademicUrl,
+} from "@/lib/core/academic";
 import { isPasswordRecoveryLink } from "@/lib/core/password-recovery";
 import { buildAdaptivePlan } from "@/lib/core/adaptive-plan";
 import {
@@ -7,6 +33,82 @@ import {
 } from "@/lib/core/assistant";
 import { authErrorMessage, passwordResetError } from "@/lib/core/auth-errors";
 import { describe, expect, it } from "vitest";
+
+describe("descoberta acadêmica sem cadastro prévio", () => {
+  it("dá prioridade apenas a técnico concomitante, ensino médio e fundamental", () => {
+    for (const course of [
+      "Técnico em Mecatrônica Concomitante",
+      "Ensino Médio",
+      "Ensino Fundamental",
+    ])
+      expect(academicEducationPriority(course)).toBe(20);
+    for (const course of [
+      "Técnico integrado ao ensino médio",
+      "Técnico subsequente",
+      "Técnico em Mecatrônica",
+      "Bacharelado",
+      "Licenciatura",
+      "Tecnologia em Sistemas",
+    ])
+      expect(academicEducationPriority(course)).toBe(0);
+    expect(academicDiscoveryScore("Técnico em Mecatrônica concomitante", {})).toBeGreaterThan(
+      academicDiscoveryScore("Técnico em Mecatrônica integrado", {}),
+    );
+  });
+  it("aceita sigla explícita em nome completo sem adivinhar abreviações oficiais", () => {
+    expect(institutionalAcronyms("Instituto Federal do Rio Grande do Sul (IFRS)")).toEqual([
+      "ifrs",
+    ]);
+    expect(institutionalAcronyms("UTFPR")).toEqual(["utfpr"]);
+    expect(institutionalAcronyms("Universidade sem sigla informada")).toEqual([]);
+  });
+  it("prioriza nível técnico e o catálogo do câmpus diante de cursos superiores homônimos", () => {
+    const identity = { course: "Técnico em Desenvolvimento de Sistemas", campus: "Canoas" };
+    expect(
+      academicDiscoveryScore("Curso Técnico em Desenvolvimento de Sistemas", identity),
+    ).toBeGreaterThan(
+      academicDiscoveryScore("Tecnologia em Análise e Desenvolvimento de Sistemas", identity),
+    );
+    expect(
+      academicDiscoveryScore("https://estude.edu.br/cursos/unidade/canoas/", identity),
+    ).toBeGreaterThan(
+      academicDiscoveryScore("Tecnologia em Análise e Desenvolvimento de Sistemas", identity),
+    );
+  });
+  it("usa busca pública declarada Plone ou Liferay sem executar scripts nem enviar tokens", () => {
+    expect(
+      institutionalSearchForms(
+        '<form action="/@@search" method="get"><input name="SearchableText" type="search"><input name="p_auth" type="hidden" value="never-copy"></form>',
+        "https://portal.edu.br/",
+        "Computação",
+      ),
+    ).toEqual(["https://portal.edu.br/@@search?SearchableText=Computa%C3%A7%C3%A3o"]);
+    expect(
+      institutionalSearchForms(
+        '<meta content="Liferay"><form action="/cursos"><input name="q" type="text" class="search-bar-keywords-input"></form>',
+        "https://portal.edu.br/",
+        "Mecatrônica",
+      ),
+    ).toEqual(["https://portal.edu.br/search?q=Mecatr%C3%B4nica"]);
+  });
+  it("não envia consultas para outro domínio, POST, javascript ou HTTP", () => {
+    for (const action of ["https://other.edu.br/", "http://portal.edu.br/", "javascript:alert(1)"])
+      expect(
+        institutionalSearchForms(
+          `<form action="${action}"><input name="q"></form>`,
+          "https://portal.edu.br/",
+          "curso",
+        ),
+      ).toEqual([]);
+    expect(
+      institutionalSearchForms(
+        '<form action="/search" method="post"><input name="q"></form>',
+        "https://portal.edu.br/",
+        "curso",
+      ),
+    ).toEqual([]);
+  });
+});
 
 describe("erros de autenticação", () => {
   it("distingue limite de envio de e-mails de limite de solicitações", () => {
@@ -91,6 +193,7 @@ describe("catálogo de cursos", () => {
       "Mecatrônica",
       "Ensino médio",
       "ENEM e vestibulares",
+      "Ensino fundamental",
       "Outro curso",
     ]);
     for (const course of COURSES) expect(course.subjects.length).toBeGreaterThan(0);
@@ -1045,4 +1148,589 @@ it("preserva a ordem bibliográfica independentemente dos IDs novos de uma resta
     position: 1,
   });
   expect(citationDetails("Fonte antiga", messageSourceId(message, 2), message).position).toBe(2);
+});
+
+describe("personalização acadêmica por PPC", () => {
+  const identity = {
+    institution: "IFSC",
+    campus: "Lages",
+    course: "Técnico em Mecatrônica",
+    modality: "Concomitante",
+    phase: 1,
+  };
+  const curriculum = {
+    ...identity,
+    version: "2025",
+    effective_from: 2025,
+    subjects: [
+      {
+        code: "MAT",
+        name: "Matemática",
+        phase: 1,
+        hours: 60,
+        syllabus: "Álgebra",
+        contents: [],
+        objectives: [],
+        competencies: [],
+        bibliography: [],
+        prerequisites: [],
+        evidence: "Matemática: fase 1, 60 horas",
+      },
+      {
+        code: "AUT",
+        name: "Automação",
+        phase: 2,
+        hours: null,
+        syllabus: "",
+        contents: [],
+        objectives: [],
+        competencies: [],
+        bibliography: [],
+        prerequisites: [],
+        evidence: "Automação, segunda fase",
+      },
+    ],
+  };
+  it("distingue instituições, cursos semelhantes, câmpus e modalidades", () => {
+    expect(matchesAcademic(identity, curriculum)).toBe(true);
+    for (const patch of [
+      { institution: "Outra universidade" },
+      { campus: "Florianópolis" },
+      { course: "Engenharia Mecatrônica" },
+      { modality: "Integrado" },
+    ])
+      expect(matchesAcademic({ ...identity, ...patch }, curriculum)).toBe(false);
+    expect(academicKey({ ...identity, campus: "LAGES" })).toBe(academicKey(identity));
+  });
+  it("seleciona disciplinas por fase sem alterar a matriz nem inventar carga horária", () => {
+    const document = {
+      id: "ppc",
+      identity_key: academicKey(identity),
+      source_url: "https://www.ifsc.edu.br/ppc.pdf",
+      official: true,
+      checked_at: "2026-11-25",
+      expires_at: "2026-12-25",
+      curriculum,
+    };
+    const p = { identity, document };
+    expect(phaseSubjects(p).map((s) => s.name)).toEqual(["Matemática"]);
+    expect(phaseSubjects({ ...p, identity: { ...identity, phase: 2 } })[0]?.hours).toBeNull();
+    expect(academicMaterial(p, curriculum.subjects[0]!)).toContain(document.source_url);
+    expect(academicContext(p)).toContain("2025");
+    expect(curriculum.subjects).toHaveLength(2);
+  });
+  it("rejeita links não oficiais, credenciais, portas e protocolos perigosos", () => {
+    expect(isOfficialAcademicUrl("https://www.ifsc.edu.br/ppc.pdf")).toBe(true);
+    for (const url of [
+      "http://www.ifsc.edu.br/a",
+      "https://ifsc.edu.br.attacker.example/a",
+      "file:///etc/passwd",
+      "https://user:pass@ifsc.edu.br/a",
+      "https://ifsc.edu.br:444/a",
+      "https://127.0.0.1/a",
+    ])
+      expect(isOfficialAcademicUrl(url)).toBe(false);
+    expect(isOfficialAcademicUrl("https://university.example/ppc", ["university.example"])).toBe(
+      true,
+    );
+  });
+});
+
+it("prioriza a versão aplicável ao ingresso e importa sem duplicar nem remover histórico", () => {
+  const identity = {
+    institution: "Universidade B",
+    campus: "B",
+    course: "Curso B",
+    modality: "Presencial",
+    phase: 1,
+    entry_year: 2024,
+  };
+  const document = {
+    id: "ppc",
+    identity_key: academicKey(identity),
+    source_url: "https://example.edu.br/ppc.pdf",
+    official: true,
+    checked_at: "2026-11-25",
+    expires_at: "2026-12-25",
+    curriculum: {
+      institution: identity.institution,
+      campus: identity.campus,
+      course: identity.course,
+      modality: identity.modality,
+      version: "2023",
+      effective_from: 2023,
+      subjects: [
+        {
+          code: "MAT",
+          name: "Matemática",
+          phase: 1,
+          hours: 60,
+          syllabus: "Álgebra",
+          contents: [],
+          objectives: [],
+          competencies: [],
+          bibliography: [],
+          prerequisites: [],
+          evidence: "Matemática fase 1, 60 horas",
+        },
+      ],
+    },
+  };
+  const newer = {
+    ...document,
+    id: "new",
+    curriculum: { ...document.curriculum, version: "2025", effective_from: 2025 },
+  };
+  expect(rankAcademicDocuments([newer, document], identity.entry_year).map((d) => d.id)).toEqual([
+    "ppc",
+    "new",
+  ]);
+  const historical = [{ id: "history", name: "Disciplina anterior", color: "blue" }];
+  let n = 0;
+  const additions = academicImportPlan({ identity, document }, historical, [], () => String(++n));
+  expect(additions.subjects).toHaveLength(1);
+  expect(additions.materials).toHaveLength(1);
+  expect(
+    academicImportPlan(
+      { identity, document },
+      [...historical, ...additions.subjects],
+      additions.materials,
+      () => String(++n),
+    ),
+  ).toEqual({ subjects: [], materials: [] });
+  expect(historical).toHaveLength(1);
+});
+
+it("identifica disciplinas por currículo e prioriza sugestões dependentes da instituição", async () => {
+  const { academicRows, academicSuggestions } = await import("@/lib/core/academic-import");
+  const identity = {
+    institution: "Universidade A",
+    campus: "A",
+    course: "Curso A",
+    modality: "Presencial",
+    phase: 1,
+  };
+  const document = {
+    id: "doc",
+    identity_key: "key",
+    source_url: "https://a.edu.br/ppc",
+    official: true,
+    checked_at: "2026-11-25",
+    expires_at: "2026-12-25",
+    curriculum: {
+      ...identity,
+      version: "1",
+      effective_from: 2020,
+      subjects: [
+        {
+          code: "MAT",
+          name: "Matemática",
+          phase: 1,
+          hours: 60,
+          syllabus: "Álgebra",
+          contents: [],
+          objectives: [],
+          competencies: [],
+          bibliography: [],
+          prerequisites: [],
+          evidence: "Matemática: fase 1",
+        },
+      ],
+    },
+  };
+  const other = {
+    ...document,
+    curriculum: { ...document.curriculum, institution: "Universidade B", campus: "B" },
+  };
+  expect(academicSuggestions([document, other], identity, "campus")).toEqual(["A"]);
+  const first = academicRows("owner", { identity, document }),
+    second = academicRows("owner", {
+      identity: { ...identity, institution: "Universidade B", campus: "B" },
+      document: other,
+    });
+  expect(first.subjects[0]!.id).not.toBe(second.subjects[0]!.id);
+  expect(academicRows("owner", { identity, document })).toEqual(first);
+});
+
+it("planeja conteúdo da fase atual dentro da disponibilidade e considera as sessões registradas", async () => {
+  const { academicRows, academicStudyNeeds } = await import("@/lib/core/academic-import");
+  const { buildAdaptivePlan } = await import("@/lib/core/adaptive-plan");
+  const identity = {
+    institution: "Universidade de teste",
+    campus: "A",
+    course: "Curso A",
+    modality: "Presencial",
+    phase: 1,
+  };
+  const subject = (code: string, hours: number) => ({
+    code,
+    name: code,
+    phase: 1,
+    hours,
+    syllabus: "Conteúdo oficial",
+    contents: ["Conteúdo"],
+    objectives: [],
+    competencies: [],
+    bibliography: [],
+    prerequisites: [],
+    evidence: "Disciplina da primeira fase",
+  });
+  const document = {
+    id: "doc",
+    identity_key: "key",
+    source_url: "https://example.edu.br/ppc",
+    official: true,
+    checked_at: "2026-11-25",
+    expires_at: "2026-12-25",
+    curriculum: {
+      ...identity,
+      version: "1",
+      effective_from: 2020,
+      subjects: [subject("MAT", 120), subject("FIS", 60)],
+    },
+  };
+  const academic = { identity, document },
+    rows = academicRows("owner", academic);
+  const plan = buildAdaptivePlan(
+    [],
+    [60, 60, 60, 60, 60, 0, 0],
+    "2026-11-23",
+    rows.subjects,
+    [],
+    [],
+    7,
+    15,
+    {},
+    academic,
+  );
+  expect(plan.blocks.length).toBeGreaterThan(0);
+  expect(plan.blocks.reduce((n, b) => n + b.minutes, 0)).toBeLessThanOrEqual(300);
+  expect(plan.blocks.every((b) => b.title.startsWith("Estudo sugerido do PPC:"))).toBe(true);
+  const before = academicStudyNeeds(academic, rows.subjects, [], 300);
+  const sessions = [
+    {
+      id: "session",
+      client_id: "client",
+      subject_id: rows.subjects[0]!.id,
+      task_id: null,
+      title: "MAT",
+      started_at: "2026-11-22T10:00:00Z",
+      ended_at: "2026-11-22T11:00:00Z",
+      minutes: 6000,
+    },
+  ];
+  const after = academicStudyNeeds(academic, rows.subjects, sessions, 300);
+  expect(after[0]!.minutes).toBeLessThan(before[0]!.minutes);
+});
+
+it("não transforma a menção a um curso semelhante em identidade oficial do PPC", async () => {
+  const { extractLabelledCurriculum } = await import("@/lib/core/academic-extract");
+  const text =
+    "IFSC Campus: Lages\nNome do curso: Curso Técnico em Eletromecânica\nForma de oferta: Concomitante\nEste curso compartilha unidades com Técnico em Mecatrônica.\nUnidade Curricular: Matemática CH*: 60 horas Semestre: I\nConhecimentos: Álgebra\nHabilidades: Calcular";
+  expect(
+    extractLabelledCurriculum(text, {
+      institution: "IFSC",
+      campus: "Lages",
+      course: "Técnico em Mecatrônica",
+      modality: "Concomitante",
+      phase: 1,
+    }),
+  ).toBeNull();
+  expect(
+    extractLabelledCurriculum(text, {
+      institution: "IFSC",
+      campus: "Lages",
+      course: "Técnico em Eletromecânica",
+      modality: "Concomitante",
+      phase: 1,
+    })?.course,
+  ).toBe("Técnico em Eletromecânica");
+  expect(
+    extractLabelledCurriculum(text, {
+      institution: "IFSC",
+      campus: "Florianópolis",
+      course: "Técnico em Eletromecânica",
+      modality: "Concomitante",
+      phase: 1,
+    }),
+  ).toBeNull();
+});
+
+// Workspace rules remain independent of React and persistence.
+import {
+  libraryMaterials,
+  reviewWithHistory,
+  studyProgress,
+  wrongQuestionIds,
+} from "@/lib/core/study-workspace";
+import {
+  parseTranscript,
+  transcriptText,
+  validateSummaryTimestamps,
+  videoSourceUrl,
+} from "@/lib/core/video";
+
+describe("biblioteca, revisão e transcrições", () => {
+  it("preserva os tempos SRT e remove tags das legendas", () => {
+    const segments = parseTranscript(
+      "1\n00:00:02,500 --> 00:00:06,000\n<b>SQL</b> consulta dados.\n\n2\n00:00:07,000 --> 00:00:10,000\nWHERE filtra registros.",
+    );
+    expect(segments[0]).toEqual({ start: 2.5, end: 6, text: "SQL consulta dados." });
+    expect(transcriptText(segments)).toContain("[00:00:07] WHERE");
+  });
+  it("importa WebVTT com identificador e configurações de cue", () => {
+    expect(
+      transcriptText(
+        parseTranscript("WEBVTT\n\nintro\n00:01.000 --> 00:04.000 align:start\nIntrodução"),
+      ),
+    ).toBe("[00:00:01] Introdução");
+  });
+  it("não inventa tempos para texto simples", () => {
+    expect(transcriptText(parseTranscript("Uma aula sem tempos."))).toBe("Uma aula sem tempos.");
+  });
+  it("recusa legendas com tempos inválidos ou fora de ordem", () => {
+    expect(() => parseTranscript("00:00:09 --> 00:00:01\nInválida")).toThrow();
+    expect(() => parseTranscript("00:00:09 --> 00:00:12\nA\n\n00:00:01 --> 00:00:03\nB")).toThrow();
+    expect(() => parseTranscript("errado --> errado\nA")).toThrow();
+  });
+  it("limita a transcrição e rejeita conteúdo vazio", () => {
+    expect(() => parseTranscript(" ")).toThrow();
+    expect(parseTranscript("a".repeat(200000))[0]!.text).toHaveLength(200000);
+    expect(() => parseTranscript("a".repeat(200001))).toThrow();
+  });
+  it("rejeita tempos inventados em resumos", () => {
+    expect(() => validateSummaryTimestamps("[00:00:15] assunto", "[00:00:02] assunto")).toThrow();
+    expect(() =>
+      validateSummaryTimestamps("[00:00:02] assunto", "[00:00:02] assunto"),
+    ).not.toThrow();
+    expect(() => validateSummaryTimestamps("[00:00:02] assunto", "sem tempos")).toThrow();
+  });
+  it("somente aceita links HTTPS sem credenciais", () => {
+    expect(videoSourceUrl("")).toBeNull();
+    expect(videoSourceUrl("https://example.com/aula")).toBe("https://example.com/aula");
+    expect(() => videoSourceUrl("javascript:alert(1)")).toThrow();
+    expect(() => videoSourceUrl("https://user:secret@example.com/")).toThrow();
+  });
+  it("mantém somente os erros ainda não corrigidos pela resposta mais recente", () => {
+    const answers = [
+      { id: "a", question_id: "q", topic: "SQL", correct: false, answered_at: "2026-11-01" },
+      { id: "b", question_id: "q", topic: "SQL", correct: true, answered_at: "2026-11-02" },
+      { id: "c", question_id: "r", topic: "SQL", correct: false, answered_at: "2026-11-02" },
+    ];
+    expect([...wrongQuestionIds(answers.reverse())]).toEqual(["r"]);
+  });
+  it("combina filtros e ordena a biblioteca pelos arquivos recentes", () => {
+    const a = {
+      id: "a",
+      name: "SQL",
+      kind: "md" as const,
+      content: "consultas",
+      folder: "Aulas",
+      favorite: true,
+      subject_id: "s",
+      updated_at: "2026-11-01",
+    };
+    const b = { ...a, id: "b", updated_at: "2026-11-02" };
+    expect(
+      libraryMaterials([a, b, { ...a, id: "c", favorite: false }], {
+        query: " CONSULTAS ",
+        subject: "s",
+        folder: "Aulas",
+        favorites: true,
+      }).map((m) => m.id),
+    ).toEqual(["b", "a"]);
+  });
+  it("guarda até 200 revisões e conserva o agendamento SRS", () => {
+    const card = {
+      id: "c",
+      subject_id: null,
+      front: "Q",
+      back: "A",
+      due_date: "2026-11-27",
+      interval_days: 0,
+      ease: 2.5,
+      reps: 0,
+      reviews: Array.from({ length: 200 }, () => ({ grade: 2 as const, on: "2026-11-26" })),
+    };
+    const patch = reviewWithHistory(card, 0, "2026-11-27");
+    expect(patch.reviews).toHaveLength(200);
+    expect(patch.reviews.at(-1)).toEqual({ grade: 0, on: "2026-11-27" });
+    expect(patch.due_date).toBe("2026-11-28");
+    expect(card.reviews.at(-1)?.grade).toBe(2);
+  });
+  it("limita o progresso ao intervalo válido", () => {
+    expect(studyProgress(2, 3)).toBe(67);
+    expect(studyProgress(20, 10)).toBe(100);
+    expect(studyProgress(0, 0)).toBe(0);
+  });
+});
+import { authBuckets, authAttemptAllowed } from "@/lib/core/auth-limits";
+import { mediaChunkRange, offsetTranscript, MAX_LESSON_BYTES } from "@/lib/core/video";
+import { sourceWindows, sourceWindow, restoredSourceRange } from "@/lib/core/source-window";
+
+describe("limites individuais, mídia segmentada e fontes parciais", () => {
+  it("não cria um balde global de autenticação", () => {
+    expect(authBuckets("a")).toEqual([{ key: "account:a", limit: 15 }]);
+    expect(authBuckets("b", "origin")).toEqual([
+      { key: "account:b", limit: 15 },
+      { key: "source:origin", limit: 80 },
+    ]);
+    expect(authAttemptAllowed(14, 15)).toBe(true);
+    expect(authAttemptAllowed(15, 15)).toBe(false);
+  });
+  it("particiona upload sem ultrapassar o arquivo e desloca tempos reais", () => {
+    expect(mediaChunkRange(0, MAX_LESSON_BYTES)).toEqual({ start: 0, end: 2 * 1024 * 1024 });
+    expect(mediaChunkRange(100, 105)).toEqual({ start: 100, end: 105 });
+    expect(() => mediaChunkRange(0, MAX_LESSON_BYTES + 1)).toThrow();
+    expect(offsetTranscript([{ start: 2, end: 3, text: "Fala" }], 120, 20)).toEqual([
+      { start: 122, end: 123, text: "Fala" },
+    ]);
+    expect(() => offsetTranscript([{ start: 2, end: 40, text: "Fala" }], 120, 20)).toThrow();
+    expect(() => offsetTranscript([{ start: 0, end: null, text: "Sem tempo" }], 0, 20)).toThrow();
+  });
+  it("preserva cobertura exata por partes e recusa intervalos inválidos", () => {
+    const text = "a".repeat(50000) + "[00:02:00] Aula" + "b".repeat(50000);
+    const windows = sourceWindows(text);
+    expect(windows.map((window) => sourceWindow(text, window)).join("")).toBe(text);
+    expect(windows[1]!.label).toContain("[00:02:00]");
+    expect(() => sourceWindow(text, { start: 0, end: 60001 })).toThrow();
+    expect(restoredSourceRange({ start: 0, end: 50000 })).toEqual({ start: 0, end: 50000 });
+    expect(restoredSourceRange({ start: -1, end: 1 })).toBeNull();
+  });
+});
+
+describe("perfil escolar no cadastro", () => {
+  it("exige semestre inteiro válido e nome do curso", () => {
+    const input = { level: "technical", course_name: "Mecatrônica", year: 2 };
+    expect(educationSchema.safeParse(input).success).toBe(true);
+    for (const year of [undefined, 0, 1.5, 31])
+      expect(educationSchema.safeParse({ ...input, year }).success).toBe(false);
+    expect(educationSchema.safeParse({ ...input, course_name: " " }).success).toBe(false);
+    expect(educationSchema.safeParse({ ...input, level: "primary", year: 10 }).success).toBe(false);
+    expect(educationSchema.safeParse({ ...input, level: "secondary", year: 4 }).success).toBe(
+      false,
+    );
+  });
+  it("inclui formação comum, respeita o ano e mantém matérias específicas da escola", () => {
+    const primary = educationSchema.parse({
+      level: "primary",
+      year: 1,
+      course_name: "Ensino fundamental",
+    });
+    expect(schoolSubjects(primary)).toContain("Ciências");
+    expect(schoolSubjects(primary)).not.toContain("Língua Inglesa");
+    expect(schoolSubjects({ ...primary, year: 6 })).toContain("Língua Inglesa");
+    const secondary = {
+      ...primary,
+      level: "secondary" as const,
+      extra_subjects: ["Espanhol", "Matemática"],
+    };
+    expect(schoolSubjects(secondary)).toEqual(
+      expect.arrayContaining([
+        "Biologia",
+        "Física",
+        "Química",
+        "Filosofia",
+        "Sociologia",
+        "Espanhol",
+      ]),
+    );
+    expect(schoolSubjects(secondary).filter((s) => s === "Matemática")).toHaveLength(1);
+    expect(schoolSubjectRows("owner", primary)).toEqual(schoolSubjectRows("owner", primary));
+    expect(schoolSubjectRows("other", primary)[0]!.id).not.toBe(
+      schoolSubjectRows("owner", primary)[0]!.id,
+    );
+  });
+  it("oculta outros anos sem remover histórico e não inventa módulos técnicos sem PPC", () => {
+    const education = educationSchema.parse({
+      level: "primary",
+      year: 2,
+      course_name: "Ensino fundamental",
+    });
+    const rows = [
+      ...schoolSubjectRows("owner", education),
+      ...schoolSubjectRows("owner", { ...education, year: 3 }),
+    ];
+    const profile = {
+      id: "owner",
+      display_name: "Teste",
+      course: "Ensino fundamental",
+      objective: "Estudar",
+      weekly_hours: 5,
+      availability: [60, 60, 60, 60, 60, 0, 0],
+      onboarded: true,
+      education,
+    };
+    expect(visibleEducationSubjects(rows, profile)).toEqual(schoolSubjectRows("owner", education));
+    expect(
+      visibleEducationSubjects(rows, {
+        ...profile,
+        education: { ...education, level: "technical" },
+      }),
+    ).toEqual([]);
+    expect(rows).toHaveLength(schoolSubjectRows("owner", education).length * 2);
+  });
+});
+
+describe("isolamento do curso escolhido", () => {
+  const profile = {
+    id: "owner",
+    display_name: "Teste",
+    course: "Ensino fundamental",
+    objective: "",
+    weekly_hours: 5,
+    availability: [60, 60, 60, 60, 60, 0, 0],
+    onboarded: true,
+    education: educationSchema.parse({
+      level: "primary",
+      year: 2,
+      course_name: "Ensino fundamental",
+    }),
+  };
+  it("não oferece questões de outros cursos ou do ensino médio", () => {
+    expect(
+      educationQuestions(
+        [
+          { topic: "Matemática" },
+          { topic: "Genética" },
+          { topic: "Automação e Controle" },
+          { topic: "Técnicas de Estudo" },
+        ],
+        profile,
+      ),
+    ).toEqual([{ topic: "Matemática" }, { topic: "Técnicas de Estudo" }]);
+    expect(educationAllowsCourse(profile, "Mecatrônica")).toBe(false);
+    expect(selectedEducationCourse(profile)).toBe("Ensino fundamental");
+  });
+  it("não deixa registros de disciplinas de outro curso aparecerem nas ferramentas", () => {
+    const subjects = [
+      { id: "school", name: "Matemática", color: "teal" },
+      { id: "other", name: "Automação", color: "teal" },
+    ];
+    const rows = [{ subject_id: "school" }, { subject_id: "other" }, { subject_id: null }];
+    expect(filterEducationReferences(rows, subjects, profile)).toEqual([
+      { subject_id: "school" },
+      { subject_id: null },
+    ]);
+  });
+  it("mantém disciplinas manuais somente no curso e período em que foram criadas", () => {
+    const technical = {
+      ...profile,
+      education: educationSchema.parse({ level: "technical", year: 2, course_name: "Mecatrônica" }),
+    };
+    const row = {
+      id: "manual",
+      name: "Eletrônica",
+      color: "teal",
+      academic_key: educationScopeKey(technical) + "manual",
+    };
+    expect(visibleEducationSubjects([row], technical)).toEqual([row]);
+    expect(
+      visibleEducationSubjects([row], {
+        ...technical,
+        education: { ...technical.education, year: 3 },
+      }),
+    ).toEqual([]);
+    expect(visibleEducationSubjects([row], profile)).toEqual([]);
+  });
 });

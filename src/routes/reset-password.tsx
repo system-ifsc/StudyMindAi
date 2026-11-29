@@ -4,7 +4,7 @@ import { AuthCard } from "@/components/auth/AuthCard";
 import { BackLink } from "@/components/navigation/BackLink";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { auth } from "@/lib/auth/client";
+import { auth, resetLocalPassword } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +27,88 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function Reset() {
-  return backendMode() === "local" ? <AuthCard mode="login" initialForgot /> : <CloudReset />;
+  return backendMode() === "local" ? <LocalReset /> : <CloudReset />;
+}
+function LocalReset() {
+  const [token] = useState(
+    () => new URLSearchParams(window.location.hash.slice(1)).get("local_token") ?? "",
+  );
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (token) window.history.replaceState(null, "", "/reset-password");
+  }, [token]);
+  if (!token) return <AuthCard mode="login" initialForgot />;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password") ?? "");
+    const error = passwordResetError(password, String(form.get("confirmation") ?? ""));
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      await resetLocalPassword(token, password);
+      setSaved(true);
+    } catch (error) {
+      setMessage(authErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="mx-auto max-w-md px-4 py-12">
+      <Logo />
+      <h1 className="my-6 text-2xl font-semibold">Nova senha</h1>
+      {saved ? (
+        <>
+          <p role="status">Senha alterada.</p>
+          <Button onClick={() => navigate({ to: "/login" })}>Entrar</Button>
+        </>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Label htmlFor="local-password">Nova senha</Label>
+          <Input
+            id="local-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            required
+          />
+          <Label htmlFor="local-confirmation">Confirmar nova senha</Label>
+          <Input
+            id="local-confirmation"
+            name="confirmation"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+          {message && <p role="alert">{message}</p>}
+          <Button disabled={busy} type="submit">
+            Salvar nova senha
+          </Button>
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={() => {
+              window.history.replaceState(null, "", "/reset-password");
+              window.location.reload();
+            }}
+          >
+            Solicitar outro link
+          </Button>
+        </form>
+      )}
+    </main>
+  );
 }
 function CloudReset() {
   const navigate = useNavigate();

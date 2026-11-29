@@ -1,3 +1,6 @@
+import type { StudySource } from "@/lib/core/source-window";
+import { StudyProgress } from "@/components/app/StudyWorkspace";
+import { studyProgress } from "@/lib/core/study-workspace";
 import { MarkdownContent } from "@/components/app/MarkdownContent";
 import { useEffect, useRef, useState } from "react";
 import { useSave, useRepo } from "@/hooks/use-data";
@@ -16,7 +19,7 @@ export function GeneratedQuiz({
   saved,
 }: {
   quiz: Extract<StudyOutput, { type: "quiz" }>;
-  source: { material_id: string } | { material: { name: string; content: string } };
+  source: StudySource;
   saved?: {
     setId: string;
     questionIds: string[];
@@ -29,6 +32,7 @@ export function GeneratedQuiz({
   const ai = useStudyAI();
   const repo = useRepo();
   const qc = useQueryClient();
+  const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>(saved?.answers ?? {});
   const [evaluations, setEvaluations] = useState<Record<number, Evaluation>>(
     saved?.evaluations ?? {},
@@ -44,7 +48,8 @@ export function GeneratedQuiz({
   const optionIds = useRef(quiz.questions.map((q) => q.options.map(() => crypto.randomUUID())));
   const recorded = useRef(new Set<number>());
   const pendingEvaluations = useRef<Record<number, Evaluation>>(saved?.evaluations ?? {});
-  async function persistDraft() {
+  const draftQueue = useRef<Promise<void>>(Promise.resolve());
+  async function writeDraft() {
     await saveQuizDefinition(
       repo,
       quiz,
@@ -84,6 +89,13 @@ export function GeneratedQuiz({
         });
     }
     await qc.invalidateQueries({ queryKey: [repo.mode] });
+  }
+  function persistDraft() {
+    // Auto-save, manual save and submission may overlap. Keep their writes in
+    // order so each operation sees the rows created by the preceding one.
+    const pending = draftQueue.current.catch(() => {}).then(writeDraft);
+    draftQueue.current = pending;
+    return pending;
   }
   const draftInFlight = useRef(false);
   const draftWriter = useRef(persistDraft);
@@ -178,13 +190,28 @@ export function GeneratedQuiz({
     <div className="space-y-4">
       <h3 className="font-semibold">{quiz.title}</h3>
       <p className="text-xs text-muted-foreground">
-        Responda todas as questões antes de corrigir. Questões discursivas são avaliadas pela IA e
-        podem conter erros. O progresso é salvo automaticamente para continuar em Exercícios em
-        outro dispositivo.
+        Responda tudo antes de corrigir. Progresso salvo automaticamente. Correções por IA podem
+        conter erros.
       </p>
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>
+          {complete
+            ? "Revisão do resultado"
+            : `Questão ${questionIndex + 1} de ${quiz.questions.length}`}
+        </span>
+        <span>{Object.values(answers).filter((v) => v.trim()).length} respondidas</span>
+      </div>
+      <StudyProgress
+        label="Progresso da atividade gerada"
+        value={studyProgress(
+          Object.values(answers).filter((v) => v.trim()).length,
+          quiz.questions.length,
+        )}
+      />
       {quiz.questions.map((q, i) => (
         <fieldset
           key={i}
+          hidden={!submitted && !complete && i !== questionIndex}
           disabled={submitted || complete || savingDraft}
           className="space-y-3 rounded-xl border p-4"
         >
@@ -227,6 +254,28 @@ export function GeneratedQuiz({
           )}
         </fieldset>
       ))}
+      {!submitted && !complete && (
+        <div className="flex justify-between gap-2">
+          <Button
+            variant="outline"
+            disabled={questionIndex === 0 || savingDraft}
+            onClick={() => setQuestionIndex((i) => i - 1)}
+          >
+            Anterior
+          </Button>
+          <Button
+            variant="outline"
+            disabled={
+              questionIndex >= quiz.questions.length - 1 ||
+              !answers[questionIndex]?.trim() ||
+              savingDraft
+            }
+            onClick={() => setQuestionIndex((i) => i + 1)}
+          >
+            Próxima questão
+          </Button>
+        </div>
+      )}
       {scored.length > 0 && (
         <p role="status" className="text-sm">
           {scored.filter((e) => e.correct).length} acertos em {scored.length} questões corrigidas de{" "}

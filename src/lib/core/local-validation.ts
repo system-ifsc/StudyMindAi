@@ -1,3 +1,4 @@
+import { academicProfileSchema } from "./academic";
 import { z } from "zod";
 import { backupSchema } from "./backup";
 import type { TableName } from "./types";
@@ -14,6 +15,7 @@ const source = {
   page_number: z.number().int().positive().nullable(),
 };
 export const profileSchema = backupSchema.shape.profile.extend({
+  academic: academicProfileSchema.nullable().optional(),
   id,
   onboarded: z.boolean(),
   tutorial_completed: z.boolean().default(false),

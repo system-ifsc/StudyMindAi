@@ -1,5 +1,6 @@
 import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core/full-backup";
 import { supabase } from "@/integrations/supabase/client";
+import { educationSchema } from "@/lib/core/education";
 import { requireCourse } from "@/lib/core/courses";
 import type { Profile, TableName, Tables } from "@/lib/core/types";
 import type { Repo } from "./types";
@@ -39,6 +40,23 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
       return data as Profile;
     },
     async updateProfile(patch) {
+      if ("academic" in patch) throw new Error("Use a seleção de PPC validada no servidor.");
+      patch = Object.fromEntries(
+        Object.entries(patch).filter(([key]) =>
+          [
+            "display_name",
+            "course",
+            "education",
+            "objective",
+            "weekly_hours",
+            "availability",
+            "onboarded",
+            "tutorial_completed",
+          ].includes(key),
+        ),
+      );
+      if (patch.education != null)
+        patch = { ...patch, education: educationSchema.parse(patch.education) };
       if (patch.course !== undefined) patch = { ...patch, course: requireCourse(patch.course) };
       // A migração do tutorial estende o perfil sem editar os tipos gerados.
       const { error } = await from("profiles")
@@ -46,7 +64,7 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
         .eq("id", userId);
       fail(error, "salvar o perfil");
     },
-    async list(table) {
+    async list(table, filter) {
       const order =
         table === "study_sessions"
           ? "started_at"
@@ -61,17 +79,24 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
       // histórico parcial como se estivesse completo (inclusive na exportação).
       const rows: Tables[typeof table][] = [];
       const pageSize = 500;
-      for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await from(table)
-          .select("*")
-          .eq("user_id", userId)
-          .order(order, { ascending: true })
-          .order("id", { ascending: true })
-          .range(offset, offset + pageSize - 1);
-        fail(error, "carregar os dados");
-        rows.push(...(data ?? []));
-        if (!data || data.length < pageSize) return rows;
-      }
+      const batches = filter
+        ? Array.from({ length: Math.ceil(filter.values.length / 100) }, (_, i) =>
+            filter.values.slice(i * 100, i * 100 + 100),
+          )
+        : [null];
+      for (const values of batches)
+        for (let offset = 0; ; offset += pageSize) {
+          let query = from(table).select("*").eq("user_id", userId);
+          if (filter && values) query = query.in(filter.field, values);
+          const { data, error } = await query
+            .order(order, { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          fail(error, "carregar os dados");
+          rows.push(...(data ?? []));
+          if (!data || data.length < pageSize) break;
+        }
+      return rows;
     },
     async get(table, id) {
       const { data, error } = await from(table)

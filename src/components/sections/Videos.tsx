@@ -1,0 +1,305 @@
+import { uploadLesson } from "@/lib/media-upload";
+import { useEffect, useRef, useState } from "react";
+import { Check, FileText, Film, Upload, ArrowRight } from "lucide-react";
+import { useInsert, useTable, useRepo } from "@/hooks/use-data";
+import { PageHeader, Panel, NativeSelect, Spin } from "@/components/app/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  parseTranscript,
+  transcriptText,
+  MAX_LESSON_BYTES,
+  MAX_TRANSCRIPT_CHARS,
+} from "@/lib/core/video";
+import type { Material } from "@/lib/core/types";
+import { StudyTools } from "./StudyTools";
+import { StudyText } from "./StudyText";
+import { printMaterial } from "@/lib/print-material";
+
+export function Videos() {
+  const repo = useRepo();
+  const subjects = useTable("subjects");
+  const materials = useTable("materials");
+  const insert = useInsert("materials", "Transcrição salva na biblioteca");
+  const [name, setName] = useState("");
+  const [subject, setSubject] = useState("");
+  const [text, setText] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [result, setResult] = useState<Material | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState("");
+  const [error, setError] = useState("");
+  const abort = useRef<AbortController | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+  const active = materials.data?.find((m) => m.id === selectedId) ?? result;
+  const saved = materials.data?.filter((m) => m.folder === "Vídeos e aulas") ?? [];
+
+  async function read(file: File) {
+    setError("");
+    setResult(null);
+    setSelectedId("");
+    if (file.size > MAX_LESSON_BYTES) {
+      setError("Limite de 256 MB por aula (até 3 horas de áudio).");
+      return;
+    }
+    if (/\.(txt|vtt|srt|md)$/i.test(file.name)) {
+      try {
+        const raw = await file.text();
+        parseTranscript(raw);
+        setText(raw);
+        setName(file.name.replace(/\.[^.]+$/, ""));
+      } catch (e) {
+        setError((e as Error).message);
+      }
+      return;
+    }
+    if (repo.mode === "demo") {
+      setError(
+        "Transcrição automática desativada na demonstração. Importe legendas ou cole um texto.",
+      );
+      return;
+    }
+    setBusy(true);
+    setStage("Transcrevendo no serviço local…");
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      const transcript = await uploadLesson(file, controller.signal, setStage);
+      setText(transcript);
+      setName(file.name.replace(/\.[^.]+$/, ""));
+      setStage("Transcrição pronta. Confira o texto e salve para gerar seu resumo.");
+    } catch (e) {
+      setError(
+        (e as Error).name === "AbortError"
+          ? "Processamento cancelado. Nenhum resultado foi inventado."
+          : (e as Error).message,
+      );
+    } finally {
+      setBusy(false);
+      abort.current = null;
+    }
+  }
+
+  async function save() {
+    setError("");
+    setStage("Conferindo a transcrição…");
+    try {
+      const content = transcriptText(parseTranscript(text));
+      const fullContent = content;
+      const existing = materials.data?.find(
+        (m) =>
+          m.folder === "Vídeos e aulas" &&
+          m.content === fullContent &&
+          m.subject_id === (subject || null),
+      );
+      if (existing) {
+        setResult(existing);
+        setSelectedId(existing.id);
+        setStage("Transcrição já salva. Reutilizando o material existente.");
+        return;
+      }
+      const row: Material = {
+        id: crypto.randomUUID(),
+        name: name.trim() || "Transcrição de aula",
+        kind: "md",
+        content: fullContent,
+        folder: "Vídeos e aulas",
+        source_type: "transcript",
+        source_url: null,
+        subject_id: subject || null,
+      };
+      await insert.mutateAsync(row);
+      setResult(row);
+      setSelectedId(row.id);
+      setStage("Pronto para estudar. Escolha o formato do resumo abaixo.");
+    } catch (e) {
+      setError((e as Error).message);
+      setStage("");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Resumidor de vídeos" />
+      <ol
+        className="grid grid-cols-3 gap-2 rounded-2xl border bg-card p-4 text-sm"
+        aria-label="Etapas"
+      >
+        {["Adicionar conteúdo", "Conferir transcrição", "Resumir e estudar"].map((label, i) => (
+          <li
+            key={label}
+            className={`flex items-center gap-2 ${i === 2 && active ? "text-primary" : "text-muted-foreground"}`}
+          >
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+              {i === 2 && active ? <Check className="size-4" /> : i + 1}
+            </span>
+            <span>{label}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Panel title="Adicione sua aula">
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="video-title">Título da aula</Label>
+              <Input
+                id="video-title"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={150}
+                placeholder="Ex.: Introdução a banco de dados"
+              />
+            </div>
+            <div>
+              <Label htmlFor="video-subject">Disciplina</Label>
+              <NativeSelect
+                id="video-subject"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              >
+                <option value="">Sem disciplina</option>
+                {subjects.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div
+              className="rounded-xl border-2 border-dashed bg-muted/20 p-6 text-center"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (!busy && e.dataTransfer.files[0]) void read(e.dataTransfer.files[0]);
+              }}
+            >
+              <Upload className="mx-auto mb-3 size-6 text-primary" aria-hidden />
+              <Button variant="outline" disabled={busy} onClick={() => fileInput.current?.click()}>
+                Adicionar vídeo, áudio ou legenda
+              </Button>
+              <input
+                ref={fileInput}
+                className="sr-only"
+                type="file"
+                aria-label="Arquivo da aula"
+                accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.srt,.vtt,.txt,.md"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void read(file);
+                  e.target.value = "";
+                }}
+              />
+              <p className="mt-3 text-xs text-muted-foreground">
+                Vídeo ou áudio: até 256 MB e 3 horas. Legendas: SRT, VTT ou texto.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="video-transcript">Transcrição ou legendas</Label>
+              <Textarea
+                id="video-transcript"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={8}
+                maxLength={MAX_TRANSCRIPT_CHARS}
+                placeholder="Cole o texto ou as legendas SRT/VTT da aula…"
+              />
+              <p className="mt-2 text-xs text-muted-foreground">
+                {text.length.toLocaleString("pt-BR")} / 200.000 caracteres. Revise as legendas.
+              </p>
+            </div>
+            {busy ? (
+              <Button variant="outline" onClick={() => abort.current?.abort()}>
+                <Spin /> Interromper transcrição
+              </Button>
+            ) : (
+              <Button disabled={!text.trim() || insert.isPending} onClick={() => void save()}>
+                {insert.isPending ? <Spin /> : <ArrowRight className="size-4" />}Usar transcrição
+              </Button>
+            )}
+            {stage && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {stage}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+        </Panel>
+        <div className="space-y-4">
+          <Panel title="Sua biblioteca de aulas">
+            <Film className="mb-3 size-5 text-primary" aria-hidden />
+
+            {saved.length ? (
+              <ul className="space-y-2">
+                {saved.map((m) => (
+                  <li key={m.id}>
+                    <Button
+                      className="h-auto w-full justify-start whitespace-normal text-left"
+                      variant={active?.id === m.id ? "secondary" : "ghost"}
+                      onClick={() => {
+                        setSelectedId(m.id);
+                        setError("");
+                      }}
+                    >
+                      <FileText className="size-4 shrink-0" />
+                      {m.name}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">As aulas salvas aparecerão aqui.</p>
+            )}
+          </Panel>
+          <p className="px-2 text-xs leading-relaxed text-muted-foreground">
+            O arquivo original é removido após o processamento ou em 24 horas. Transcrição e resumos
+            exigem serviço configurado.
+          </p>
+        </div>
+      </div>
+      {active && (
+        <>
+          <details className="rounded-2xl border bg-card p-5">
+            <summary className="cursor-pointer font-medium">Transcrição · {active.name}</summary>
+            <div className="mt-4 max-h-80 overflow-auto">
+              <StudyText content={active.content} />
+            </div>
+            <Button
+              className="mt-4"
+              variant="outline"
+              onClick={() => {
+                try {
+                  printMaterial(active.name, active.content);
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            >
+              Imprimir / salvar transcrição como PDF
+            </Button>
+          </details>
+          <StudyTools
+            key={active.id}
+            material={active}
+            allowed={[
+              "simplified",
+              "summary",
+              "keypoints",
+              "guide",
+              "flashcards",
+              "quiz",
+              "mindmap",
+              "exam",
+            ]}
+          />
+        </>
+      )}
+    </div>
+  );
+}

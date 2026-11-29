@@ -7,12 +7,13 @@ const mocks = vi.hoisted(() => ({
   client: vi.fn(),
   provider: vi.fn(),
   reserve: vi.fn(),
+  profile: vi.fn(),
 }));
 vi.mock("@/lib/local/auth.server", () => ({ verifyLocalBearer: vi.fn() }));
 vi.mock("@/lib/repo/local.server", () => ({ createLocalRepo: vi.fn() }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.client }));
 vi.mock("@/lib/repo/cloud", () => ({
-  createCloudRepo: () => ({ get: mocks.get, list: mocks.list }),
+  createCloudRepo: () => ({ get: mocks.get, list: mocks.list, getProfile: mocks.profile }),
 }));
 vi.mock("@ai-sdk/openai", () => ({ createOpenAI: mocks.provider }));
 vi.mock("ai", () => ({ streamText: mocks.stream }));
@@ -21,6 +22,7 @@ vi.mock("@/lib/ai/usage.server", () => ({
   usageConfigured: () => true,
 }));
 import { assistantStatus, handleAssistant } from "@/lib/ai/assistant.server";
+import { studyActions } from "@/lib/core/study-tools";
 
 const id = "11111111-1111-4111-8111-111111111111";
 function request(body: unknown, token = "test-token") {
@@ -52,9 +54,83 @@ describe("API autenticada de estudos", () => {
       content: "O núcleo contém DNA.",
     });
     mocks.list.mockResolvedValue([]);
+    mocks.profile.mockResolvedValue({});
     mocks.reserve.mockResolvedValue(vi.fn().mockResolvedValue(undefined));
   });
   afterEach(() => vi.unstubAllEnvs());
+  it("reutiliza geração somente para o mesmo proprietário, modelo e conteúdo", async () => {
+    const owner = crypto.randomUUID();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: owner } } });
+    const body = { action: "generate", tool: "summary", material_id: id };
+    expect((await handleAssistant(request(body))).status).toBe(200);
+    const second = await handleAssistant(request(body));
+    expect(await second.json()).toMatchObject({ cached: true });
+    expect(mocks.stream).toHaveBeenCalledOnce();
+    expect(mocks.reserve).toHaveBeenCalledOnce();
+    mocks.get.mockResolvedValue({ id, name: "Biologia", content: "Outra versão da fonte." });
+    await handleAssistant(request(body));
+    expect(mocks.stream).toHaveBeenCalledTimes(2);
+    mocks.getUser.mockResolvedValue({ data: { user: { id: crypto.randomUUID() } } });
+    await handleAssistant(request(body));
+    expect(mocks.stream).toHaveBeenCalledTimes(3);
+  });
+  it("transmite deltas e resultado completo pelo canal autenticado", async () => {
+    async function* chunks() {
+      yield "Explicação ";
+      yield "de teste.";
+    }
+    mocks.stream.mockReturnValue({ textStream: chunks() });
+    const req = request({ messages: [{ role: "user", content: "Explique SQL" }] });
+    req.headers.set("accept", "application/x-ndjson");
+    const response = await handleAssistant(req);
+    expect(response.headers.get("content-type")).toBe("application/x-ndjson");
+    const events = (await response.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(events.map((event) => event.type)).toEqual(["delta", "delta", "result"]);
+    expect(events.at(-1).text).toBe("Explicação de teste.");
+  });
+  it("bloqueia transcrição sem autenticação e link de plataforma sem buscar a URL", async () => {
+    mocks.getUser.mockResolvedValueOnce({ data: { user: null } });
+    expect((await handleAssistant(request({ action: "video_transcribe" }))).status).toBe(401);
+    vi.stubEnv("VIDEO_SOURCE_HOSTS", "");
+    const response = await handleAssistant(
+      request({ action: "video_link", url: "https://www.youtube.com/watch?v=example" }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("autorizado");
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
+  it.each(Object.keys(studyActions))(
+    "envia contexto acadêmico do Repo para %s (provedor simulado; não valida geração real)",
+    async (tool) => {
+      mocks.profile.mockResolvedValue({
+        academic: {
+          identity: {
+            institution: "Instituição de teste unitário",
+            campus: "Centro",
+            course: "Curso de teste",
+            modality: "Presencial",
+            phase: 2,
+          },
+          document: {
+            source_url: null,
+            checked_at: "2026-11-25T00:00:00Z",
+            official: false,
+            curriculum: { version: "CONTEXTO_CONTROLADO", subjects: [] },
+          },
+        },
+      });
+      await handleAssistant(request({ action: "generate", tool, material_id: id }));
+      expect(mocks.profile).toHaveBeenCalledOnce();
+      expect(mocks.stream).toHaveBeenCalledOnce();
+      const context = mocks.stream.mock.calls[0]![0].messages[0].content;
+      expect(context).toContain("CONTEXTO_CONTROLADO");
+      expect(context).toContain('"phase":2');
+      expect(context).toContain('"official":false');
+    },
+  );
   it("explica saldo esgotado retornado pelo provedor durante a geração", async () => {
     mocks.stream.mockImplementationOnce((options) => {
       options.onError({
@@ -80,7 +156,7 @@ describe("API autenticada de estudos", () => {
   });
   it("informa falta de configuração e nunca fabrica resposta", async () => {
     vi.stubEnv("AI_API_KEY", "");
-    expect(await assistantStatus().json()).toEqual({ configured: false });
+    expect(await assistantStatus().json()).toMatchObject({ configured: false });
     expect(
       (await handleAssistant(request({ action: "generate", tool: "summary", material_id: id })))
         .status,

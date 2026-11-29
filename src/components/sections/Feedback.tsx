@@ -73,10 +73,7 @@ export function Feedback() {
   }
   return (
     <>
-      <PageHeader
-        title="Feedback"
-        description="Conte o que achou do app e o que podemos melhorar."
-      />
+      <PageHeader title="Feedback" />
       <Panel title="Sua opinião ajuda a melhorar o StudyMind" className="max-w-2xl">
         <p className="mb-5 text-sm text-muted-foreground">
           Seu feedback será registrado no app. Quando o envio por e-mail estiver disponível, uma

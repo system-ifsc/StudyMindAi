@@ -1,3 +1,4 @@
+import type { StudySource } from "@/lib/core/source-window";
 import type { Repo } from "./types";
 import type { StudyQuestion } from "@/lib/core/study-tools";
 
@@ -6,7 +7,7 @@ export async function saveQuizDefinition(
   repo: Repo,
   quiz: { title: string; questions: StudyQuestion[] },
   ids: { set: string; questions: string[]; options: string[][] },
-  source: { material_id: string } | { material: { name: string; content: string } },
+  source: StudySource,
 ) {
   let materialId: string;
   if ("material_id" in source) materialId = source.material_id;
@@ -39,7 +40,13 @@ export async function saveQuizDefinition(
         prompt: q.question,
         expected_answer: q.answer,
         explanation: q.explanation,
-        rubric: { topic: q.topic, expected_questions: quiz.questions.length },
+        rubric: {
+          topic: q.topic,
+          expected_questions: quiz.questions.length,
+          ...("material_range" in source && source.material_range
+            ? { material_range: source.material_range }
+            : {}),
+        },
       });
     // A restrição UNIQUE(question_id,position) e os IDs permanecem iguais ao repetir.
     const existing = (await repo.list("generated_question_options")).filter(

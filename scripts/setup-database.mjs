@@ -20,7 +20,7 @@ if (local) {
     try {
       db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
       const version = db.prepare("PRAGMA user_version").get().user_version;
-      if (version > 2) throw new Error("O banco local foi criado por uma versão mais nova.");
+      if (version > 7) throw new Error("O banco local foi criado por uma versão mais nova.");
       if (version === 0) {
         const schema = await readFile(
           new URL("../supabase/migrations/sqlite/0001_initial.sql", import.meta.url),
@@ -49,6 +49,41 @@ if (local) {
           throw error;
         }
       }
+      if (version < 3) {
+        const schema = await readFile(
+          new URL("../supabase/migrations/sqlite/0003_academic.sql", import.meta.url),
+          "utf8",
+        );
+        db.exec(schema);
+      }
+      if (version < 4)
+        db.exec(
+          await readFile(
+            new URL("../supabase/migrations/sqlite/0004_academic_validation.sql", import.meta.url),
+            "utf8",
+          ),
+        );
+      if (version < 5)
+        db.exec(
+          await readFile(
+            new URL("../supabase/migrations/sqlite/0005_study_workspace.sql", import.meta.url),
+            "utf8",
+          ),
+        );
+      if (version < 6)
+        db.exec(
+          await readFile(
+            new URL("../supabase/migrations/sqlite/0006_quality.sql", import.meta.url),
+            "utf8",
+          ),
+        );
+      if (version < 7)
+        db.exec(
+          await readFile(
+            new URL("../supabase/migrations/sqlite/0007_auth_email.sql", import.meta.url),
+            "utf8",
+          ),
+        );
       console.log("Banco SQLite local configurado. Nenhuma configuração Supabase necessária.");
     } finally {
       db.close();

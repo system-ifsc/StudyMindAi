@@ -1,0 +1,71 @@
+{
+  "checkedAt": "2026-11-28T11:24:58.815Z",
+  "engine": "axe-core",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21aa"
+  ],
+  "results": [
+    {
+      "section": "painel",
+      "dark": false,
+      "violations": []
+    },
+    {
+      "section": "flashcards",
+      "dark": false,
+      "violations": []
+    },
+    {
+      "section": "exercicios",
+      "dark": false,
+      "violations": []
+    },
+    {
+      "section": "materiais",
+      "dark": false,
+      "violations": []
+    },
+    {
+      "section": "assistente",
+      "dark": false,
+      "violations": []
+    },
+    {
+      "section": "videos",
+      "dark": false,
+      "violations": []
+    },
+    {
+      "section": "painel",
+      "dark": true,
+      "violations": []
+    },
+    {
+      "section": "flashcards",
+      "dark": true,
+      "violations": []
+    },
+    {
+      "section": "exercicios",
+      "dark": true,
+      "violations": []
+    },
+    {
+      "section": "materiais",
+      "dark": true,
+      "violations": []
+    },
+    {
+      "section": "assistente",
+      "dark": true,
+      "violations": []
+    },
+    {
+      "section": "videos",
+      "dark": true,
+      "violations": []
+    }
+  ]
+}

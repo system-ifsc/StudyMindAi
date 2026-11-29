@@ -5,7 +5,7 @@ export function createLocalHttpRepo(): Repo {
     mode: "real",
     getProfile: () => localRequest({ op: "profile" }),
     updateProfile: (patch) => localRequest({ op: "profile:update", patch }),
-    list: (table) => localRequest({ op: "list", table }),
+    list: (table, filter) => localRequest({ op: "list", table, filter }),
     get: (table, id) => localRequest({ op: "get", table, id }),
     insert: (table, row) => localRequest({ op: "insert", table, row }),
     update: (table, id, patch) => localRequest({ op: "update", table, id, patch }),

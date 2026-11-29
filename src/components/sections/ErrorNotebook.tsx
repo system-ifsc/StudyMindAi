@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { useSave, useTable } from "@/hooks/use-data";
+import { useSave, useTable, useProfile } from "@/hooks/use-data";
 import { useStudyAI } from "@/hooks/use-study-ai";
 import { errorNotebook, type ReviewError } from "@/lib/core/study-path";
+import { educationQuestions } from "@/lib/core/education";
 import { QUESTIONS } from "@/lib/core/questions";
 import { correctObjective, gradingSchema } from "@/lib/core/study-tools";
 import { today } from "@/lib/core/dates";
@@ -12,6 +13,7 @@ import { MarkdownContent } from "@/components/app/MarkdownContent";
 
 type Evaluation = { correct: boolean; feedback: string };
 export function ErrorNotebook() {
+  const profile = useProfile();
   const history = useTable("quiz_answers"),
     questions = useTable("generated_questions"),
     options = useTable("generated_question_options"),
@@ -124,7 +126,7 @@ export function ErrorNotebook() {
     return <ErrorState error={queryError} retry={() => queries.forEach((q) => void q.refetch())} />;
   const items = errorNotebook(
     history.data ?? [],
-    QUESTIONS,
+    educationQuestions(QUESTIONS, profile.data),
     questions.data ?? [],
     options.data ?? [],
     sets.data ?? [],
@@ -133,8 +135,7 @@ export function ErrorNotebook() {
   return (
     <Panel title="Caderno de erros">
       <p className="mb-3 text-sm text-muted-foreground">
-        Retome questões em que errou e transforme a explicação em revisão espaçada. Um novo acerto é
-        evidência de progresso, não prova de domínio definitivo.
+        Revise seus erros e crie cartões de revisão.
       </p>
       <label className="flex items-center gap-2 text-sm">
         <input

@@ -1,3 +1,7 @@
+import { restoredSourceRange } from "./source-window";
+import { academicStudyNeeds } from "./academic-import";
+import type { AcademicProfile } from "./academic";
+import type { Subject } from "./types";
 import type { Flashcard, QuizAnswer, StudySession, Task } from "./types";
 import { dueCards, quizStats } from "./metrics";
 import { studyOutputSchema } from "./study-tools";
@@ -52,7 +56,13 @@ export function restoreQuiz(
       if (a.correct !== null) evaluations[index] = { correct: a.correct, feedback: a.evaluation };
     }
   });
-  return { quiz: parsed.data, questionIds: rows.map((q) => q.id), answers, evaluations };
+  return {
+    materialRange: restoredSourceRange(rows[0]?.rubric["material_range"]),
+    quiz: parsed.data,
+    questionIds: rows.map((q) => q.id),
+    answers,
+    evaluations,
+  };
 }
 
 /** Recomendações determinísticas a partir de registros reais; não são previsões de domínio. */
@@ -62,6 +72,8 @@ export function learningRecommendations(
   answers: QuizAnswer[],
   sessions: StudySession[],
   ref: string,
+  academic?: AcademicProfile | null,
+  subjects: Subject[] = [],
 ) {
   const recommendations: { title: string; reason: string; section: string }[] = [];
   const pending = dueCards(cards, ref).length;
@@ -101,6 +113,17 @@ export function learningRecommendations(
       reason: "Retome o foco após sua última sessão registrada.",
       section: "foco",
     });
+  if (academic) {
+    const need = academicStudyNeeds(academic, subjects, sessions, 60).sort(
+      (a, b) => b.minutes - a.minutes,
+    )[0];
+    if (need)
+      recommendations.push({
+        title: `Estudar ${need.subject.name}`,
+        reason: `Disciplina da fase ${academic.identity.phase}; prioridade calculada pela carga horária e pelas sessões registradas.`,
+        section: "planejador",
+      });
+  }
   if (!recommendations.length)
     recommendations.push({
       title: "Preparar seu primeiro estudo",

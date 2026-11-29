@@ -1,3 +1,4 @@
+import { AcademicProfile } from "./AcademicProfile";
 import { useTutorial } from "@/hooks/use-tutorial";
 import { availabilityError } from "@/lib/core/profile";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -31,7 +32,7 @@ import {
 import { exportFullBackup } from "@/lib/repo/full-backup";
 import { formatMinutes } from "@/lib/core/dates";
 import type { Profile } from "@/lib/core/types";
-import { CourseSelect } from "@/components/app/CourseSelect";
+import { selectedEducationCourse } from "@/lib/core/education";
 import { requireCourse } from "@/lib/core/courses";
 
 export function Settings() {
@@ -125,6 +126,17 @@ export function Settings() {
       <PageHeader title="Configurações" />
       <PreferencesSettings
         sections={[
+          ...(!p?.education || p.education.level === "technical"
+            ? [
+                {
+                  key: "academic",
+                  title: "Personalização acadêmica",
+                  detail: "Configure seu curso e a matriz curricular por PPC",
+                  icon: <GraduationCap className="size-4" />,
+                  content: <AcademicProfile />,
+                },
+              ]
+            : []),
           {
             key: "profile",
             title: "Perfil e disponibilidade",
@@ -145,17 +157,14 @@ export function Settings() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="st-course">Curso</Label>
-                      <CourseSelect
-                        id="st-course"
-                        value={p.course}
-                        onChange={(course) => setP({ ...p, course })}
-                      />
+                      <Input id="st-course" value={selectedEducationCourse(p)} readOnly />
                     </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="st-obj">Objetivo</Label>
                     <Textarea
                       id="st-obj"
+                      className="h-24 resize-none overflow-y-auto"
                       value={p.objective}
                       maxLength={300}
                       onChange={(e) => setP({ ...p, objective: e.target.value })}
@@ -206,11 +215,9 @@ export function Settings() {
             content: (
               <Panel>
                 <p className="mb-4 text-sm text-muted-foreground">
-                  O backup completo v2 inclui seus estudos, conversas, simulados e arquivos
-                  originais, com verificação de integridade (até 64 MB). Importar adiciona os dados
-                  com novos IDs, preserva os registros atuais e atualiza o perfil. Backups v1
-                  continuam aceitos. Contas, senhas e sessões de acesso não são exportadas. Guarde o
-                  arquivo em local privado.
+                  Backup dos estudos, conversas, simulados e arquivos (até 64 MB). A importação
+                  mantém os registros atuais e atualiza o perfil. Não inclui senhas ou acesso à
+                  conta. Guarde em local privado.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={exportJson} disabled={exporting || importing}>

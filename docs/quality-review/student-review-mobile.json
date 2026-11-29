@@ -1,0 +1,164 @@
+{
+  "config": {
+    "argv": [
+      "/usr/bin/node",
+      "/home/hny/Downloads/StudyMindAI/node_modules/.bin/playwright",
+      "test",
+      "e2e/preferences.spec.ts",
+      "e2e/tutorial.spec.ts",
+      "--project=mobile",
+      "--grep",
+      "quatro fontes|perfil, tutorial|tutorial permanece"
+    ],
+    "configFile": "/home/hny/Downloads/StudyMindAI/playwright.config.ts",
+    "rootDir": "/home/hny/Downloads/StudyMindAI/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "name": "mobile",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "snapshotDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8190",
+          "timezoneId": "America/Sao_Paulo",
+          "trace": "on-first-retry",
+          "reducedMotion": "reduce",
+          "screenshot": "only-on-failure",
+          "launchOptions": {
+            "executablePath": "/home/hny/Downloads/StudyMindAI/node_modules/.cache/studymind-review/chromium-1255/chrome-linux64/chrome"
+          },
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Mobile Safari/537.36",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "screen": {
+            "width": 412,
+            "height": 915
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/quality-review/student-review-mobile.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node --env-file-if-exists=.env .output/server/index.mjs",
+      "port": 8190,
+      "timeout": 60000,
+      "reuseExistingServer": false,
+      "env": {
+        "PORT": "8190",
+        "HOST": "127.0.0.1",
+        "VITE_BACKEND": "local",
+        "LOCAL_DATA_DIR": "./test-results/server-data",
+        "APP_ORIGIN": "http://127.0.0.1:8190",
+        "AI_API_KEY": "",
+        "AI_BASE_URL": "",
+        "AI_MODEL": "",
+        "GEMINI_API_KEY": "",
+        "LOCAL_TRANSCRIPTION_URL": "",
+        "AUTH_TRUST_PROXY": "false",
+        "MONITORING_TOKEN": "e2e-monitoring",
+        "MONITORING_LOG_DIR": ""
+      }
+    }
+  },
+  "suites": [],
+  "errors": [
+    {
+      "message": "Error: http://localhost:8190 is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.",
+      "stack": "Error: http://localhost:8190 is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer."
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-29T15:35:13.179Z",
+    "duration": 157.22199999999998,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -3,6 +3,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      AUTH_TRUST_PROXY: "true"
       APP_ORIGIN: https://${STUDYMIND_DOMAIN:?Defina STUDYMIND_DOMAIN com o dominio publico}
     volumes:
       - study-data:/app/data

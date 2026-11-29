@@ -1,0 +1,7 @@
+{
+  "checkedAt": "2026-11-28T10:59:49.681Z",
+  "scope": "local Ollama only; no installation, remote provider or billing",
+  "available": false,
+  "responses": [],
+  "limitation": "Não foi possível validar respostas reais: Ollama local indisponível ou sem modelo instalado. Nenhum modelo foi instalado e nenhuma API remota foi chamada."
+}

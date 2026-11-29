@@ -1,3 +1,5 @@
+import { WorkspaceStats, WorkspaceTabs, StudyProgress } from "@/components/app/StudyWorkspace";
+import { reviewWithHistory, studyProgress } from "@/lib/core/study-workspace";
 import { MarkdownContent } from "@/components/app/MarkdownContent";
 import { MatchingGame } from "./MatchingGame";
 import { StudyTools } from "./StudyTools";
@@ -38,13 +40,24 @@ export function Flashcards() {
     [flipped, setFlipped] = useState(false);
   const [editingCard, setEditingCard] = useState<Flashcard | null>(null);
   const [filterSubject, setFilterSubject] = useState("all");
+  const [tab, setTab] = useState<"review" | "collection" | "ai" | "history">("review");
+  const [onlyWrong, setOnlyWrong] = useState(false);
+  const [sessionDone, setSessionDone] = useState(0);
+  const [reviewedWrongIds, setReviewedWrongIds] = useState<string[]>([]);
   const t = today();
   const visible = (cards.data ?? []).filter(
     (c) =>
       filterSubject === "all" ||
       (filterSubject === "none" ? !c.subject_id : c.subject_id === filterSubject),
   );
-  const due = dueCards(visible, t);
+  const due = onlyWrong
+    ? visible.filter((c) => c.reviews?.at(-1)?.grade === 0 && !reviewedWrongIds.includes(c.id))
+    : dueCards(visible, t);
+  const history = visible
+    .flatMap((c) =>
+      (c.reviews ?? []).map((r, index) => ({ ...r, front: c.front, id: `${c.id}-${index}` })),
+    )
+    .sort((a, b) => b.on.localeCompare(a.on));
   const card = due[0];
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -74,13 +87,21 @@ export function Flashcards() {
   }
   function grade(g: Grade) {
     if (!card) return;
-    upd.mutate({ id: card.id, patch: review(card, g, t) }, { onSuccess: () => setFlipped(false) });
+    upd.mutate(
+      { id: card.id, patch: reviewWithHistory(card, g, t) },
+      {
+        onSuccess: () => {
+          setFlipped(false);
+          setSessionDone((n) => n + 1);
+          setReviewedWrongIds((ids) => [...ids, card.id]);
+        },
+      },
+    );
   }
   return (
     <div className="space-y-6">
       <PageHeader
         title="Flashcards"
-        description="Revisão espaçada: quanto melhor você lembra, mais tempo o cartão demora para voltar."
         actions={
           <Button
             onClick={() => {
@@ -92,6 +113,24 @@ export function Flashcards() {
             Novo cartão
           </Button>
         }
+      />
+      <WorkspaceStats
+        items={[
+          { label: "Cartões no conjunto", value: visible.length },
+          { label: "Para revisar", value: due.length },
+          { label: "Revisados na sessão", value: sessionDone },
+        ]}
+      />
+      <WorkspaceTabs
+        label="Ferramentas de flashcards"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "review", label: "Revisar" },
+          { value: "collection", label: "Meus conjuntos" },
+          { value: "ai", label: "Criar com IA" },
+          { value: "history", label: "Histórico" },
+        ]}
       />
       {cards.isLoading ? (
         <Loading />
@@ -109,6 +148,8 @@ export function Flashcards() {
               onChange={(e) => {
                 setFilterSubject(e.target.value);
                 setFlipped(false);
+                setSessionDone(0);
+                setReviewedWrongIds([]);
               }}
             >
               <option value="all">Todas as disciplinas</option>
@@ -120,119 +161,221 @@ export function Flashcards() {
               ))}
             </NativeSelect>
           </div>
-          <Panel title={`Revisão de hoje · ${due.length} pendente(s)`}>
-            {!card ? (
-              <Empty title="Tudo revisado por hoje" text="Volte amanhã ou crie novos cartões." />
-            ) : (
-              <div className="flex flex-col items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => setFlipped(!flipped)}
-                  className="min-h-44 w-full max-w-xl rounded-2xl border bg-surface p-8 text-center text-lg shadow-card"
-                  aria-label={flipped ? "Mostrar pergunta" : "Mostrar resposta"}
+          {tab === "review" && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Revisão espaçada · agendamento determinístico
+                </p>
+                <Button
+                  variant={onlyWrong ? "secondary" : "outline"}
+                  aria-pressed={onlyWrong}
+                  onClick={() => {
+                    setOnlyWrong(!onlyWrong);
+                    setFlipped(false);
+                    setSessionDone(0);
+                    setReviewedWrongIds([]);
+                  }}
                 >
-                  <span className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">
-                    {flipped ? "Resposta" : "Pergunta"}
-                  </span>
-                  <MarkdownContent content={flipped ? card.back : card.front} inline />
-                </button>
-                {!flipped ? (
-                  <Button variant="outline" onClick={() => setFlipped(true)}>
-                    <RotateCcw className="size-4" aria-hidden />
-                    Mostrar resposta
-                  </Button>
+                  Revisar cartões errados
+                </Button>
+              </div>
+              <StudyProgress
+                value={studyProgress(sessionDone, sessionDone + due.length)}
+                label="Progresso da revisão"
+              />
+              <Panel title={`Revisão de hoje · ${due.length} pendente(s)`}>
+                {!card ? (
+                  <Empty
+                    title="Tudo revisado por hoje"
+                    text="Volte amanhã ou crie novos cartões."
+                  />
                 ) : (
-                  <div
-                    className="flex flex-wrap justify-center gap-2"
-                    role="group"
-                    aria-label="Como foi lembrar?"
-                  >
-                    <Button
-                      variant="destructive"
-                      aria-label="Errei"
-                      title={`Próxima revisão: ${formatBR(review(card, 0, t).due_date)}`}
-                      onClick={() => grade(0)}
-                      disabled={upd.isPending}
+                  <div className="flex flex-col items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setFlipped(!flipped)}
+                      className="study-flip min-h-64 w-full max-w-2xl rounded-2xl border border-primary/20 bg-surface p-6 text-center text-xl shadow-card sm:min-h-80 sm:p-10"
+                      aria-pressed={flipped}
+                      aria-label={flipped ? "Mostrar pergunta" : "Mostrar resposta"}
                     >
-                      Errei
-                      <span className="ml-1 text-xs opacity-70" aria-hidden>
-                        · {formatCount(review(card, 0, t).interval_days, "dia", "dias")}
+                      <span key={`${card.id}-${flipped}`} className="study-flip-content block">
+                        <span className="mb-6 block text-xs uppercase tracking-wider text-muted-foreground">
+                          {flipped ? "Resposta" : "Pergunta"}
+                        </span>
+                        <MarkdownContent content={flipped ? card.back : card.front} inline />
+                        <span className="mt-8 block text-xs text-muted-foreground">
+                          Toque no cartão para{" "}
+                          {flipped ? "voltar à pergunta" : "revelar a resposta"}
+                        </span>
                       </span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      aria-label="Difícil"
-                      title={`Próxima revisão: ${formatBR(review(card, 1, t).due_date)}`}
-                      onClick={() => grade(1)}
-                      disabled={upd.isPending}
-                    >
-                      Difícil
-                      <span className="ml-1 text-xs opacity-70" aria-hidden>
-                        · {formatCount(review(card, 1, t).interval_days, "dia", "dias")}
-                      </span>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      aria-label="Bom"
-                      title={`Próxima revisão: ${formatBR(review(card, 2, t).due_date)}`}
-                      onClick={() => grade(2)}
-                      disabled={upd.isPending}
-                    >
-                      Bom
-                      <span className="ml-1 text-xs opacity-70" aria-hidden>
-                        · {formatCount(review(card, 2, t).interval_days, "dia", "dias")}
-                      </span>
-                    </Button>
-                    <Button
-                      aria-label="Fácil"
-                      title={`Próxima revisão: ${formatBR(review(card, 3, t).due_date)}`}
-                      onClick={() => grade(3)}
-                      disabled={upd.isPending}
-                    >
-                      Fácil
-                      <span className="ml-1 text-xs opacity-70" aria-hidden>
-                        · {formatCount(review(card, 3, t).interval_days, "dia", "dias")}
-                      </span>
-                    </Button>
+                    </button>
+                    {!flipped ? (
+                      <Button variant="outline" onClick={() => setFlipped(true)}>
+                        <RotateCcw className="size-4" aria-hidden />
+                        Mostrar resposta
+                      </Button>
+                    ) : (
+                      <div
+                        className="flex flex-wrap justify-center gap-2"
+                        role="group"
+                        aria-label="Como foi lembrar?"
+                      >
+                        <Button
+                          variant="destructive"
+                          aria-label="Errei"
+                          title={`Próxima revisão: ${formatBR(review(card, 0, t).due_date)}`}
+                          onClick={() => grade(0)}
+                          disabled={upd.isPending}
+                        >
+                          Errei
+                          <span className="ml-1 text-xs" aria-hidden>
+                            · {formatCount(review(card, 0, t).interval_days, "dia", "dias")}
+                          </span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          aria-label="Difícil"
+                          title={`Próxima revisão: ${formatBR(review(card, 1, t).due_date)}`}
+                          onClick={() => grade(1)}
+                          disabled={upd.isPending}
+                        >
+                          Difícil
+                          <span className="ml-1 text-xs" aria-hidden>
+                            · {formatCount(review(card, 1, t).interval_days, "dia", "dias")}
+                          </span>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          aria-label="Bom"
+                          title={`Próxima revisão: ${formatBR(review(card, 2, t).due_date)}`}
+                          onClick={() => grade(2)}
+                          disabled={upd.isPending}
+                        >
+                          Bom
+                          <span className="ml-1 text-xs" aria-hidden>
+                            · {formatCount(review(card, 2, t).interval_days, "dia", "dias")}
+                          </span>
+                        </Button>
+                        <Button
+                          aria-label="Fácil"
+                          title={`Próxima revisão: ${formatBR(review(card, 3, t).due_date)}`}
+                          onClick={() => grade(3)}
+                          disabled={upd.isPending}
+                        >
+                          Fácil
+                          <span className="ml-1 text-xs" aria-hidden>
+                            · {formatCount(review(card, 3, t).interval_days, "dia", "dias")}
+                          </span>
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
-            )}
-          </Panel>
-          <MatchingGame key={filterSubject} cards={visible} />
-          <Panel title={`Cartões visíveis (${visible.length})`}>
-            {visible.length === 0 ? (
-              <Empty
-                title="Nenhum cartão"
-                action={<Button onClick={() => setOpen(true)}>Criar cartão</Button>}
-              />
-            ) : (
-              <ul className="divide-y">
-                {visible.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 py-3">
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{c.front}</span>
-                      <span className="text-xs text-muted-foreground">
-                        Próxima revisão {formatBR(c.due_date)} · intervalo {c.interval_days} dia(s)
-                      </span>
-                    </span>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Editar ${c.front}`}
+              </Panel>
+            </>
+          )}
+          {tab === "collection" && (
+            <>
+              <div
+                className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                aria-label="Conjuntos por disciplina"
+              >
+                {[
+                  ...(subjects.data ?? []).map((subject) => ({
+                    id: subject.id,
+                    name: subject.name,
+                  })),
+                  { id: "none", name: "Sem disciplina" },
+                ].map((subject) => {
+                  const set = (cards.data ?? []).filter((c) =>
+                    subject.id === "none" ? !c.subject_id : c.subject_id === subject.id,
+                  );
+                  return (
+                    <button
+                      type="button"
+                      key={subject.id}
+                      className="rounded-2xl border bg-card p-5 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
                       onClick={() => {
-                        setEditingCard(c);
-                        setOpen(true);
+                        setFilterSubject(subject.id);
+                        setSessionDone(0);
+                        setReviewedWrongIds([]);
+                        setFlipped(false);
+                        setTab("review");
                       }}
                     >
-                      <Pencil className="size-4" aria-hidden />
-                    </Button>
-                    <ConfirmDelete what={c.front.slice(0, 40)} onConfirm={() => del.mutate(c.id)} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+                      <span className="block font-semibold">{subject.name}</span>
+                      <span className="mt-2 block text-sm text-muted-foreground">
+                        {set.length} cartões · {dueCards(set, t).length} para revisar
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <MatchingGame key={filterSubject} cards={visible} />
+              <Panel title={`Cartões visíveis (${visible.length})`}>
+                {visible.length === 0 ? (
+                  <Empty
+                    title="Nenhum cartão"
+                    action={<Button onClick={() => setOpen(true)}>Criar cartão</Button>}
+                  />
+                ) : (
+                  <ul className="divide-y">
+                    {visible.map((c) => (
+                      <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{c.front}</span>
+                          <span className="text-xs text-muted-foreground">
+                            Próxima revisão {formatBR(c.due_date)} · intervalo {c.interval_days}{" "}
+                            dia(s)
+                          </span>
+                        </span>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Editar ${c.front}`}
+                          onClick={() => {
+                            setEditingCard(c);
+                            setOpen(true);
+                          }}
+                        >
+                          <Pencil className="size-4" aria-hidden />
+                        </Button>
+                        <ConfirmDelete
+                          what={c.front.slice(0, 40)}
+                          onConfirm={() => del.mutate(c.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            </>
+          )}
+          {tab === "history" && (
+            <Panel title="Histórico de revisões">
+              {history.length ? (
+                <ul className="divide-y">
+                  {history.slice(0, 100).map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                    >
+                      <span className="max-w-lg truncate">{r.front}</span>
+                      <span className="text-muted-foreground">
+                        {formatBR(r.on)} · {["Errei", "Difícil", "Bom", "Fácil"][r.grade]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Empty
+                  title="Sua primeira revisão começa aqui"
+                  text="As próximas avaliações serão registradas. Cartões antigos conservam seu agendamento."
+                />
+              )}
+            </Panel>
+          )}
         </>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -263,7 +406,14 @@ export function Flashcards() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="c-sub">Disciplina</Label>
-              <NativeSelect id="c-sub" name="subject" defaultValue={editingCard?.subject_id ?? ""}>
+              <NativeSelect
+                id="c-sub"
+                name="subject"
+                defaultValue={
+                  editingCard?.subject_id ??
+                  (filterSubject !== "all" && filterSubject !== "none" ? filterSubject : "")
+                }
+              >
                 <option value="">Sem disciplina</option>
                 {subjects.data?.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -280,7 +430,7 @@ export function Flashcards() {
           </form>
         </DialogContent>
       </Dialog>
-      <StudyTools initialAction="flashcards" allowed={["flashcards"]} />
+      {tab === "ai" && <StudyTools initialAction="flashcards" allowed={["flashcards"]} />}
     </div>
   );
 }

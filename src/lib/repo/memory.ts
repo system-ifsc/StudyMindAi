@@ -2,6 +2,7 @@ import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core
 import { TABLES } from "@/lib/core/types";
 import type { Profile, TableName, Tables } from "@/lib/core/types";
 import type { Repo } from "./types";
+import { educationSchema } from "@/lib/core/education";
 import { requireCourse } from "@/lib/core/courses";
 
 type Store = { profile: Profile } & { [K in TableName]: Tables[K][] };
@@ -18,12 +19,17 @@ export function createMemoryRepo(seed: () => Store): Repo {
       return { ...s.profile };
     },
     async updateProfile(patch) {
+      if (patch.education != null)
+        patch = { ...patch, education: educationSchema.parse(patch.education) };
       if (patch.course !== undefined) patch = { ...patch, course: requireCourse(patch.course) };
       s.profile = { ...s.profile, ...patch };
     },
-    async list(table) {
+    async list(table, filter) {
       await delay();
-      return [...s[table]] as never;
+      const values = filter ? new Set(filter.values) : null;
+      return s[table].filter(
+        (row) => !filter || values!.has((row as unknown as Record<string, string>)[filter.field]!),
+      ) as never;
     },
     async get(table, id) {
       const row = s[table].find((r) => r.id === id);

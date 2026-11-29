@@ -104,7 +104,6 @@ export function Tasks() {
     <div>
       <PageHeader
         title="Atividades"
-        description="Tudo que precisa ser feito, com prazo, duração estimada e prioridade."
         actions={
           <Button onClick={() => setEdit("new")}>
             <Plus className="size-4" aria-hidden />

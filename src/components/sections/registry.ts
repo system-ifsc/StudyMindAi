@@ -25,6 +25,7 @@ const Flashcards = lazy(() => import("./Flashcards").then((m) => ({ default: m.F
 const Goals = lazy(() => import("./Goals").then((m) => ({ default: m.Goals })));
 const Performance = lazy(() => import("./Performance").then((m) => ({ default: m.Performance })));
 const Exercises = lazy(() => import("./Exercises").then((m) => ({ default: m.Exercises })));
+const Videos = lazy(() => import("./Videos").then((m) => ({ default: m.Videos })));
 const Materials = lazy(() => import("./Materials").then((m) => ({ default: m.Materials })));
 const Assistant = lazy(() => import("./Assistant").then((m) => ({ default: m.Assistant })));
 const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
@@ -76,6 +77,13 @@ export const SECTIONS: Section[] = [
     icon: Sparkles,
     group: "Prática",
     Component: Assistant,
+  },
+  {
+    key: "videos",
+    label: "Resumidor de vídeos",
+    icon: Layers,
+    group: "Prática",
+    Component: Videos,
   },
   { key: "feedback", label: "Feedback", icon: MessageSquare, group: "Conta", Component: Feedback },
   { key: "metas", label: "Metas", icon: Target, group: "Conta", Component: Goals },

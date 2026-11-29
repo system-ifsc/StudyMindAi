@@ -41,8 +41,7 @@ export function ExamSprint() {
   return (
     <Panel title="Prova amanhã · revisão com o tempo que você tem">
       <p className="mb-4 text-sm text-muted-foreground">
-        Escolha um material já salvo. O roteiro divide seu tempo entre diagnóstico, revisão e
-        prática. É um planejamento determinístico; os tempos são estimativas.
+        Escolha um material. Roteiro por algoritmo determinístico, com tempos estimados.
       </p>
       <form
         className="grid gap-3 sm:grid-cols-3"
@@ -119,9 +118,7 @@ export function ExamSprint() {
         </p>
       )}
       {!materials.isLoading && !materials.data?.length && (
-        <p className="mt-3 text-sm">
-          Adicione suas anotações em Materiais para começar, sem reenviar arquivos a cada etapa.
-        </p>
+        <p className="mt-3 text-sm">Adicione suas anotações em Materiais para começar.</p>
       )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-destructive">

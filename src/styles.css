@@ -3214,3 +3214,27 @@
     top: 20px;
   }
 }
+
+/* Focused study surfaces respect the existing theme and reduced motion. */
+@keyframes study-flip-reveal {
+  from {
+    opacity: 0.3;
+    transform: perspective(900px) rotateY(-85deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0);
+  }
+}
+.study-flip {
+  perspective: 900px;
+}
+.study-flip-content {
+  animation: study-flip-reveal 0.32s ease-out;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-flip-content {
+    animation: none;
+  }
+}

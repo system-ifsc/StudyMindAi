@@ -58,8 +58,19 @@ export function Overview({ go }: SectionProps) {
     answers.data ?? [],
     ss,
     14,
+    15,
+    {},
+    p.academic,
   ).blocks.filter((b) => b.date === t);
-  const suggestions = learningRecommendations(ts, cards.data ?? [], answers.data ?? [], ss, t);
+  const suggestions = learningRecommendations(
+    ts,
+    cards.data ?? [],
+    answers.data ?? [],
+    ss,
+    t,
+    p.academic,
+    subjects.data ?? [],
+  );
   const nextStudy = suggestions[0]!;
   const subj = (id: string | null) => subjects.data?.find((s) => s.id === id);
   const upcoming = ts
@@ -80,10 +91,25 @@ export function Overview({ go }: SectionProps) {
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
           Olá{p.display_name ? `, ${p.display_name.split(" ")[0]}` : ""} <span aria-hidden>✦</span>
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {p.objective || "Um passo de cada vez. Seu próximo começa aqui."}
-        </p>
+        {p.objective && <p className="mt-2 text-sm text-muted-foreground">{p.objective}</p>}
       </div>
+      {p.academic && (
+        <Panel title="Seu contexto acadêmico">
+          <p>
+            {p.academic.identity.institution} · {p.academic.identity.campus} ·{" "}
+            {p.academic.identity.course} · {p.academic.identity.modality} · fase{" "}
+            {p.academic.identity.phase}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            PPC {p.academic.document.curriculum.version} · consultado em{" "}
+            {p.academic.document.checked_at.slice(0, 10)}. Extração sujeita à conferência com a
+            fonte.
+          </p>
+          <Button variant="link" onClick={() => go("configuracoes")}>
+            Revisar PPC ou avançar de fase
+          </Button>
+        </Panel>
+      )}
       <div className="overview-spotlight">
         <section className="focus-hero" aria-labelledby="focus-heading">
           <div className="relative z-10 max-w-[75%]">
@@ -121,7 +147,6 @@ export function Overview({ go }: SectionProps) {
               <Target className="size-5" aria-hidden />
             </span>
             <div>
-              <p className="text-xs text-muted-foreground">Seu compromisso com você</p>
               <h2 className="mt-1 font-semibold">Meta semanal</h2>
             </div>
             <TrendingUp className="ml-auto size-5 text-primary" aria-hidden />
@@ -149,9 +174,7 @@ export function Overview({ go }: SectionProps) {
             </div>
           </div>
           <p className="text-center text-xs leading-relaxed text-muted-foreground">
-            Cada sessão faz a diferença.
-            <br />
-            Progresso das sessões registradas.
+            Sessões registradas.
           </p>
           <Button
             variant="ghost"
@@ -190,24 +213,28 @@ export function Overview({ go }: SectionProps) {
           </button>
         ))}
       </div>
-      <Panel title="Sua central de aprendizagem">
-        <p className="mb-4 text-sm text-muted-foreground">
-          Sugestões calculadas por regras determinísticas com base no seu histórico, prazos e
-          revisões.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {suggestions.map((item) => (
-            <button
-              key={item.title}
-              onClick={() => go(item.section)}
-              className="recommendation-card rounded-xl border bg-surface p-4 text-left hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span className="block font-medium">{item.title}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{item.reason}</span>
-            </button>
-          ))}
-        </div>
-      </Panel>
+      {suggestions.length > 1 && (
+        <details className="rounded-2xl border bg-card px-5 py-4">
+          <summary className="cursor-pointer text-sm font-medium">
+            Outras sugestões de estudo
+          </summary>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Calculadas por regras determinísticas com base no seu histórico.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {suggestions.slice(1, 3).map((item) => (
+              <button
+                key={item.title}
+                onClick={() => go(item.section)}
+                className="rounded-xl border p-4 text-left hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="block text-sm font-medium">{item.title}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{item.reason}</span>
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           icon={Clock}
@@ -319,20 +346,6 @@ export function Overview({ go }: SectionProps) {
           )}
         </Panel>
       </div>
-      {due > 0 && (
-        <Panel>
-          <div className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-2">
-              <Layers className="size-5 text-primary" aria-hidden />
-              {due} cartão(ões) aguardando revisão.
-            </span>
-            <Button size="sm" onClick={() => go("flashcards")}>
-              <CheckCircle2 className="size-4" aria-hidden />
-              Revisar
-            </Button>
-          </div>
-        </Panel>
-      )}
     </div>
   );
 }

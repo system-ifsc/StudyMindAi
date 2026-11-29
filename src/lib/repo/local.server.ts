@@ -1,3 +1,6 @@
+import { prepare } from "@/lib/local/statements.server";
+import type { RecordFilter } from "./types";
+import { academicRows } from "@/lib/core/academic-import";
 import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core/full-backup";
 import { randomUUID } from "node:crypto";
 import { requireCourse } from "@/lib/core/courses";
@@ -13,16 +16,18 @@ type Row = Record<string, unknown>;
 export function createLocalRepo(owner: string): Repo {
   const db = localDatabase();
   const read = (table: TableName, id: string): Row | null => {
-    const found = db
-      .prepare("SELECT data FROM records WHERE owner=? AND table_name=? AND id=?")
-      .get(owner, table, id) as { data: string } | undefined;
+    const found = prepare(
+      db,
+      "SELECT data FROM records WHERE owner=? AND table_name=? AND id=?",
+    ).get(owner, table, id) as { data: string } | undefined;
     return found ? JSON.parse(found.data) : null;
   };
   const list = (table: TableName): Row[] =>
     (
-      db
-        .prepare("SELECT data FROM records WHERE owner=? AND table_name=? ORDER BY rowid")
-        .all(owner, table) as { data: string }[]
+      prepare(db, "SELECT data FROM records WHERE owner=? AND table_name=? ORDER BY rowid").all(
+        owner,
+        table,
+      ) as { data: string }[]
     ).map((r) => JSON.parse(r.data));
   const write = (table: TableName, row: Row, insert = false) => {
     const data = rowSchemas[table].parse(row) as Row;
@@ -41,14 +46,14 @@ export function createLocalRepo(owner: string): Repo {
     if (table === "material_files" && !(data["object_path"] as string).startsWith(owner + "/"))
       throw new LocalError("Caminho de arquivo inválido.");
     if (insert)
-      db.prepare("INSERT INTO records(owner,table_name,id,data) VALUES(?,?,?,?)").run(
+      prepare(db, "INSERT INTO records(owner,table_name,id,data) VALUES(?,?,?,?)").run(
         owner,
         table,
         data["id"] as string,
         JSON.stringify(data),
       );
     else
-      db.prepare("UPDATE records SET data=? WHERE owner=? AND table_name=? AND id=?").run(
+      prepare(db, "UPDATE records SET data=? WHERE owner=? AND table_name=? AND id=?").run(
         JSON.stringify(data),
         owner,
         table,
@@ -56,7 +61,7 @@ export function createLocalRepo(owner: string): Repo {
       );
   };
   const profile = (): Profile => {
-    const user = db.prepare("SELECT profile FROM users WHERE id=?").get(owner) as
+    const user = prepare(db, "SELECT profile FROM users WHERE id=?").get(owner) as
       { profile: string } | undefined;
     if (!user) throw new LocalError("Entre novamente na sua conta.", 401);
     return JSON.parse(user.profile);
@@ -66,13 +71,48 @@ export function createLocalRepo(owner: string): Repo {
     async getProfile() {
       return profile();
     },
+    async commitAcademicProfile(academic) {
+      const rows = academicRows(owner, academic);
+      transaction(() => {
+        for (const row of rows.subjects)
+          write("subjects", row as unknown as Row, !read("subjects", row.id));
+        for (const row of rows.materials)
+          write("materials", row as unknown as Row, !read("materials", row.id));
+        const value = profileSchema.parse({ ...profile(), academic });
+        prepare(db, "UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(value), owner);
+      });
+    },
     async updateProfile(patch) {
+      if ("academic" in patch)
+        throw new LocalError("Use a seleção de PPC validada no servidor.", 403);
       if (patch.course !== undefined) patch = { ...patch, course: requireCourse(patch.course) };
       const value = profileSchema.parse({ ...profile(), ...patch, id: owner });
-      db.prepare("UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(value), owner);
+      prepare(db, "UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(value), owner);
     },
-    async list<T extends TableName>(table: T) {
-      return list(table) as unknown as Tables[T][];
+    async list<T extends TableName>(table: T, filter?: RecordFilter) {
+      if (!filter) return list(table) as unknown as Tables[T][];
+      if (
+        ![
+          "conversation_id",
+          "message_id",
+          "set_id",
+          "attempt_id",
+          "subject_id",
+          "task_id",
+          "material_id",
+        ].includes(filter.field)
+      )
+        throw new LocalError("Filtro inválido.");
+      const rows: Row[] = [];
+      for (let i = 0; i < filter.values.length; i += 100) {
+        const values = filter.values.slice(i, i + 100);
+        const found = prepare(
+          db,
+          `SELECT data FROM records WHERE owner=? AND table_name=? AND json_extract(data,'$.${filter.field}') IN (${values.map(() => "?").join(",")}) ORDER BY rowid`,
+        ).all(owner, table, ...values) as { data: string }[];
+        rows.push(...found.map((row) => JSON.parse(row.data)));
+      }
+      return rows as unknown as Tables[T][];
     },
     async get<T extends TableName>(table: T, id: string) {
       return read(table, id) as unknown as Tables[T] | null;
@@ -99,37 +139,45 @@ export function createLocalRepo(owner: string): Repo {
         if (!read(table, id)) throw new LocalError("Registro não encontrado.", 404);
         if (table === "materials")
           for (const file of list("material_files").filter((r) => r["material_id"] === id)) {
-            db.prepare("DELETE FROM files WHERE owner=? AND id=?").run(owner, file["id"] as string);
-            db.prepare(
+            prepare(db, "DELETE FROM files WHERE owner=? AND id=?").run(
+              owner,
+              file["id"] as string,
+            );
+            prepare(
+              db,
               "DELETE FROM records WHERE owner=? AND table_name='material_files' AND id=?",
             ).run(owner, file["id"] as string);
           }
         for (const source of TABLES)
           for (const [field, target] of Object.entries(rowReferences[source] ?? {}))
             if (target === table)
-              for (const row of list(source).filter((r) => r[field] === id)) {
+              for (const row of (
+                prepare(
+                  db,
+                  `SELECT data FROM records WHERE owner=? AND table_name=? AND json_extract(data,'$.${field}')=?`,
+                ).all(owner, source, id) as { data: string }[]
+              ).map((r) => JSON.parse(r.data) as Row)) {
                 if (!["subject_id", "task_id", "material_id"].includes(field))
                   throw new LocalError(
                     "Este registro possui dependências e não pode ser excluído.",
                   );
                 write(source, { ...row, [field]: null });
               }
-        db.prepare("DELETE FROM records WHERE owner=? AND table_name=? AND id=?").run(
+        prepare(db, "DELETE FROM records WHERE owner=? AND table_name=? AND id=?").run(
           owner,
           table,
           id,
         );
         if (table === "material_files")
-          db.prepare("DELETE FROM files WHERE owner=? AND id=?").run(owner, id);
+          prepare(db, "DELETE FROM files WHERE owner=? AND id=?").run(owner, id);
       });
     },
     async recordSession(row) {
       transaction(() => {
-        const existing = db
-          .prepare(
-            "SELECT id FROM records WHERE owner=? AND table_name='study_sessions' AND json_extract(data,'$.client_id')=?",
-          )
-          .get(owner, row.client_id);
+        const existing = prepare(
+          db,
+          "SELECT id FROM records WHERE owner=? AND table_name='study_sessions' AND json_extract(data,'$.client_id')=?",
+        ).get(owner, row.client_id);
         if (!existing) write("study_sessions", { ...row, id: row.id ?? randomUUID() }, true);
       });
     },
@@ -155,12 +203,12 @@ export function createLocalRepo(owner: string): Repo {
           },
           true,
         );
-        db.prepare("INSERT INTO files(owner,id,bytes) VALUES(?,?,?)").run(owner, id, bytes);
+        prepare(db, "INSERT INTO files(owner,id,bytes) VALUES(?,?,?)").run(owner, id, bytes);
       });
     },
     async downloadMaterialFile(id) {
       const row = read("material_files", id);
-      const file = db.prepare("SELECT bytes FROM files WHERE owner=? AND id=?").get(owner, id) as
+      const file = prepare(db, "SELECT bytes FROM files WHERE owner=? AND id=?").get(owner, id) as
         { bytes: Uint8Array } | undefined;
       if (!row || !file) throw new LocalError("Arquivo não encontrado.", 404);
       return new Blob([new Uint8Array(file.bytes)], { type: row["mime_type"] as string });
@@ -168,6 +216,7 @@ export function createLocalRepo(owner: string): Repo {
     async importAll(raw) {
       if (raw.version === 2) {
         const backup = await verifyFullBackup(raw);
+        delete backup.profile.academic;
         transaction(() => {
           const additions = fullBackupAdditions(backup, owner, randomUUID);
           for (const table of TABLES)
@@ -176,7 +225,7 @@ export function createLocalRepo(owner: string): Repo {
             const original = backup.records.material_files[index]!;
             const restored = additions.material_files[index]!;
             const file = backup.files.find((f) => f.id === original.id)!;
-            db.prepare("INSERT INTO files(owner,id,bytes) VALUES(?,?,?)").run(
+            prepare(db, "INSERT INTO files(owner,id,bytes) VALUES(?,?,?)").run(
               owner,
               restored.id,
               Buffer.from(base64ToBytes(file.base64)),
@@ -188,11 +237,12 @@ export function createLocalRepo(owner: string): Repo {
             id: owner,
             onboarded: true,
           });
-          db.prepare("UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(p), owner);
+          prepare(db, "UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(p), owner);
         });
         return;
       }
       const backup = backupSchema.parse(raw);
+      delete backup.profile.academic;
       transaction(() => {
         const additions = backupAdditions(backup, randomUUID);
         for (const table of TABLES)
@@ -203,7 +253,7 @@ export function createLocalRepo(owner: string): Repo {
           id: owner,
           onboarded: true,
         });
-        db.prepare("UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(p), owner);
+        prepare(db, "UPDATE users SET profile=? WHERE id=?").run(JSON.stringify(p), owner);
       });
     },
   };

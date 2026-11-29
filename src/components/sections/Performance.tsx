@@ -51,14 +51,9 @@ export function Performance() {
   const q = quizStats(answers.data ?? []);
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Desempenho"
-        description="Gráficos calculados exclusivamente das suas sessões e respostas registradas."
-      />
+      <PageHeader title="Desempenho" />
       <p className="text-sm text-muted-foreground">
-        Tempo cronometrado vem do Foco. Questões respondidas contam como prática mesmo sem
-        cronômetro; acertos descrevem o histórico e não certificam domínio de uma matéria. Retome as
-        dificuldades no caderno de erros em Exercícios.
+        Dados das sessões e respostas registradas. Acertos não certificam domínio da matéria.
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
@@ -92,8 +87,7 @@ export function Performance() {
             Nível {rewards.level} · {rewards.xp} XP · {rewards.nextLevel} XP para o próximo nível
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Progresso privado: 1 XP por minuto (até 60 por dia), 5 por acerto e 2 por tentativa.
-            Calculado dos registros atuais.
+            XP: 1/minuto (máx. 60/dia), 5/acerto e 2/tentativa.
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             {rewards.badges.map((b) => (

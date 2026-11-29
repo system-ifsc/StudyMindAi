@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { TUTORIAL_STEPS } from "../src/lib/core/tutorial";
 
 test("tutorial permanece visível em todos os passos e após redimensionar", async ({ page }) => {
   await page.goto("/demo/configuracoes");
@@ -8,8 +9,8 @@ test("tutorial permanece visível em todos os passos e após redimensionar", asy
     has: page.getByRole("button", { name: "Pular tutorial", exact: true }),
   });
   await expect(dialog).toBeVisible();
-  for (let step = 1; step <= 15; step++) {
-    await expect(dialog).toContainText(`Passo ${step} de 15`);
+  for (let step = 1; step <= TUTORIAL_STEPS.length; step++) {
+    await expect(dialog).toContainText(`Passo ${step} de ${TUTORIAL_STEPS.length}`);
     await expect(async () => {
       const bounds = await dialog.boundingBox();
       const viewport = page.viewportSize()!;
@@ -19,7 +20,7 @@ test("tutorial permanece visível em todos os passos e após redimensionar", asy
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
       expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
     }).toPass();
-    if (step < 15)
+    if (step < TUTORIAL_STEPS.length)
       await dialog
         .getByRole("button", {
           name: step === 1 ? "Começar" : "Avançar",

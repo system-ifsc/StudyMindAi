@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, it, expect, vi } from "vitest";
@@ -12,6 +13,8 @@ const aiMocks = vi.hoisted(() => ({ stream: vi.fn() }));
 vi.mock("@ai-sdk/openai", () => ({ createOpenAI: () => ({ chat: () => "local-test-model" }) }));
 vi.mock("ai", () => ({ streamText: aiMocks.stream }));
 import { assistantStatus, handleAssistant } from "@/lib/ai/assistant.server";
+const mail = vi.hoisted(() => ({ send: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/auth/mail.server", () => ({ sendAuthEmail: mail.send }));
 let directory: string;
 let cookieA: string;
 let cookieB: string;
@@ -37,12 +40,22 @@ beforeAll(async () => {
   const register = async (email: string) => {
     const r = await call({ op: "auth:signup", email, password, name: "Teste" });
     expect(r.status).toBe(200);
-    return { cookie: r.headers.get("set-cookie")!.split(";")[0]!, data: (await r.json()).data };
+    expect((await r.json()).data.session).toBeNull();
+    const confirmation = mail.send.mock.calls.at(-1)![2];
+    expect((await call({ op: "auth:confirm-email", token: confirmation })).status).toBe(200);
+    const login = await call({ op: "auth:login", email, password });
+    return {
+      cookie: login.headers.get("set-cookie")!.split(";")[0]!,
+      data: (await login.json()).data,
+    };
   };
   const a = await register("a@test.example");
   cookieA = a.cookie;
   ownerA = a.data.user.id;
-  recovery = a.data.recovery_code;
+  recovery = "legacy-private-test-code";
+  localDatabase()
+    .prepare("UPDATE users SET recovery=? WHERE id=?")
+    .run(createHash("sha256").update(recovery).digest("hex"), ownerA);
   token = a.data.session.access_token;
   const b = await register("b@test.example");
   cookieB = b.cookie;
@@ -52,6 +65,99 @@ afterAll(() => {
   closeLocalDatabase();
   vi.unstubAllEnvs();
   rmSync(directory, { recursive: true, force: true });
+});
+
+it("limita contas individualmente, sem bloquear outras contas após mais de 200 tentativas", async () => {
+  const db = localDatabase();
+  db.prepare("DELETE FROM attempts").run();
+  const { createHash } = await import("node:crypto");
+  const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+  for (let n = 0; n < 210; n++)
+    db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(
+      `account:${digest(`other-${n}@example.test`)}`,
+      Date.now(),
+    );
+  const email = "a@test.example";
+  for (let n = 0; n < 15; n++)
+    db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(
+      `account:${digest(email)}`,
+      Date.now(),
+    );
+  expect((await call({ op: "auth:login", email, password })).status).toBe(429);
+  expect((await call({ op: "auth:login", email: "b@test.example", password })).status).toBe(200);
+  // Untrusted forwarding headers cannot choose another client's abuse bucket.
+  const request = () =>
+    new Request("http://localhost:8080/api/local", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": "203.0.113.10" },
+      body: JSON.stringify({ op: "auth:login", email: "b@test.example", password }),
+    });
+  db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)");
+  for (let n = 0; n < 80; n++)
+    db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(
+      `source:${digest("203.0.113.10")}`,
+      Date.now(),
+    );
+  vi.stubEnv("AUTH_TRUST_PROXY", "false");
+  expect((await handleLocalApi(request())).status).toBe(200);
+  // A native peer address comes from the runtime, not from a caller-controlled header.
+  expect((await handleLocalApi(request(), "203.0.113.10")).status).toBe(429);
+  expect((await handleLocalApi(request(), "203.0.113.11")).status).toBe(200);
+  const safeSource = `source:${digest("203.0.113.11")}`;
+  db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(safeSource, Date.now());
+  for (let n = 0; n < 3; n++)
+    expect((await handleLocalApi(request(), "203.0.113.11")).status).toBe(200);
+  expect(db.prepare("SELECT count(*) n FROM attempts WHERE key=?").get(safeSource)).toEqual({
+    n: 1,
+  });
+  vi.stubEnv("AUTH_TRUST_PROXY", "true");
+  expect((await handleLocalApi(request())).status).toBe(429);
+  vi.stubEnv("AUTH_TRUST_PROXY", "false");
+  db.prepare("DELETE FROM attempts").run();
+});
+
+it("filtra histórico no Repo e mantém uploads e cache isolados por conta", async () => {
+  const { createMediaRepo } = await import("@/lib/repo/media.server");
+  const first = createMediaRepo(ownerA),
+    other = createMediaRepo(ownerB);
+  const job = first.create("aula.mp4", 100);
+  expect(() => other.get(job.id)).toThrow("conta");
+  first.cache("content-and-model", "Texto privado");
+  expect(other.cached("content-and-model")).toBeNull();
+  closeLocalDatabase();
+  expect(createMediaRepo(ownerA).cached("content-and-model")).toBe("Texto privado");
+  const repo = createLocalRepo(ownerA),
+    conv = crypto.randomUUID(),
+    unrelated = crypto.randomUUID();
+  for (const id of [conv, unrelated])
+    await repo.insert("study_conversations", {
+      id,
+      title: "Conversa",
+      subject_id: null,
+      material_id: null,
+      task_id: null,
+      mode: "tutor",
+      level: "intermediate",
+    });
+  for (const conversation_id of [conv, unrelated])
+    await repo.insert("study_messages", {
+      client_id: crypto.randomUUID(),
+      conversation_id,
+      role: "user",
+      content: "Pergunta",
+      model: null,
+    });
+  const rows = await repo.list("study_messages", { field: "conversation_id", values: [conv] });
+  expect(rows).toHaveLength(1);
+  expect(
+    await createLocalRepo(ownerB).list("study_messages", {
+      field: "conversation_id",
+      values: [conv],
+    }),
+  ).toHaveLength(0);
+  expect(await repo.list("study_messages", { field: "conversation_id", values: [] })).toHaveLength(
+    0,
+  );
 });
 
 describe("backend local real sem Supabase", () => {
@@ -204,7 +310,7 @@ describe("backend local real sem Supabase", () => {
     vi.stubEnv("AI_MODEL", "test-model");
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "");
-    expect(await assistantStatus().json()).toEqual({ configured: true });
+    expect(await assistantStatus().json()).toMatchObject({ configured: true });
     aiMocks.stream.mockReturnValue({ text: Promise.resolve("Explicação do modelo de teste.") });
     const make = (bearer: string) =>
       new Request("http://localhost:8080/api/assistant", {
@@ -295,4 +401,157 @@ it("informa indisponibilidade do Gmail, mas persiste o feedback e o protocolo no
     name: "Teste Local",
     message: "Não consigo usar o calendário",
   });
+});
+
+it("persiste e reutiliza PPCs entre contas sem compartilhar perfis acadêmicos", async () => {
+  const { academicCatalog } = await import("@/lib/repo/academic.server");
+  const { academicKey } = await import("@/lib/core/academic");
+  const identity = {
+    institution: "Instituição de teste",
+    campus: "Câmpus A",
+    course: "Curso A",
+    modality: "Presencial",
+    phase: 1,
+  };
+  const doc = {
+    id: crypto.randomUUID(),
+    identity_key: academicKey(identity),
+    source_url: "https://example.edu.br/ppc.pdf",
+    official: true,
+    checked_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 86400000).toISOString(),
+    curriculum: {
+      ...identity,
+      version: "1",
+      effective_from: 2025,
+      subjects: [
+        {
+          code: "A",
+          name: "Disciplina A",
+          phase: 1,
+          hours: 30,
+          syllabus: "Ementa de teste",
+          contents: [],
+          objectives: [],
+          competencies: [],
+          bibliography: [],
+          prerequisites: [],
+          evidence: "Disciplina A na fase 1, 30 horas",
+        },
+      ],
+    },
+  };
+  await academicCatalog.put(doc);
+  expect(await academicCatalog.find(doc.identity_key)).toEqual([doc]);
+  await createLocalRepo(ownerA).commitAcademicProfile!({ identity, document: doc });
+  expect((await createLocalRepo(ownerB).getProfile()).academic).toBeUndefined();
+  closeLocalDatabase();
+  expect((await createLocalRepo(ownerA).getProfile()).academic?.document.id).toBe(doc.id);
+  expect(await academicCatalog.find(doc.identity_key)).toEqual([doc]);
+  await academicCatalog.put({ ...doc, expires_at: "2000-01-01T00:00:00Z" });
+  expect(await academicCatalog.find(doc.identity_key)).toEqual([]);
+});
+
+it("aplica PPC somente a partir do candidato privado e desfaz falhas integralmente", async () => {
+  const { storeAcademicCandidate } = await import("@/lib/repo/academic.server");
+  const { applyAcademicSelection } = await import("@/lib/repo/academic-apply.server");
+  const { academicRows } = await import("@/lib/core/academic-import");
+  const identity = {
+    institution: "Universidade de teste",
+    campus: "A",
+    course: "Curso A",
+    modality: "Presencial",
+    phase: 1,
+  };
+  const document = {
+    id: crypto.randomUUID(),
+    identity_key: "test",
+    source_url: "https://example.edu.br/ppc",
+    official: true,
+    checked_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 86400000).toISOString(),
+    curriculum: {
+      ...identity,
+      version: "1",
+      effective_from: 2020,
+      subjects: [
+        {
+          code: "MAT1",
+          name: "Matemática",
+          phase: 1,
+          hours: 60,
+          syllabus: "Álgebra",
+          contents: [],
+          objectives: [],
+          competencies: [],
+          bibliography: [],
+          prerequisites: [],
+          evidence: "Matemática fase 1, 60 horas",
+        },
+      ],
+    },
+  };
+  const repo = createLocalRepo(ownerA);
+  await expect(repo.updateProfile({ academic: { identity, document } })).rejects.toThrow(
+    "seleção de PPC",
+  );
+  await storeAcademicCandidate(ownerA, document);
+  await expect(
+    applyAcademicSelection({ identity, document_id: document.id }, ownerB, createLocalRepo(ownerB)),
+  ).rejects.toThrow("outra conta");
+  await applyAcademicSelection(
+    { identity, document_id: document.id, document: { curriculum: { subjects: [] } } },
+    ownerA,
+    repo,
+  );
+  const first = await repo.list("subjects");
+  await applyAcademicSelection({ identity, document_id: document.id }, ownerA, repo);
+  expect(await repo.list("subjects")).toHaveLength(first.length);
+  const before = await repo.getProfile(),
+    count = (await repo.list("subjects")).length;
+  const broken = {
+    identity,
+    document: {
+      ...document,
+      id: crypto.randomUUID(),
+      source_url: "https://example.edu.br/broken",
+      curriculum: {
+        ...document.curriculum,
+        subjects: [{ ...document.curriculum.subjects[0]!, syllabus: "x".repeat(200001) }],
+      },
+    },
+  };
+  await expect(repo.commitAcademicProfile!(broken)).rejects.toThrow();
+  expect(await repo.getProfile()).toEqual(before);
+  expect(await repo.list("subjects")).toHaveLength(count);
+  const other = {
+    identity: { ...identity, course: "Curso B" },
+    document: {
+      ...document,
+      id: crypto.randomUUID(),
+      curriculum: { ...document.curriculum, course: "Curso B" },
+    },
+  };
+  expect(academicRows(ownerA, { identity, document }).subjects[0]!.id).not.toBe(
+    academicRows(ownerA, other).subjects[0]!.id,
+  );
+});
+
+it("persiste ano escolar no SQLite e rejeita semestre inválido sem alterar o perfil", async () => {
+  const repo = createLocalRepo(ownerB);
+  const previous = await repo.getProfile();
+  const education = {
+    level: "primary" as const,
+    year: 6,
+    course_name: "Ensino fundamental",
+    extra_subjects: ["Espanhol"],
+  };
+  await repo.updateProfile({ education });
+  closeLocalDatabase();
+  expect((await createLocalRepo(ownerB).getProfile()).education).toEqual(education);
+  await expect(
+    createLocalRepo(ownerB).updateProfile({ education: { ...education, year: 0 } }),
+  ).rejects.toThrow();
+  expect((await createLocalRepo(ownerB).getProfile()).education).toEqual(education);
+  await createLocalRepo(ownerB).updateProfile({ education: previous.education ?? null });
 });

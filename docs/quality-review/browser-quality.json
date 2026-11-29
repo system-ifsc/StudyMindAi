@@ -1,0 +1,451 @@
+{
+  "config": {
+    "argv": [
+      "/usr/bin/node",
+      "/home/hny/Downloads/StudyMindAI/node_modules/.bin/playwright",
+      "test",
+      "e2e/quality.spec.ts",
+      "--workers=1"
+    ],
+    "configFile": "/home/hny/Downloads/StudyMindAI/playwright.config.ts",
+    "rootDir": "/home/hny/Downloads/StudyMindAI/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "desktop",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "snapshotDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8190",
+          "timezoneId": "America/Sao_Paulo",
+          "trace": "on-first-retry",
+          "reducedMotion": "reduce",
+          "screenshot": "only-on-failure",
+          "launchOptions": {},
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/hny/Downloads/StudyMindAI/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "mobile",
+        "testDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "snapshotDir": "/home/hny/Downloads/StudyMindAI/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8190",
+          "timezoneId": "America/Sao_Paulo",
+          "trace": "on-first-retry",
+          "reducedMotion": "reduce",
+          "screenshot": "only-on-failure",
+          "launchOptions": {},
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Mobile Safari/537.36",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "screen": {
+            "width": 412,
+            "height": 915
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/quality-review/browser-tests.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node --env-file-if-exists=.env .output/server/index.mjs",
+      "port": 8190,
+      "timeout": 60000,
+      "reuseExistingServer": false,
+      "env": {
+        "PORT": "8190",
+        "HOST": "127.0.0.1",
+        "VITE_BACKEND": "local",
+        "LOCAL_DATA_DIR": "./test-results/server-data",
+        "APP_ORIGIN": "http://127.0.0.1:8190",
+        "AI_API_KEY": "",
+        "AI_BASE_URL": "",
+        "AI_MODEL": "",
+        "GEMINI_API_KEY": "",
+        "LOCAL_TRANSCRIPTION_URL": "",
+        "AUTH_TRUST_PROXY": "false",
+        "MONITORING_TOKEN": "e2e-monitoring",
+        "MONITORING_LOG_DIR": ""
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "quality.spec.ts",
+      "file": "quality.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "auditoria WCAG das telas principais nos temas claro e escuro",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 98490,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:23:19.971Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "wcag-results.json",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJzZWN0aW9uIjogInBhaW5lbCIsCiAgICAiZGFyayI6IGZhbHNlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAiZmxhc2hjYXJkcyIsCiAgICAiZGFyayI6IGZhbHNlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAiZXhlcmNpY2lvcyIsCiAgICAiZGFyayI6IGZhbHNlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAibWF0ZXJpYWlzIiwKICAgICJkYXJrIjogZmFsc2UsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAic2VjdGlvbiI6ICJhc3Npc3RlbnRlIiwKICAgICJkYXJrIjogZmFsc2UsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAic2VjdGlvbiI6ICJ2aWRlb3MiLAogICAgImRhcmsiOiBmYWxzZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJzZWN0aW9uIjogInBhaW5lbCIsCiAgICAiZGFyayI6IHRydWUsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAic2VjdGlvbiI6ICJmbGFzaGNhcmRzIiwKICAgICJkYXJrIjogdHJ1ZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJzZWN0aW9uIjogImV4ZXJjaWNpb3MiLAogICAgImRhcmsiOiB0cnVlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAibWF0ZXJpYWlzIiwKICAgICJkYXJrIjogdHJ1ZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJzZWN0aW9uIjogImFzc2lzdGVudGUiLAogICAgImRhcmsiOiB0cnVlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAidmlkZW9zIiwKICAgICJkYXJrIjogdHJ1ZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9Cl0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 98466,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:25:32.327Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "wcag-results.json",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJzZWN0aW9uIjogInBhaW5lbCIsCiAgICAiZGFyayI6IGZhbHNlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAiZmxhc2hjYXJkcyIsCiAgICAiZGFyayI6IGZhbHNlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAiZXhlcmNpY2lvcyIsCiAgICAiZGFyayI6IGZhbHNlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAibWF0ZXJpYWlzIiwKICAgICJkYXJrIjogZmFsc2UsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAic2VjdGlvbiI6ICJhc3Npc3RlbnRlIiwKICAgICJkYXJrIjogZmFsc2UsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAic2VjdGlvbiI6ICJ2aWRlb3MiLAogICAgImRhcmsiOiBmYWxzZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJzZWN0aW9uIjogInBhaW5lbCIsCiAgICAiZGFyayI6IHRydWUsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAic2VjdGlvbiI6ICJmbGFzaGNhcmRzIiwKICAgICJkYXJrIjogdHJ1ZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJzZWN0aW9uIjogImV4ZXJjaWNpb3MiLAogICAgImRhcmsiOiB0cnVlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAibWF0ZXJpYWlzIiwKICAgICJkYXJrIjogdHJ1ZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJzZWN0aW9uIjogImFzc2lzdGVudGUiLAogICAgImRhcmsiOiB0cnVlLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInNlY3Rpb24iOiAidmlkZW9zIiwKICAgICJkYXJrIjogdHJ1ZSwKICAgICJ2aW9sYXRpb25zIjogW10KICB9Cl0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f46baca133b10bf87db1-f9f2cfb2127967323f16",
+          "file": "quality.spec.ts",
+          "line": 24,
+          "column": 1
+        },
+        {
+          "title": "exercícios e revisão podem ser usados pelo teclado",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9187,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:24:59.189Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9184,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:27:11.128Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f46baca133b10bf87db1-03baad002c5c150ebfa3",
+          "file": "quality.spec.ts",
+          "line": 115,
+          "column": 1
+        },
+        {
+          "title": "documento longo usa parte explícita e preserva o original",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9423,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:25:08.471Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9401,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:27:20.393Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f46baca133b10bf87db1-8d9e50b452ab7c3b9b6e",
+          "file": "quality.spec.ts",
+          "line": 128,
+          "column": 1
+        },
+        {
+          "title": "aula maior é enviada em partes; transcrição controlada é salva sem duplicar",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12429,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:25:17.959Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9416,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T11:27:29.885Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f46baca133b10bf87db1-51ce98ff4f41b6b3e39e",
+          "file": "quality.spec.ts",
+          "line": 171,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-28T11:23:17.842Z",
+    "duration": 261773.755,
+    "expected": 8,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -129,10 +129,7 @@ export function Focus() {
 
   return (
     <div>
-      <PageHeader
-        title="Foco (Pomodoro)"
-        description="O tempo é calculado por horário real: pausar, trocar de aba ou recarregar a página não perde minutos."
-      />
+      <PageHeader title="Foco (Pomodoro)" />
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Panel className="focus-timer-panel flex flex-col items-center py-10 text-center">
           <p className="text-sm text-muted-foreground">
@@ -248,8 +245,7 @@ export function Focus() {
                 aria-invalid={!timer && !!durationError}
               />
               <p id="focus-duration-help" className="text-xs text-muted-foreground">
-                Informe de 5 a 120 minutos inteiros. O ciclo não é alterado ao voltar para esta
-                tela.
+                De 5 a 120 minutos.
               </p>
               {!timer && durationError && (
                 <p role="alert" className="text-sm text-destructive">
@@ -263,7 +259,7 @@ export function Focus() {
             </p>
             {subjects.data?.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                Dica: ligue atividades a disciplinas para ver o tempo por disciplina.
+                Vincule uma disciplina para acompanhar seu tempo de estudo.
               </p>
             )}
           </div>

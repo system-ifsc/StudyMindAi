@@ -135,6 +135,7 @@ describe("integração das ferramentas com Repo", () => {
       repo,
     );
     fireEvent.click(screen.getByLabelText("Verdadeiro"));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima questão" }));
     fireEvent.change(screen.getByLabelText("Resposta da questão 2"), {
       target: { value: "Armazena o DNA." },
     });
@@ -166,6 +167,48 @@ describe("integração das ferramentas com Repo", () => {
 });
 
 describe("histórico persistente de atividades", () => {
+  it("serializa o salvamento em andamento e a correção sem duplicar respostas", async () => {
+    const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [material] }));
+    const originalInsert = repo.insert.bind(repo);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started = false;
+    repo.insert = async (table, row) => {
+      if (table === "question_attempts" && !started) {
+        started = true;
+        await gate;
+      }
+      return originalInsert(table, row);
+    };
+    const quiz = {
+      type: "quiz" as const,
+      title: "Atividade",
+      questions: [
+        {
+          type: "multiple_choice" as const,
+          topic: "Biologia",
+          question: "Onde está o DNA?",
+          options: ["Núcleo", "Parede", "Membrana"],
+          correct: 0,
+          answer: "Núcleo",
+          explanation: "O núcleo contém DNA.",
+        },
+      ],
+    };
+    mount(<GeneratedQuiz quiz={quiz} source={{ material_id: material.id }} />, repo);
+    fireEvent.click(screen.getByRole("radio", { name: "Núcleo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar para continuar depois" }));
+    await waitFor(() => expect(started).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Corrigir e registrar resultados" }));
+    release();
+    await screen.findByRole("button", { name: "Resultados registrados" });
+    expect(await repo.list("question_attempts")).toHaveLength(1);
+    expect(await repo.list("question_attempt_answers")).toHaveLength(1);
+    expect(await repo.list("quiz_answers")).toHaveLength(demoSeed().quiz_answers.length + 1);
+  });
+
   it("salva enunciados e respostas e retoma a tentativa após remontar", async () => {
     const { SavedQuizzes } = await import("@/components/sections/SavedQuizzes");
     const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [material] }));
@@ -237,6 +280,7 @@ import { timerStorageKey } from "@/lib/core/pomodoro";
 it("revisa um erro sem IA, retoma confirmação perdida e cria cartão sem apagar histórico", async () => {
   const repo = createMemoryRepo(() => ({
     ...demoSeed(),
+    profile: { ...demoSeed().profile, course: "Ensino médio" },
     flashcards: [],
     quiz_answers: [
       {

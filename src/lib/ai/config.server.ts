@@ -3,11 +3,15 @@ export function aiProviderConfig() {
   const apiKey = process.env["AI_API_KEY"]?.trim();
   const baseURL = process.env["AI_BASE_URL"]?.trim();
   const model = process.env["AI_MODEL"]?.trim();
-  if (!apiKey || !baseURL || !model) return null;
+  if (!baseURL || !model) return null;
   try {
     const url = new URL(baseURL);
     if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
-    return { apiKey, baseURL: baseURL.replace(/\/+$/, ""), model };
+    // Only a loopback provider may run without credentials. The URL is server configuration,
+    // never client input; no remote free tier or billing is enabled automatically.
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (!apiKey && !loopback) return null;
+    return { apiKey: apiKey || "local-provider", baseURL: baseURL.replace(/\/+$/, ""), model };
   } catch {
     return null;
   }

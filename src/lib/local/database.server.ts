@@ -1,3 +1,8 @@
+import authEmailSchema from "../../../supabase/migrations/sqlite/0007_auth_email.sql?raw";
+import qualitySchema from "../../../supabase/migrations/sqlite/0006_quality.sql?raw";
+import workspaceSchema from "../../../supabase/migrations/sqlite/0005_study_workspace.sql?raw";
+import academicValidationSchema from "../../../supabase/migrations/sqlite/0004_academic_validation.sql?raw";
+import academicSchema from "../../../supabase/migrations/sqlite/0003_academic.sql?raw";
 import feedbackSchema from "../../../supabase/migrations/sqlite/0002_feedback.sql?raw";
 import initialSchema from "../../../supabase/migrations/sqlite/0001_initial.sql?raw";
 import { DatabaseSync } from "node:sqlite";
@@ -17,7 +22,7 @@ export function localDatabase() {
   db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
   const version = (db.prepare("PRAGMA user_version").get() as { user_version: number })
     .user_version;
-  if (version > 2) {
+  if (version > 7) {
     db.close();
     throw new Error("O banco local foi criado por uma versão mais nova do aplicativo.");
   }
@@ -44,6 +49,14 @@ export function localDatabase() {
       throw error;
     }
   }
+
+  if (version < 3) db.exec(academicSchema);
+
+  if (version < 4) db.exec(academicValidationSchema);
+  if (version < 5) db.exec(workspaceSchema);
+  if (version < 6) db.exec(qualitySchema);
+
+  if (version < 7) db.exec(authEmailSchema);
 
   database = db;
   location = path;

@@ -5,7 +5,9 @@ export function CourseSelect({
   id,
   value,
   onChange,
+  technicalOnly = false,
 }: {
+  technicalOnly?: boolean;
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -20,7 +22,11 @@ export function CourseSelect({
       <option value="" disabled>
         Selecione seu curso
       </option>
-      {COURSES.map((course) => (
+      {COURSES.filter(
+        (course) =>
+          !technicalOnly ||
+          !["Ensino médio", "Ensino fundamental", "ENEM e vestibulares"].includes(course.name),
+      ).map((course) => (
         <option key={course.name} value={course.name}>
           {course.name}
         </option>

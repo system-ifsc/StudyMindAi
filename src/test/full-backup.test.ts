@@ -13,6 +13,7 @@ import { restoreQuiz } from "@/lib/core/learning";
 import { TABLES } from "@/lib/core/types";
 import type { Repo } from "@/lib/repo/types";
 import { fullBackupFixture } from "./fixtures/full-backup";
+vi.mock("@/lib/auth/mail.server", () => ({ sendAuthEmail: vi.fn().mockResolvedValue(undefined) }));
 let directory: string, source: Repo, target: Repo;
 beforeAll(async () => {
   mkdirSync("data", { recursive: true });

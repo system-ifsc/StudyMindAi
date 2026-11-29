@@ -40,13 +40,17 @@ const localAuth = {
     return result(
       async () => {
         if (!("email" in input)) throw new Error("Use um e-mail para criar sua conta.");
-        const data = await localRequest<{ user: User; session: Session; recovery_code: string }>({
+        const data = await localRequest<{
+          user: User;
+          session: Session | null;
+          recovery_code?: string;
+        }>({
           op: "auth:signup",
           email: input.email,
           password: input.password,
           name: (input.options?.data as Record<string, unknown> | undefined)?.["name"],
         });
-        changed("SIGNED_IN", data.session);
+        if (data.session) changed("SIGNED_IN", data.session);
         return data;
       },
       { user: null, session: null, recovery_code: "" } as {
@@ -106,11 +110,11 @@ const localMethods = {
   async signInWithOAuth(_input: unknown) {
     return { error: new Error("Google não está disponível no modo local. Use e-mail e senha.") };
   },
-  async resetPasswordForEmail(_email: string, _options?: unknown) {
-    return { error: new Error("Use seu código de recuperação no modo local.") };
+  async resetPasswordForEmail(email: string, _options?: unknown) {
+    return result(() => localRequest({ op: "auth:request-reset", email }), null);
   },
-  async resend(_input: unknown) {
-    return { error: new Error("Contas locais não exigem confirmação por e-mail.") };
+  async resend(input: { email: string; type: string; options?: unknown }) {
+    return result(() => localRequest({ op: "auth:resend-confirmation", email: input.email }), null);
   },
   async updateUser(_input: unknown) {
     return { error: new Error("Use a recuperação por código para alterar a senha.") };
@@ -132,4 +136,13 @@ export async function recoverLocalPassword(email: string, code: string, password
   });
   changed("SIGNED_OUT", null);
   return data;
+}
+
+export async function confirmLocalAccount(token: string) {
+  return localRequest({ op: "auth:confirm-email", token });
+}
+export async function resetLocalPassword(token: string, password: string) {
+  const result = await localRequest({ op: "auth:reset-password", token, password });
+  changed("SIGNED_OUT", null);
+  return result;
 }

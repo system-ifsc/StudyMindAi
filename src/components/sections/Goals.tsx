@@ -31,10 +31,7 @@ export function Goals() {
     goal = (profile.data?.weekly_hours ?? 0) * 60;
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Metas"
-        description="Defina conquistas concretas e acompanhe a meta semanal de horas."
-      />
+      <PageHeader title="Metas" />
       <Panel title="Meta semanal de estudo">
         <Progress
           value={goal ? Math.min(100, (week / goal) * 100) : 0}

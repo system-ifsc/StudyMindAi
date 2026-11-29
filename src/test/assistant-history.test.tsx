@@ -61,7 +61,9 @@ it("retoma conversa e feedback por Repo depois de desmontar a tela", async () =>
     target: { value: conversations[0]!.id },
   });
   await screen.findByText("Uma explicação real de teste.");
-  expect(screen.getByRole("button", { name: "Útil" })).toHaveAttribute("aria-pressed", "true");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Útil" })).toHaveAttribute("aria-pressed", "true"),
+  );
   expect(await repo.list("study_messages")).toHaveLength(2);
   const savedSources = await repo.list("study_message_sources");
   expect(savedSources).toHaveLength(2);

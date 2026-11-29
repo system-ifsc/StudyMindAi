@@ -1,7 +1,9 @@
+import { WorkspaceStats } from "@/components/app/StudyWorkspace";
+import { libraryMaterials } from "@/lib/core/study-workspace";
 import { materialReviewTasks } from "@/lib/core/engagement";
 import { today } from "@/lib/core/dates";
 import { useMemo, useRef, useState } from "react";
-import { FileText, Upload, Pencil, Save } from "lucide-react";
+import { FileText, Upload, Pencil, Save, Star, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import { useInsert, useRemove, useTable, useUpdate, useRepo, useSave } from "@/hooks/use-data";
 import {
@@ -49,18 +51,25 @@ export function Materials() {
     [draft, setDraft] = useState("");
   const [newNote, setNewNote] = useState(false);
   const [query, setQuery] = useState("");
+  const [folderFilter, setFolderFilter] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const folders = [
+    ...new Set((mats.data ?? []).map((m) => m.folder).filter((f): f is string => !!f)),
+  ].sort();
   const [reading, setReading] = useState(false);
   const [ocrEnabled, setOcrEnabled] = useState(false);
   const [readProgress, setReadProgress] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const filtered = useMemo(
     () =>
-      (mats.data ?? []).filter(
-        (m) =>
-          (!subjectFilter || m.subject_id === subjectFilter) &&
-          `${m.name} ${m.content}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-      ),
-    [mats.data, query, subjectFilter],
+      libraryMaterials(mats.data ?? [], {
+        query,
+        subject: subjectFilter,
+        folder: folderFilter,
+        favorites: favoritesOnly,
+      }),
+    [mats.data, query, subjectFilter, folderFilter, favoritesOnly],
   );
 
   async function onFile(file: File) {
@@ -94,6 +103,8 @@ export function Materials() {
         name: file.name.slice(0, 150),
         kind: v.kind === "txt" || v.kind === "pdf" ? v.kind : "md",
         content: text,
+        subject_id: subjectFilter || null,
+        folder: folderFilter,
       });
       try {
         await repo.uploadMaterialFile(id, file);
@@ -116,7 +127,6 @@ export function Materials() {
     <div className="space-y-6">
       <PageHeader
         title="Materiais"
-        description={`Envie TXT/MD (até 1 MB), PDF com texto, DOCX, PPTX ou imagens PNG/JPG/WebP com OCR (até 10 MB). O texto e o arquivo original são privados na sua conta. Limite de ${MAX_CHARS.toLocaleString("pt-BR")} caracteres por material.`}
         actions={
           <>
             <Button variant="outline" onClick={() => setNewNote(true)}>
@@ -128,6 +138,7 @@ export function Materials() {
               accept=".txt,.md,.markdown,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
               className="sr-only"
               id="mat-file"
+              aria-label="Arquivo de estudo"
               onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
             />
             <Button onClick={() => input.current?.click()} disabled={reading || ins.isPending}>
@@ -137,16 +148,59 @@ export function Materials() {
           </>
         }
       />
-      <label className="flex items-start gap-2 text-sm text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={ocrEnabled}
-          disabled={reading}
-          onChange={(e) => setOcrEnabled(e.target.checked)}
-        />
-        Reconhecer PDFs digitalizados com OCR local (português e inglês, até 20 páginas sem texto).
-        O primeiro uso baixa o mecanismo e os idiomas. Confira o texto reconhecido antes de estudar.
-      </label>
+      <WorkspaceStats
+        items={[
+          { label: "Materiais", value: mats.data?.length ?? 0 },
+          { label: "Favoritos", value: mats.data?.filter((m) => m.favorite).length ?? 0 },
+          { label: "Pastas", value: folders.length },
+        ]}
+      />
+      <div
+        className={`rounded-2xl border-2 border-dashed p-4 transition-colors ${dragging ? "border-primary bg-primary/10" : "border-border bg-muted/20"}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (e.dataTransfer.files.length > 1) {
+            toast.error("Envie um arquivo por vez.");
+            return;
+          }
+          const file = e.dataTransfer.files[0];
+          if (file && !reading && !ins.isPending) void onFile(file);
+        }}
+      >
+        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
+          <Upload className="size-8 shrink-0 text-primary" aria-hidden />
+          <div className="flex-1">
+            <p className="font-medium">Arraste um arquivo para sua biblioteca</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              TXT e Markdown até 1 MB · PDF, DOCX, PPTX e imagens até 10 MB. Texto extraído até{" "}
+              {MAX_CHARS.toLocaleString("pt-BR")} caracteres.
+            </p>
+          </div>
+        </div>
+      </div>
+      <details className="text-sm text-muted-foreground">
+        <summary className="cursor-pointer">Opções de reconhecimento de texto</summary>
+        <div className="mt-3">
+          <label className="flex items-start gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={ocrEnabled}
+              disabled={reading}
+              onChange={(e) => setOcrEnabled(e.target.checked)}
+            />
+            Reconhecer PDFs digitalizados com OCR local (português e inglês, até 20 páginas sem
+            texto). O primeiro uso baixa o mecanismo e os idiomas. Confira o texto reconhecido antes
+            de estudar.
+          </label>{" "}
+        </div>
+      </details>
+
       {readProgress && (
         <p role="status" className="text-sm">
           {readProgress}
@@ -230,10 +284,33 @@ export function Materials() {
                 </option>
               ))}
             </NativeSelect>
+            <NativeSelect
+              aria-label="Filtrar por pasta"
+              value={folderFilter}
+              onChange={(e) => setFolderFilter(e.target.value)}
+            >
+              <option value="">Todas as pastas</option>
+              {folders.map((f) => (
+                <option key={f}>{f}</option>
+              ))}
+            </NativeSelect>
+            <Button
+              className="w-full justify-start"
+              variant={favoritesOnly ? "secondary" : "ghost"}
+              aria-pressed={favoritesOnly}
+              onClick={() => setFavoritesOnly(!favoritesOnly)}
+            >
+              <Star className="size-4" />
+              Favoritos
+            </Button>
+            <p className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {favoritesOnly ? "Seus favoritos" : "Arquivos recentes"} · {filtered.length}
+            </p>
             <ul className="space-y-2" aria-label="Lista de materiais">
               {filtered.map((m) => (
                 <li key={m.id} className="flex items-center gap-1">
                   <button
+                    aria-label={`${m.name} ${m.kind}`}
                     onClick={() => {
                       setSel(m);
                       setEditing(false);
@@ -241,11 +318,39 @@ export function Materials() {
                     className={`glass-control flex min-w-0 flex-1 items-center gap-2 truncate rounded-xl border px-3 py-2 text-left text-sm ${sel?.id === m.id ? "border-primary bg-accent" : "bg-card"}`}
                   >
                     <FileText className="size-4 shrink-0 text-primary" aria-hidden />
-                    <span className="truncate">{m.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{m.name}</span>
+                      <span className="mt-1 block truncate text-xs text-muted-foreground">
+                        {m.folder || "Sem pasta"} ·{" "}
+                        {subjects.data?.find((s) => s.id === m.subject_id)?.name ||
+                          "Sem disciplina"}
+                      </span>
+                    </span>
                     <span className="ml-auto text-xs uppercase text-muted-foreground">
                       {m.kind}
                     </span>
                   </button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`${m.favorite ? "Remover favorito" : "Favoritar"}: ${m.name}`}
+                    aria-pressed={!!m.favorite}
+                    disabled={upd.isPending}
+                    onClick={() =>
+                      upd.mutate(
+                        { id: m.id, patch: { favorite: !m.favorite } },
+                        {
+                          onSuccess: () => {
+                            if (sel?.id === m.id) setSel({ ...sel, favorite: !m.favorite });
+                          },
+                        },
+                      )
+                    }
+                  >
+                    <Star
+                      className={`size-4 ${m.favorite ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                    />
+                  </Button>
                   <ConfirmDelete
                     what={m.name}
                     onConfirm={() => {
@@ -332,6 +437,42 @@ export function Materials() {
       )}
       {sel && !editing && (
         <>
+          <div className="rounded-2xl border bg-card p-5">
+            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
+              <FolderOpen className="size-4 text-primary" />
+              Organizar material
+            </div>
+            <Label htmlFor="material-folder">Pasta</Label>
+            <form
+              className="mt-2 flex gap-2"
+              key={`${sel.id}-${sel.folder}`}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const folder = String(new FormData(e.currentTarget).get("folder") ?? "").trim();
+                upd.mutate(
+                  { id: sel.id, patch: { folder } },
+                  { onSuccess: () => setSel({ ...sel, folder }) },
+                );
+              }}
+            >
+              <Input
+                id="material-folder"
+                name="folder"
+                maxLength={80}
+                defaultValue={sel.folder}
+                placeholder="Ex.: Aulas / Unidade 1"
+                list="material-folders"
+              />
+              <datalist id="material-folders">
+                {folders.map((f) => (
+                  <option key={f} value={f} />
+                ))}
+              </datalist>
+              <Button variant="outline" disabled={upd.isPending}>
+                Salvar pasta
+              </Button>
+            </form>
+          </div>
           <Label htmlFor="material-subject">Disciplina do material</Label>
           <NativeSelect
             id="material-subject"

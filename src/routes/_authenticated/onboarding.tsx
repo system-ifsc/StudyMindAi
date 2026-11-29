@@ -13,6 +13,13 @@ import { Logo } from "@/components/brand/Logo";
 import { AvailabilityEditor } from "@/components/app/AvailabilityEditor";
 import { formatMinutes } from "@/lib/core/dates";
 import { CourseSelect } from "@/components/app/CourseSelect";
+import { NativeSelect } from "@/components/app/ui";
+import {
+  educationSchema,
+  schoolSubjects,
+  schoolSubjectRows,
+  type Education,
+} from "@/lib/core/education";
 import { requireCourse } from "@/lib/core/courses";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
@@ -35,6 +42,10 @@ function Onboarding() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [course, setCourse] = useState("");
+  const [level, setLevel] = useState<Education["level"]>("technical");
+  const [year, setYear] = useState("");
+  const [customCourse, setCustomCourse] = useState("");
+  const [extras, setExtras] = useState("");
   const [objective, setObjective] = useState("");
   const [avail, setAvail] = useState([60, 60, 60, 60, 60, 0, 0]);
   const [busy, setBusy] = useState(false);
@@ -47,6 +58,12 @@ function Onboarding() {
         if (!active) return;
         setName(p.display_name);
         setCourse(p.course);
+        if (p.education) {
+          setLevel(p.education.level);
+          setYear(String(p.education.year));
+          setCustomCourse(p.education.course_name);
+          setExtras(p.education.extra_subjects.join(", "));
+        }
         setObjective(p.objective);
         setAvail(p.availability);
       })
@@ -71,9 +88,29 @@ function Onboarding() {
     try {
       // Garante que o perfil existe antes do UPDATE, inclusive se a leitura inicial falhou.
       await repo.getProfile();
+      const education = educationSchema.parse({
+        level,
+        year: Number(year),
+        course_name:
+          level === "technical"
+            ? course === "Outro curso"
+              ? customCourse
+              : course
+            : level === "secondary"
+              ? "Ensino médio"
+              : "Ensino fundamental",
+        extra_subjects: extras
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      });
+      for (const row of schoolSubjectRows(user.id, education)) {
+        if (!(await repo.get("subjects", row.id))) await repo.insert("subjects", row);
+      }
       await repo.updateProfile({
         display_name: name.trim(),
-        course: requireCourse(course),
+        course: level === "technical" ? requireCourse(course) : education.course_name,
+        education,
         objective: objective.trim(),
         availability: avail,
         weekly_hours: Math.max(1, Math.round(total / 60)),
@@ -93,14 +130,9 @@ function Onboarding() {
       <div className="mx-auto max-w-2xl">
         <Logo />
         <BackLink className="mt-4" />
-        <p className="mt-10 text-xs font-semibold tracking-widest text-primary">
-          SEU PRIMEIRO PASSO
-        </p>
+
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Vamos montar sua rotina</h1>
-        <p className="mt-2 text-muted-foreground">
-          Um plano que cabe na sua vida. Conte um pouco sobre você; depois, adicione sua primeira
-          atividade.
-        </p>
+
         <form
           onSubmit={submit}
           className="glass-panel mt-8 space-y-6 rounded-3xl border bg-card p-6 shadow-card sm:p-8"
@@ -124,10 +156,96 @@ function Onboarding() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="ob-course">Curso</Label>
-                <CourseSelect id="ob-course" value={course} onChange={setCourse} />
+                <Label htmlFor="ob-level">O que você estuda?</Label>
+                <NativeSelect
+                  id="ob-level"
+                  value={level}
+                  required
+                  onChange={(e) => {
+                    setLevel(e.target.value as Education["level"]);
+                    setYear("");
+                    setCourse("");
+                  }}
+                >
+                  <option value="technical">Curso técnico concomitante</option>
+                  <option value="secondary">Ensino médio</option>
+                  <option value="primary">Ensino fundamental</option>
+                </NativeSelect>
+              </div>
+              {level === "technical" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="ob-course">Curso</Label>
+                  <CourseSelect id="ob-course" value={course} onChange={setCourse} technicalOnly />
+                  {course === "Outro curso" && (
+                    <>
+                      <Label htmlFor="ob-custom-course">Nome do curso</Label>
+                      <Input
+                        id="ob-custom-course"
+                        value={customCourse}
+                        onChange={(e) => setCustomCourse(e.target.value)}
+                        required
+                        maxLength={150}
+                      />
+                    </>
+                  )}
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-year">
+                  {level === "technical" ? "Semestre atual" : "Ano escolar"}
+                </Label>
+                <NativeSelect
+                  id="ob-year"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  required
+                >
+                  <option value="" disabled>
+                    Selecione
+                  </option>
+                  {Array.from(
+                    { length: level === "primary" ? 9 : level === "secondary" ? 3 : 12 },
+                    (_, i) => (
+                      <option key={i + 1} value={i + 1}>
+                        {i + 1}º {level === "technical" ? "semestre" : "ano"}
+                      </option>
+                    ),
+                  )}
+                </NativeSelect>
               </div>
             </div>
+            {level !== "technical" ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  Matérias da formação comum:{" "}
+                  {schoolSubjects({
+                    level,
+                    year: Number(year) || 1,
+                    course_name: "Escola",
+                    extra_subjects: [],
+                  }).join(", ")}
+                  .
+                </p>
+                <Label htmlFor="ob-extras">
+                  Outras matérias da sua escola (separe por vírgulas)
+                </Label>
+                <Input
+                  id="ob-extras"
+                  value={extras}
+                  onChange={(e) => setExtras(e.target.value)}
+                  placeholder="Ex.: Espanhol, Projeto de Vida, Ensino Religioso (se cursar)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Confira a grade da sua escola e inclua as disciplinas específicas e optativas que
+                  você cursa.
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Após o cadastro, confirme o PPC em Configurações. A plataforma exibirá somente as
+                disciplinas do semestre informado.
+              </p>
+            )}
           </section>
           <section className="space-y-4" aria-labelledby="onboarding-goal">
             <h2 id="onboarding-goal" className="onboarding-section-title">
@@ -137,14 +255,13 @@ function Onboarding() {
               02 · Aonde você quer chegar?
             </h2>
             <div className="space-y-1.5">
-              <Label htmlFor="ob-obj">Objetivo principal</Label>
+              <Label htmlFor="ob-obj">Objetivo principal (opcional)</Label>
               <Textarea
                 id="ob-obj"
                 value={objective}
                 onChange={(e) => setObjective(e.target.value)}
                 maxLength={300}
                 placeholder="Ex.: Entender programação e me preparar para a próxima prova"
-                required
               />
             </div>
           </section>
@@ -155,9 +272,7 @@ function Onboarding() {
               </span>{" "}
               03 · Um tempo que funciona para você
             </h2>
-            <p className="text-sm text-muted-foreground">
-              Comece com uma rotina possível. Você pode ajustar esses horários depois.
-            </p>
+
             <AvailabilityEditor value={avail} onChange={setAvail} />
             <p className="text-sm text-muted-foreground">
               Total semanal: <strong className="text-foreground">{formatMinutes(total)}</strong>
@@ -175,9 +290,6 @@ function Onboarding() {
               {loading ? "Carregando perfil…" : "Ir para o painel"}
               {!busy && !loading && <ArrowRight className="size-4" aria-hidden />}
             </Button>
-            <p className="mt-3 text-center text-xs text-muted-foreground">
-              Tudo pronto para começar. Suas preferências podem mudar com você.
-            </p>
           </div>
         </form>
       </div>

@@ -113,8 +113,13 @@ export function progressContext(
   };
 }
 
-export function studyPrompt(action: StudyAction, count: number, readingMinutes = 3) {
-  const base = `Use exclusivamente o material fornecido. Não invente fatos nem fontes. Se o conteúdo for insuficiente, informe isso em um objeto type=text. Responda apenas JSON válido, sem markdown externo. `;
+export function studyPrompt(
+  action: StudyAction,
+  count: number,
+  readingMinutes = 3,
+  difficulty: "simple" | "standard" | "advanced" = "standard",
+) {
+  const base = `Dificuldade solicitada: ${difficulty === "simple" ? "iniciante" : difficulty === "advanced" ? "avançada" : "intermediária"}. Use exclusivamente o material fornecido. Não invente fatos nem fontes. Se o conteúdo for insuficiente, informe isso em um objeto type=text. Se a fonte contiver marcações [HH:MM:SS], preserve apenas marcações exatas existentes junto dos tópicos correspondentes; nunca estime tempos. Sem essas marcações, não invente horários. Responda apenas JSON válido, sem markdown externo. `;
   if (action === "flashcards")
     return (
       base +

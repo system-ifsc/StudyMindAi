@@ -19,7 +19,9 @@
     "setup:check": "node --env-file-if-exists=.env scripts/check-setup.mjs",
     "test:e2e": "playwright test",
     "backup:local": "node --env-file-if-exists=.env scripts/local-backup.mjs",
-    "feedback:authorize": "node scripts/authorize-gmail.mjs"
+    "feedback:authorize": "node scripts/authorize-gmail.mjs",
+    "test:local-media": "LOCAL_MEDIA_TEST=1 vitest run --maxWorkers=1 src/test/local-media-real.test.ts",
+    "test:quality-browser": "playwright test e2e/quality.spec.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -97,6 +99,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.5.16",
     "@eslint/js": "^9.32.0",
     "@playwright/test": "^1.65.1",

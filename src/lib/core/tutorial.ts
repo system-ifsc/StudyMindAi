@@ -71,6 +71,12 @@ export const TUTORIAL_STEPS = [
       "Acesse Assistente IA no menu Mais. Ele ajuda com seus estudos quando o provedor de IA está configurado; caso contrário, você verá um aviso.",
   },
   {
+    target: "videos",
+    title: "Resumidor de vídeos",
+    description:
+      "Importe legendas ou transcrições de aulas e transforme o conteúdo em materiais de estudo. A transcrição automática depende de um serviço local configurado.",
+  },
+  {
     target: "feedback",
     title: "Envie seu feedback",
     description:

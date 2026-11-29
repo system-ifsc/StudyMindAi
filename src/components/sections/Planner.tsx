@@ -64,6 +64,7 @@ export function Planner({ go }: SectionProps) {
     horizon,
     minBlock,
     planningScenario(t, unavailableDays, minutesToday),
+    p.academic,
   );
   const byDay = blocks.reduce<Record<string, typeof blocks>>(
     (m, b) => ((m[b.date] ??= []).push(b), m),
@@ -88,9 +89,7 @@ export function Planner({ go }: SectionProps) {
       </div>
       <Panel title="Minha semana mudou">
         <p className="mb-3 text-sm text-muted-foreground">
-          Compare um cenário temporário: o plano abaixo é recalculado sem alterar seu perfil ou suas
-          atividades. Dias sem estudo começam hoje; o aviso de falta de tempo mostra o que precisa
-          ser renegociado.
+          Simule sua disponibilidade a partir de hoje, sem alterar o perfil.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
@@ -184,8 +183,7 @@ export function Planner({ go }: SectionProps) {
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          O plano é recalculado no navegador e não altera suas atividades. Ajuste os parâmetros para
-          comparar cenários antes de começar.
+          A simulação não altera suas atividades.
         </p>
       </Panel>
       {unscheduled.length > 0 && (
@@ -245,8 +243,8 @@ export function Planner({ go }: SectionProps) {
       {top.length > 0 && (
         <Panel title="Foco 80/20">
           <p className="mb-3 text-sm text-muted-foreground">
-            Os 20% de atividades com maior prioridade e dificuldade observada. É uma heurística de
-            foco, sem garantia de 80% de resultado.
+            Seleção das 20% de atividades prioritárias e com maior dificuldade. Sem garantia de
+            resultado.
           </p>
           <ul className="space-y-1 text-sm">
             {top.map(({ task: x, reason }) => (

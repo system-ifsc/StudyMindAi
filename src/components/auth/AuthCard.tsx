@@ -13,8 +13,8 @@ import {
   EyeOff,
   LockKeyhole,
 } from "lucide-react";
-import { auth, recoverLocalPassword } from "@/lib/auth/client";
-import { authErrorMessage, passwordResetError } from "@/lib/core/auth-errors";
+import { auth } from "@/lib/auth/client";
+import { authErrorMessage } from "@/lib/core/auth-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,7 +53,6 @@ export function AuthCard({
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [forgot, setForgot] = useState(initialForgot);
-  const [recoveryCode, setRecoveryCode] = useState("");
   const [confirmationEmail, setConfirmationEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const local = backendMode() === "local";
@@ -61,7 +60,7 @@ export function AuthCard({
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || (mode === "cadastro" && recoveryCode)) return;
+    if (busy) return;
     if (!isAuthConfigured()) return setError(authUnavailableMessage);
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email") || "").trim();
@@ -71,21 +70,6 @@ export function AuthCard({
     setBusy(true);
     try {
       if (forgot) {
-        if (local) {
-          const validation = passwordResetError(password, String(f.get("confirmation") || ""));
-          if (validation) throw new Error(validation);
-          const result = await recoverLocalPassword(
-            email,
-            String(f.get("recovery") || "").trim(),
-            password,
-          );
-          setRecoveryCode(result.recovery_code);
-          setForgot(false);
-          setInfo(
-            "Senha alterada. Guarde seu novo código de recuperação e entre com a nova senha.",
-          );
-          return;
-        }
         const { error } = await auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
@@ -101,12 +85,7 @@ export function AuthCard({
           options: { emailRedirectTo: `${window.location.origin}/auth/callback`, data: { name } },
         });
         if (error) throw error;
-        if (local && "recovery_code" in data && data.recovery_code) {
-          setRecoveryCode(String(data.recovery_code));
-          setInfo(
-            "Conta criada! Guarde seu código de recuperação em um lugar seguro. Você precisará dele se esquecer sua senha.",
-          );
-        } else if (data.session) navigate({ to: "/onboarding" });
+        if (data.session) navigate({ to: "/onboarding" });
         else {
           setConfirmationEmail(email);
           setInfo(
@@ -119,7 +98,9 @@ export function AuthCard({
         navigate({ to: "/app/$section", params: { section: "painel" } });
       }
     } catch (err) {
-      setError(authErrorMessage(err));
+      const message = authErrorMessage(err);
+      setError(message);
+      if (/confirme seu e-mail/i.test(message)) setConfirmationEmail(email);
     } finally {
       setBusy(false);
     }
@@ -186,9 +167,6 @@ export function AuthCard({
               <br />
               <em>Um novo começo.</em>
             </h2>
-            <p>
-              Organize suas ideias, encontre seu ritmo e transforme cada estudo em uma conquista.
-            </p>
           </div>
           <div className="auth-illustration" aria-hidden="true">
             <div className="auth-mini-badge">
@@ -278,9 +256,7 @@ export function AuthCard({
           <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {forgot
-              ? local
-                ? "Informe seu e-mail, o código recebido no cadastro e uma nova senha."
-                : "Informe seu e-mail para receber o link."
+              ? "Informe seu e-mail para receber o link."
               : mode === "login"
                 ? "Entre para continuar seus estudos."
                 : "Crie seu espaço e comece a construir sua rotina de estudos."}
@@ -336,24 +312,7 @@ export function AuthCard({
                 required
               />
             </div>
-            {forgot && local && (
-              <div className="space-y-1.5">
-                <Label htmlFor="recovery">Código de recuperação</Label>
-                <Input
-                  id="recovery"
-                  name="recovery"
-                  autoComplete="off"
-                  required
-                  maxLength={128}
-                  aria-describedby="recovery-hint"
-                />
-                <p id="recovery-hint" className="text-xs text-muted-foreground">
-                  Use o código guardado ao criar sua conta. Ele será substituído após a redefinição.
-                  Sem esse código, não é possível recuperar a senha no modo local.
-                </p>
-              </div>
-            )}
-            {(!forgot || local) && (
+            {!forgot && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">{forgot ? "Nova senha" : "Senha"}</Label>
@@ -400,23 +359,7 @@ export function AuthCard({
                 )}
               </div>
             )}
-            {forgot && local && (
-              <div className="space-y-1.5">
-                <Label htmlFor="confirmation">Confirmar nova senha</Label>
-                <Input
-                  id="confirmation"
-                  name="confirmation"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-                <p className="text-xs text-muted-foreground">
-                  Mínimo de 8 caracteres. Digite a mesma senha nos dois campos.
-                </p>
-              </div>
-            )}
-            {forgot && !local && (
+            {forgot && (
               <p className="text-xs text-muted-foreground">
                 Confira também o spam. Se pedir outro link, use o e-mail mais recente.
               </p>
@@ -434,17 +377,6 @@ export function AuthCard({
                 {info}
               </p>
             )}
-            {recoveryCode && (
-              <div className="rounded-lg border p-3 space-y-2">
-                <p className="text-sm font-semibold">Código de recuperação — guarde agora</p>
-                <code className="block break-all select-all text-sm">{recoveryCode}</code>
-                {mode === "cadastro" && (
-                  <Button type="button" onClick={() => navigate({ to: "/onboarding" })}>
-                    Guardei meu código. Continuar
-                  </Button>
-                )}
-              </div>
-            )}
             {confirmationEmail && !forgot && (
               <Button type="button" variant="outline" disabled={busy} onClick={resendConfirmation}>
                 Reenviar confirmação
@@ -453,16 +385,10 @@ export function AuthCard({
             <Button
               type="submit"
               className="h-11 w-full rounded-full"
-              disabled={busy || !isAuthConfigured() || (mode === "cadastro" && !!recoveryCode)}
+              disabled={busy || !isAuthConfigured()}
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {forgot
-                ? local
-                  ? "Redefinir senha"
-                  : "Enviar link"
-                : mode === "login"
-                  ? "Entrar"
-                  : "Criar conta"}
+              {forgot ? "Enviar link" : mode === "login" ? "Entrar" : "Criar conta"}
               {!busy && <ArrowRight className="auth-submit-arrow size-4" aria-hidden />}
             </Button>
           </form>

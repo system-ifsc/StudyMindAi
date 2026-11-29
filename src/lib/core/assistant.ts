@@ -4,7 +4,7 @@ import { studyActionSchema, studyQuestionSchema } from "./study-tools";
 /** Erros do provedor nunca devem expor respostas brutas ou credenciais. */
 export function assistantProviderError(status: number, code?: string) {
   if (status === 402 || code === "insufficient_quota" || code === "credit_balance_exhausted")
-    return "Os créditos de API da IA acabaram. Adicione créditos na conta do provedor para continuar.";
+    return "A cota ou os créditos de API disponíveis acabaram. Aguarde a renovação ou use as ferramentas manuais. Nenhum serviço pago foi habilitado.";
   if (status === 401)
     return "A chave de API da IA é inválida ou foi revogada. Atualize a configuração do servidor.";
   if (status === 403) return "O acesso ao modelo de IA foi negado para este projeto.";
@@ -36,11 +36,15 @@ export function tutorInstructions(mode: TutorMode, level: ExplanationLevel): str
     standard: "Nível intermediário: combine explicação conceitual e aplicação prática.",
     advanced: "Nível avançado: aprofunde fundamentos, hipóteses, limitações e casos difíceis.",
   };
-  return `${modes[mode]} ${levels[level]} Em qualquer modo, se o estudante pedir pistas, uma pergunta por vez ou para esperar, revele apenas a próxima pista e encerre a mensagem aguardando a tentativa, sem entregar a solução junto da pergunta. Ao analisar uma resolução, localize o primeiro passo problemático e ajude a corrigi-lo antes de avançar. Verifique sinais e substitua resultados na expressão original. Explicite hipóteses e domínio; não faça afirmações universais sem condições. Ao reconhecer um erro seu, diga claramente qual afirmação anterior estava errada e apresente a correção. Em equações quadráticas reais, distinga discriminante positivo, nulo e negativo; um quadrado real é não negativo, e zero não é positivo. Não confunda desempenho pontual com domínio comprovado.`;
+  return `${modes[mode]} ${levels[level]} Em qualquer modo, se o estudante pedir pistas, uma pergunta por vez ou para esperar, revele apenas a próxima pista e encerre a mensagem aguardando a tentativa, sem entregar a solução junto da pergunta. Ao analisar uma resolução, localize o primeiro passo problemático e ajude a corrigi-lo antes de avançar. Verifique sinais e substitua resultados na expressão original. Explicite hipóteses e domínio; não faça afirmações universais sem condições. Ao reconhecer um erro seu, diga claramente qual afirmação anterior estava errada e apresente a correção. Em equações quadráticas reais, distinga discriminante positivo, nulo e negativo; um quadrado real é não negativo, e zero não é positivo. Não confunda desempenho pontual com domínio comprovado. Comece pela dúvida concreta e mantenha a resposta proporcional ao pedido. Separe dados fornecidos, hipóteses e conclusões; se faltar um dado necessário, faça uma pergunta curta. Não atribua uma afirmação ao PPC sem apoio no material fornecido. Antes de concluir, confira unidades, sinais e coerência do resultado. Não anuncie certeza ou verificação geral com base apenas numa citação literal.`;
 }
 
 export const assistantRequestSchema = z.object({
   action: z.literal("chat").optional(),
+  subject_id: z.string().uuid().nullable().optional(),
+  material_range: z
+    .object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })
+    .optional(),
   material_id: z.string().uuid().nullable().optional(),
   material_ids: z.array(z.string().uuid()).max(5).optional(),
   include_progress: z.boolean().optional(),
@@ -68,6 +72,9 @@ export const assistantRequestSchema = z.object({
 });
 
 const source = {
+  material_range: z
+    .object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })
+    .optional(),
   material_id: z.string().uuid().nullable().optional(),
   material: z
     .object({
@@ -81,6 +88,7 @@ export const generationRequestSchema = z
   .object({
     action: z.literal("generate"),
     tool: studyActionSchema,
+    difficulty: explanationLevelSchema.default("standard"),
     reading_minutes: z.number().int().min(1).max(10).default(3),
     count: z.number().int().min(1).max(20).default(10),
     ...source,

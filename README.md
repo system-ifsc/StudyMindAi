@@ -84,7 +84,7 @@ npm run setup:check
 npm run dev
 ```
 
-Acesse **http://localhost:8080/cadastro**, crie sua conta e conclua o onboarding. No modo local, guarde o **código privado de recuperação** exibido no cadastro: ele permite redefinir a senha sem envio de e-mail.
+Acesse **http://localhost:8080/cadastro**, crie sua conta, confirme o e-mail recebido e conclua o onboarding. A recuperação de senha também envia um link por e-mail.
 
 O banco é criado automaticamente em `data/studymind.sqlite`. Os dados permanecem após recarregar a página ou reiniciar o servidor.
 
@@ -165,7 +165,7 @@ docs/                      # Operação, avaliações e planejamento de entregas
 | :------------- | :------------------------- | :-------------------------------------------- | :------------------------------------- |
 | Persistência   | SQLite no servidor         | PostgreSQL e Storage                          | Memória                                |
 | Acesso         | E-mail e senha próprios    | Supabase Auth; Google opcional                | Sem conta real                         |
-| Recuperação    | Código privado             | Fluxo de recuperação por e-mail               | Não se aplica                          |
+| Recuperação    | Link por e-mail             | Fluxo de recuperação por e-mail               | Não se aplica                          |
 | Infraestrutura | Node com disco persistente | Projeto Supabase e servidor da aplicação      | A mesma aplicação, com Repo em memória |
 | Indicação      | Hospedagem independente    | Instalações que preferem serviços gerenciados | Explorar a interface                   |
 
@@ -178,7 +178,9 @@ VITE_BACKEND=local
 LOCAL_DATA_DIR=./data
 ```
 
-A autenticação local usa cookie **HttpOnly**, senhas com **scrypt** e Bearer curto para acesso à API de IA. A recuperação de senha invalida as sessões e substitui o código de recuperação. Não há envio de e-mail nesse fluxo; o login Google fica oculto no modo local.
+A autenticação local usa cookie **HttpOnly**, senhas com **scrypt** e Bearer curto para acesso à API de IA. Novas contas precisam confirmar o e-mail antes do primeiro login. Contas existentes mantêm o acesso. Os links são de uso único: confirmação em até 24 horas e recuperação em até 30 minutos. Redefinir a senha encerra as sessões anteriores; códigos de recuperação de contas antigas continuam aceitos pela API legada.
+
+Configure `AUTH_SMTP_HOST`, `AUTH_SMTP_PORT`, `AUTH_SMTP_SECURE`, `AUTH_SMTP_FROM`, `AUTH_SMTP_USER` e `AUTH_SMTP_PASSWORD` no servidor, ou reutilize `GMAIL_SENDER` e `GMAIL_APP_PASSWORD`. Em produção, `APP_ORIGIN` deve ser o endereço público HTTPS da aplicação; em desenvolvimento o padrão é `http://localhost:8080`. Nenhuma credencial usa prefixo `VITE_`. Sem envio configurado, o cadastro informa a falha e pode ser repetido. Reenvie a confirmação pela tela de login após tentar entrar em uma conta pendente. O login Google fica oculto no modo local.
 
 Perfil, atividades, sessões, cartões, metas, materiais, conversas, simulados e arquivos privados são persistidos no servidor e separados por usuário. A pasta de dados deve permanecer privada e fora do Git.
 
@@ -380,3 +382,257 @@ SMTP tem prioridade quando a senha de app está configurada. No OAuth externo em
 **StudyMind AI** · Organize sua rotina. Pratique com intenção. Acompanhe sua evolução.
 
 </div>
+
+## Personalização por PPC
+
+A configuração fica em **Configurações → Personalização acadêmica por PPC**. O estudante
+informa instituição, câmpus, curso, modalidade e fase; o ano de ingresso é opcional.
+As sugestões do catálogo dependem dos campos anteriores. A pesquisa fora do cache consulta
+fontes públicas, mas depende da disponibilidade e indexação dos portais institucionais.
+
+O Gemini usa `GEMINI_API_KEY` / `GEMINI_PPC_MODEL` ou reutiliza `AI_API_KEY` / `AI_MODEL`
+quando o endpoint atual é do Gemini. O servidor verifica a resposta real: HTTP 404 permite
+uma única alternativa de modelo; HTTP 429 não provoca tentativas repetidas nem ativa faturamento.
+A busca gratuita combina resultados públicos, navegação institucional limitada e pesquisa
+WordPress. Ela não contorna CAPTCHA, bloqueios antibot nem domínios externos não autorizados.
+O envio do PDF ou de um link oficial permanece disponível.
+
+PDFs são lidos no backend com PDF.js e limites de tamanho, páginas e tempo. Formatos com
+cabeçalhos explícitos podem ser extraídos por regras determinísticas, identificadas como tal;
+formatos não reconhecidos dependem do Gemini. Não há respostas acadêmicas fictícias.
+Páginas sem texto, caracteres sem mapeamento Unicode e vigência desconhecida geram avisos.
+Horas-aula são preservadas separadamente das horas-relógio. Sem evidência explícita, não há
+conversão de unidades, inferência de início de vigência nem atribuição de fase a componentes livres.
+
+Antes de aplicar, revise a matriz, a versão e a fonte. PDFs enviados não são certificados como
+oficiais e não entram no catálogo público. Candidatos de análise são privados por usuário,
+válidos por 24 horas; uma matriz já aplicada pode ser reutilizada para avançar de fase.
+O navegador envia somente o identificador do candidato e a seleção acadêmica. O backend
+recupera a matriz autorizada e valida identidade e ingresso antes de importar.
+
+A importação de disciplinas, materiais e perfil é uma transação no SQLite ou uma RPC
+restrita ao servidor no Supabase. IDs incluem conta, identidade acadêmica, documento/versão,
+código e fase: disciplinas com nomes iguais em cursos diferentes não se misturam.
+Reaplicar a mesma fase não duplica registros. O histórico permanece acessível.
+Backups de estudos preservam a seleção acadêmica já validada na conta; não transformam
+uma matriz fornecida no JSON em documento oficialmente validado.
+
+As ferramentas priorizam disciplinas e materiais da fase atual. A geração de resumos,
+flashcards, mapas e simulados recebe esse contexto; o banco geral de questões permanece
+como conteúdo complementar. O planejador é **determinístico**: após reservar os prazos reais,
+distribui a disponibilidade restante entre disciplinas da fase, ponderando carga horária e
+sessões registradas. Os blocos são sugestões de estudo; não representam provas ou eventos
+inventados. O calendário e as recomendações usam essas mesmas regras.
+
+O cache oficial dura 30 dias. Travas persistidas e deduplicação em memória evitam processamentos
+simultâneos repetidos; as chamadas Gemini continuam sujeitas às cotas diárias e mensais existentes.
+O contexto acadêmico enviado à IA tem limite de tamanho e informa quando contém apenas excertos.
+
+**Banco:** as migrações acadêmicas estão em `supabase/migrations/202611250001_academic.sql`
+e `202611250002_academic_validation.sql`, com equivalentes SQLite 0003/0004. As migrações
+PostgreSQL devem ser revisadas e autorizadas antes de aplicar em produção. O catálogo é
+somente leitura para estudantes; candidatos, travas e RPC de aplicação são restritos ao servidor.
+A RLS dos perfis é mantida e alterações acadêmicas diretas pelo frontend são bloqueadas.
+`SUPABASE_SERVICE_ROLE_KEY` permanece exclusivamente no servidor.
+
+Domínios `edu.br` e `gov.br` são aceitos. Instituições com outros domínios oficiais precisam
+constar em `PPC_OFFICIAL_DOMAINS`, por exemplo `ufsc.br,ufpr.br`. Redirecionamentos validam
+cada destino e cada endereço IP, com fixação de DNS e bloqueio de redes internas. Configure
+os valores no servidor, seguindo `.env.example`; não use prefixo `VITE_` em segredos.
+
+**Validação reproduzível:** a suíte comum testa provedores controlados, regras, transações,
+segurança e isolamento. Os seguintes testes são explicitamente separados e usam fontes reais:
+
+```bash
+# PDFs oficiais baixados em data/ppc-real/ (não usa resposta simulada de IA)
+PPC_REAL_FILES=1 npm test -- --maxWorkers=1 src/test/academic-real-documents.test.ts
+# Rede pública e banco temporário; o teste desabilita Gemini para conferir o caminho gratuito
+PPC_LIVE_TEST=1 node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run src/test/academic-live.test.ts
+# Chromium desktop e emulação Pixel; inclui envio do PDF real quando disponível
+npm run test:e2e -- e2e/academic.spec.ts
+```
+
+As saídas distinguem descoberta automática, leitura por URL e envio manual. Um teste de
+leitura por link não prova que o buscador encontrou o documento automaticamente.
+O build Android exige JDK 17, Gradle compatível e SDK 35; emulação web não substitui
+validação do APK em Android físico.
+
+**Finalização em produção (25/11/2026):** as duas migrações acadêmicas foram aplicadas
+com autorização, backup privado verificado em `backups/academic-*/`, ensaio com rollback
+e comparação dos dados originais de 23 tabelas antes/depois. O procedimento de recuperação
+fica junto ao backup em `recovery.json`; não publique esses arquivos. O comando administrativo
+`node --env-file=.env scripts/ppc/verify-preservation.mjs` compara o banco com essa cópia.
+`scripts/ppc/migrate-production.mjs` limita a aplicação às duas migrações acadêmicas,
+confere checksums e executa o ensaio antes de aceitar `--apply`.
+
+Os testes externos abaixo **criam contas descartáveis no Supabase configurado** e apagam
+explicitamente seus materiais e disciplinas antes de remover as contas. Execute apenas
+com autorização administrativa e com os PDFs oficiais previamente baixados:
+
+```bash
+PPC_PRODUCTION_TEST=1 node --env-file=.env node_modules/vitest/vitest.mjs run src/test/academic-production.test.ts --maxWorkers=1
+# Requer build com a configuração Supabase e Chromium instalado
+E2E_SUPABASE=1 node --env-file=.env node_modules/@playwright/test/cli.js test e2e/academic-production.spec.ts
+```
+
+A descoberta gratuita combina metadados Wikidata, Bing RSS, navegação institucional,
+pesquisa pública de CMS, sitemaps e hipóteses limitadas de subdomínios acadêmicos.
+Falhas de um provedor não cancelam as alternativas. URLs localizadas são hipóteses:
+o backend ainda valida a identidade do documento. Não há resolução de CAPTCHA.
+O relatório `docs/ppc-validation.json` distingue as comprovações reais das limitações
+da descoberta automática, da cota Gemini e da compilação nativa Android.
+
+**Validação da publicação e configuração remota:** a descoberta também utiliza formulários
+públicos GET de Liferay/Plone e a API pública de busca Plone, quando identificada. Notícias
+que apenas mencionam temas pedagógicos e palavras presentes somente na consulta não são
+consideradas prova de um PPC. Ao encontrar proteção externa, o rastreador interrompe a
+navegação daquele host; não resolve CAPTCHA, não envia tokens de sessão e não executa scripts.
+
+```bash
+# Descoberta real sem cache e sem URLs de documentos fornecidas: IFSC, IFRS e UTFPR
+PPC_DISCOVERY_LIVE=1 node --env-file=.env node_modules/vitest/vitest.mjs run src/test/academic-discovery-live.test.ts --maxWorkers=1
+# Apenas o site publicado, sem iniciar servidor local nem criar contas
+E2E_PUBLISHED=1 node --env-file=.env node_modules/@playwright/test/cli.js test e2e/published.spec.ts
+# Preflight: exibe nomes e presença das variáveis, nunca os valores privados
+node --env-file=.env scripts/ppc/vercel-environment.mjs
+```
+
+O teste de descoberta falha explicitamente se não encontrar fontes; encontrar uma página
+de PPC não certifica a extração da matriz. O teste publicado também falha se a versão por
+PPC ainda não estiver implantada, mesmo quando a saúde e as páginas antigas funcionam.
+
+A aplicação remota das variáveis exige sessão Vercel autenticada (`npx vercel login`) ou
+`VERCEL_TOKEN` no ambiente privado do terminal. Com acesso autorizado, execute o mesmo
+script com `--apply`: ele verifica que o projeto vinculado pertence a `studyminds.vercel.app`,
+evita trocar o Supabase existente, preserva credenciais já configuradas, mescla
+`PPC_OFFICIAL_DOMAINS`, cria preimagem privada em `backups/vercel-*/` e confere o resultado.
+Mudanças de variáveis exigem novo deploy; o script não publica automaticamente nem altera
+planos ou faturamento. Nunca envie arquivos privados ao GitHub ou os adicione ao pacote de deploy.
+
+Após autenticação GitHub (`gh auth login`) e implantação do backend, o workflow existente
+pode ser disparado com a origem explícita:
+
+```bash
+gh workflow run android.yml --repo system-ifsc/StudyMindAi --ref main -f server_url=https://studyminds.vercel.app
+```
+
+Uma execução histórica do workflow ou emulação móvel não certifica um APK atualizado.
+Confirme a conclusão da nova execução e a presença do artefato `StudyMind-Android-debug`.
+
+### Trabalho e validação exclusivamente locais
+
+O fluxo local usa SQLite, sem exigir contas no GitHub, Vercel ou Supabase. Para não usar
+o backend selecionado no arquivo privado de configuração, escolha explicitamente o modo
+local e uma pasta separada antes de iniciar:
+
+```bash
+VITE_BACKEND=local LOCAL_DATA_DIR=./data/local-development npm run dev
+VITE_BACKEND=local npm run build
+PPC_REAL_FILES=1 npm test -- --maxWorkers=1
+npm run test:e2e -- e2e/academic.spec.ts e2e/study.spec.ts
+```
+
+Os testes Playwright locais usam SQLite em `test-results/server-data`, desativam a IA externa
+e não precisam publicar o projeto. Execute build, testes unitários e navegador sequencialmente
+em máquinas com pouca memória. Os PDFs reais opcionais devem estar em `data/ppc-real`;
+sem eles, os testes correspondentes são explicitamente ignorados.
+
+A descoberta gratuita (metadados públicos, busca e catálogos institucionais) é executada
+antes da pesquisa Gemini. A extração determinística dos formatos reconhecidos funciona
+sem chave de IA. Portais protegidos exigem leitura pelo próprio estudante e envio voluntário
+do PDF, cuja origem permanece marcada como não verificada. Sem PPC, o estudante pode
+cadastrar disciplinas e materiais manualmente e continuar usando o histórico e o planejador.
+
+Uma alternativa opcional é um servidor **local** compatível com Chat Completions, como
+[Ollama](https://docs.ollama.com/api/openai-compatibility), com modelo já instalado:
+`AI_BASE_URL=http://127.0.0.1:11434/v1`, `AI_MODEL=<modelo instalado>` e `AI_API_KEY=`.
+Chave vazia é aceita somente para loopback exato; provedores remotos continuam exigindo
+credenciais. Essa configuração não instala modelos, não ativa nuvem ou faturamento e não
+substitui a descoberta institucional por pesquisa inventada. Sem servidor disponível, a
+interface informa a indisponibilidade e mantém as ferramentas manuais acessíveis.
+
+## Melhorias locais de qualidade (28/11/2026)
+
+As migrações novas `202611280001_workspace_parity.sql` e
+`202611280002_legacy_backup_parity.sql` acrescentam organização de materiais,
+origem de transcrições e histórico de revisão ao PostgreSQL, incluindo o importador
+legado. A suíte PGlite aplica o histórico completo em banco temporário, com RLS,
+isolamento e rollback. **Preparar e testar essas migrações não as aplica em produção.**
+Os tipos gerados permanecem gerados. SQLite usa a migração aditiva `0006_quality.sql`.
+
+A autenticação não tem mais um bloqueio compartilhado por todas as contas.
+Tentativas são limitadas por conta e pela origem nativa em acesso direto, ou pelo
+IP informado por um proxy explicitamente confiável. Logins bem-sucedidos removem
+apenas sua própria reserva de origem, sem apagar falhas anteriores.
+`AUTH_TRUST_PROXY=true` só é adequado se o proxy substituir `X-Real-IP`; o Caddy e
+o Compose incluídos fazem isso. Em acesso direto, use `false`. Trabalho de hash
+concorrente também é limitado; saturação retorna uma falha breve, sem bloquear
+outras contas por quinze minutos.
+
+O envio de **arquivos de aula de até 256 MB e 3 horas** usa partes de 2 MB,
+retomada e extração de áudio mono de 16 kHz com FFmpeg, dividido em trechos de
+120 segundos. O serviço `LOCAL_TRANSCRIPTION_URL` precisa estar instalado e
+configurado em loopback; somente HTTP local é aceito, sem redirecionamentos.
+Nenhum modelo, serviço remoto ou cobrança é habilitado automaticamente.
+Timestamps vêm das legendas retornadas e são deslocados pela posição real do áudio.
+Não são estimados pela extensão do texto. Os limites padrão são 180 minutos/dia e
+1.800 minutos/mês por conta. Tentativas despachadas contam para o limite; cache
+privado por conteúdo e modelo evita repetir trechos já concluídos.
+
+Originais ficam em pasta privada temporária no servidor Node: são removidos ao
+concluir ou descartar um envio e expiram após 24 horas, com coleta periódica.
+Cancelar um processamento interrompe a tarefa, remove seus arquivos temporários e
+libera a reserva de envio após a interrupção. Até três envios por
+conta e dois processamentos simultâneos limitam recursos; o cache expira em sete
+dias. Isso exige disco gravável/persistente e FFmpeg/FFprobe. Não é um serviço
+adaptado a funções serverless efêmeras. O modo Supabase continua guardando os
+estudos; para mídia grande, use um servidor Node com essas capacidades. Links
+diretos legados continuam limitados a 8 MB. Legendas e texto não precisam de ASR.
+Transcrições aceitam até 200 mil caracteres; acima de 60 mil, o estudante seleciona
+explicitamente a parte usada pela IA. O original permanece integral e o contexto
+parcial fica identificado, inclusive ao salvar questionários.
+
+PPCs sem camada de texto podem usar **Poppler e Tesseract locais**, com português
+e inglês instalados. São aceitas até vinte páginas sem texto por documento, com
+limites de tempo e resolução. `PPC_OCR_DATA_DIR` aponta para modelos já baixados;
+sem essa pasta, os idiomas do sistema são usados. Nenhum idioma é baixado durante
+uma requisição. Resultados de OCR exigem conferência visual de nomes, códigos e
+cargas horárias; não certificam a matriz. Páginas ilegíveis e indisponibilidade do
+OCR são informadas. A descoberta também reconhece PDFs incorporados em páginas
+institucionais, sem contornar bloqueios ou dispensar a validação da identidade.
+
+O assistente separa apresentação, estado/persistência e leitura do streaming.
+Mensagens, fontes e avaliações são consultadas por conversa, sem carregar todas
+as conversas da conta. Falta de evento final é tratada como interrupção, e a última
+pergunta pode ser retomada sem duplicar seu registro. O planejador permanece um
+algoritmo determinístico.
+
+Validações reproduzíveis, exclusivamente locais:
+
+```bash
+VITE_BACKEND=local npm run build
+npm run typecheck
+npm test -- --maxWorkers=1
+# Requer FFmpeg, Poppler, Tesseract, fontconfig e por/eng; usa áudio/PDF sintéticos.
+# FFmpeg e OCR são reais; a resposta do transcritor nesse teste é controlada.
+npm run test:local-media
+# Exige o build local; provedores externos ficam desativados no servidor de teste.
+npm run test:quality-browser
+E2E_WORKERS=2 npm run test:e2e
+# Só consulta Ollama já instalado em loopback. Não instala nem usa modelos cloud.
+node scripts/validate-local-ai.mjs
+```
+
+As capturas `quality-before-*` e `quality-after-*`, os resultados da carga HTTP
+progressiva e a disponibilidade de IA local ficam em `docs/quality-review/` e
+`docs/ui-report/screenshots/`. O ensaio de carga usa contas sintéticas, mede 1.000,
+5.000 e 15.000 mensagens e de 1 a 16 requisições simultâneas; RSS do cliente não é
+RSS do servidor. Não prova capacidade de produção. Os testes de acessibilidade
+usam axe-core/WCAG A/AA em desktop e emulação móvel, complementados por teclado;
+não substituem uma avaliação completa com pessoas e tecnologias assistivas.
+
+A [revisão de qualidade local](./docs/quality-review/index.html) reúne notas
+justificadas, limitações, evidências JSON e comparação das capturas antes/depois.
+O relatório pode ser regenerado com `node scripts/quality-report.mjs` após as
+execuções de teste e captura correspondentes; reexecuções não contam como novos
+cenários aprovados.

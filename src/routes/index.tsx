@@ -110,27 +110,14 @@ function Welcome() {
           </div>
         </div>
         <section className="welcome-copy" aria-labelledby="welcome-title">
-          <p className="welcome-eyebrow">UM BOM COMEÇO MUDA O SEU DIA</p>
           <h1 id="welcome-title">
             Menos distração.
             <br />
             <span>Mais espaço para aprender.</span>
           </h1>
           <p className="welcome-description">
-            Organize o que precisa estudar, encontre seu ritmo e acompanhe cada conquista. Comece
-            com um pequeno passo hoje.
+            Planeje seus estudos, pratique e acompanhe seu progresso.
           </p>
-          <div className="entry-benefits">
-            <span>
-              <BookOpen aria-hidden /> Tudo organizado
-            </span>
-            <span>
-              <Timer aria-hidden /> Mais foco
-            </span>
-            <span>
-              <Sparkles aria-hidden /> Novas descobertas
-            </span>
-          </div>
           <div className="welcome-actions">
             <Button asChild className="welcome-primary">
               <Link to="/cadastro">
@@ -152,13 +139,13 @@ function Welcome() {
           <article>
             <span className="feature-number">02</span>
             <Timer aria-hidden />
-            <h2>Reserve um tempo para você</h2>
+            <h2>Sessões de foco</h2>
             <p>Inicie uma sessão de foco, no seu ritmo.</p>
           </article>
           <article>
             <span className="feature-number">03</span>
             <Brain aria-hidden />
-            <h2>Veja seu aprendizado crescer</h2>
+            <h2>Revisão e progresso</h2>
             <p>Revise com cartões e acompanhe sua evolução.</p>
           </article>
         </section>

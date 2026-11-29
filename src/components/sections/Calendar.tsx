@@ -34,6 +34,9 @@ export function Calendar() {
     answers.data!,
     sessions.data!,
     28,
+    15,
+    {},
+    profile.data!.academic,
   ).blocks;
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const color = (id: string | null) => subjects.data?.find((s) => s.id === id)?.color;
@@ -41,7 +44,6 @@ export function Calendar() {
     <div>
       <PageHeader
         title="Calendário semanal"
-        description="Prazos, blocos sugeridos pelo planejador e minutos estudados em cada dia."
         actions={
           <div className="flex items-center gap-1">
             <Button

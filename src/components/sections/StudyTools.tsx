@@ -1,7 +1,9 @@
+import { sourceWindows, type StudySource } from "@/lib/core/source-window";
+import { academicDefaultMaterial } from "@/lib/core/academic-import";
 import { estimatedReadingMinutes } from "@/lib/core/tutoring";
 import { CopyText } from "@/components/app/MarkdownContent";
-import { useRef, useState } from "react";
-import { useSave, useTable } from "@/hooks/use-data";
+import { useEffect, useRef, useState } from "react";
+import { useSave, useTable, useProfile } from "@/hooks/use-data";
 import { useStudyAI } from "@/hooks/use-study-ai";
 import { NativeSelect, Panel, Spin } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,7 @@ export function StudyTools({
   initialCount?: number;
 }) {
   const ai = useStudyAI();
+  const profile = useProfile();
   const materials = useTable("materials");
   const subjects = useTable("subjects");
   const [action, setAction] = useState<StudyAction>(initialAction);
@@ -39,11 +42,10 @@ export function StudyTools({
   const [text, setText] = useState("");
   const [subject, setSubject] = useState<string | null>(null);
   const [count, setCount] = useState(String(initialCount));
+  const [difficulty, setDifficulty] = useState("standard");
   const [readingMinutes, setReadingMinutes] = useState("3");
   const [result, setResult] = useState<StudyOutput | null>(null);
-  const [source, setSource] = useState<
-    { material_id: string } | { material: { name: string; content: string } } | null
-  >(null);
+  const [source, setSource] = useState<StudySource | null>(null);
   const [sourceName, setSourceName] = useState("");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -53,7 +55,12 @@ export function StudyTools({
   const doc = useSave<{ name: string; kind: "md"; content: string }>(
     async (repo, row) => {
       if (!(await repo.get("materials", documentId.current)))
-        await repo.insert("materials", { ...row, id: documentId.current });
+        await repo.insert("materials", {
+          ...row,
+          id: documentId.current,
+          subject_id: (subject ?? selected?.subject_id) || null,
+          folder: selected?.folder || "Conteúdos gerados",
+        });
     },
     { invalidate: ["materials"], success: "Salvo em Materiais" },
   );
@@ -84,25 +91,41 @@ export function StudyTools({
     },
     { invalidate: ["flashcards"], success: "Cartões disponíveis na revisão espaçada" },
   );
-  const selected = material ?? materials.data?.find((m) => m.id === materialId);
+  const academicDefault =
+    !text.trim() && !materialId
+      ? academicDefaultMaterial(materials.data ?? [], profile.data?.academic)
+      : undefined;
+  const selected = material ?? materials.data?.find((m) => m.id === materialId) ?? academicDefault;
+  const [sourcePart, setSourcePart] = useState(0);
+  useEffect(() => setSourcePart(0), [selected?.id]);
+  const windows =
+    selected && selected.content.length > 60000 ? sourceWindows(selected.content) : [];
+  const selectedWindow = windows[sourcePart] ?? windows[0];
   const saving = doc.isPending || saveCards.isPending;
 
   async function generate() {
     const currentSource = selected
-      ? { material_id: selected.id }
+      ? {
+          material_id: selected.id,
+          ...(selectedWindow
+            ? { material_range: { start: selectedWindow.start, end: selectedWindow.end } }
+            : {}),
+        }
       : { material: { name: "Texto para estudo", content: text.trim() } };
+    const sourceLabel = `${selected?.name ?? "Texto para estudo"}${selectedWindow ? ` — ${selectedWindow.label}` : ""}`;
     try {
       const payload = (await ai.request({
         action: "generate",
         tool: action,
         count: Number(count),
         reading_minutes: Number(readingMinutes),
+        difficulty,
         ...currentSource,
       })) as { output: unknown };
       const output = studyOutputSchema.parse(payload.output);
       setResult(output);
       setSource(currentSource);
-      setSourceName(selected?.name ?? "Texto para estudo");
+      setSourceName(sourceLabel);
       documentId.current = crypto.randomUUID();
       setSaved(false);
       setSaveError("");
@@ -117,7 +140,7 @@ export function StudyTools({
           await doc.mutateAsync({
             name: output.title,
             kind: "md",
-            content: `Fonte: ${selected?.name ?? "Texto para estudo"}\n\n${output.content}`,
+            content: `Fonte: ${sourceLabel}\n\n${output.content}`,
           });
           setSaved(true);
         }
@@ -166,7 +189,11 @@ export function StudyTools({
               onChange={(e) => setMaterialId(e.target.value)}
               disabled={ai.busy || saving}
             >
-              <option value="">Usar texto abaixo</option>
+              <option value="">
+                {academicDefault
+                  ? `PPC da fase atual: ${academicDefault.name}`
+                  : "Usar texto abaixo"}
+              </option>
               {materials.data?.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -191,6 +218,26 @@ export function StudyTools({
                 disabled={ai.busy || saving}
               />
             )}
+          </div>
+        )}
+        {selectedWindow && (
+          <div className="rounded-xl border bg-muted/20 p-4">
+            <Label htmlFor="study-source-window">Trecho da fonte</Label>
+            <NativeSelect
+              id="study-source-window"
+              value={String(sourcePart)}
+              onChange={(e) => setSourcePart(Number(e.target.value))}
+              disabled={ai.busy || saving}
+            >
+              {windows.map((window, index) => (
+                <option key={window.start} value={index}>
+                  {window.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <p className="mt-2 text-xs text-muted-foreground">
+              A geração usa apenas o trecho selecionado.
+            </p>
           </div>
         )}
         <div className="flex flex-wrap items-end gap-3">
@@ -261,6 +308,21 @@ export function StudyTools({
               </NativeSelect>
             </div>
           )}
+          {(["quiz", "exam", "flashcards", "enem"] as string[]).includes(action) && (
+            <div className="space-y-1.5">
+              <Label htmlFor={`difficulty-${initialAction}`}>Dificuldade</Label>
+              <NativeSelect
+                id={`difficulty-${initialAction}`}
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+                disabled={ai.busy || saving}
+              >
+                <option value="simple">Iniciante</option>
+                <option value="standard">Intermediária</option>
+                <option value="advanced">Avançada</option>
+              </NativeSelect>
+            </div>
+          )}
           <Button
             onClick={generate}
             disabled={ai.status !== "ready" || ai.busy || saving || (!selected && !text.trim())}
@@ -275,19 +337,17 @@ export function StudyTools({
         </div>
         {action === "essay" && (
           <p className="text-sm text-muted-foreground">
-            Selecione ou cole sua redação, incluindo o tema. O feedback é formativo e não equivale à
-            correção oficial do ENEM.
+            Inclua o tema e a redação. A avaliação não é uma correção oficial do ENEM.
           </p>
         )}
         {action === "podcast" && (
           <p className="text-sm text-muted-foreground">
-            Gera um roteiro salvo na biblioteca. A leitura em voz alta depende das vozes disponíveis
-            no navegador; não gera um arquivo de áudio.
+            Salva o roteiro na biblioteca. A leitura em voz alta não gera arquivo de áudio.
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Análise de materiais de até 60 mil caracteres; textos colados até 15 mil. Textos são
-          salvos automaticamente. Confira e edite os cartões antes de salvá-los na revisão espaçada.
+          Materiais: até 60 mil caracteres. Texto colado: até 15 mil, salvo automaticamente. Revise
+          os cartões antes de salvar.
         </p>
         {ai.error && (
           <p role="alert" className="text-sm text-destructive">
@@ -327,8 +387,7 @@ export function StudyTools({
             {result.type === "flashcards" && (
               <>
                 <p className="text-sm text-muted-foreground">
-                  Revise os cartões gerados. Você pode editar perguntas e respostas antes de
-                  incluí-los no SRS.
+                  Revise e edite os cartões antes de salvar.
                 </p>
                 <ul className="max-h-96 divide-y overflow-auto">
                   {result.cards.map((c, i) => (

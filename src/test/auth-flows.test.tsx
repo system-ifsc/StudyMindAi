@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
   resend: vi.fn(),
   recover: vi.fn(),
+  resetLocalPassword: vi.fn(),
+  confirmLocalAccount: vi.fn(),
   getSession: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
@@ -20,7 +22,12 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: { component: () => ReactNode }) => options,
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
-vi.mock("@/lib/auth/client", () => ({ auth: mocks, recoverLocalPassword: mocks.recover }));
+vi.mock("@/lib/auth/client", () => ({
+  auth: mocks,
+  recoverLocalPassword: mocks.recover,
+  resetLocalPassword: mocks.resetLocalPassword,
+  confirmLocalAccount: mocks.confirmLocalAccount,
+}));
 import { finishPasswordRecovery } from "@/lib/auth/recovery";
 import { Route as CallbackRoute } from "@/routes/auth.callback";
 import { AuthCard } from "@/components/auth/AuthCard";
@@ -124,41 +131,26 @@ describe("autenticação direta no Supabase", () => {
   });
 });
 
-it("mostra o código da conta local antes de continuar para o onboarding", async () => {
+it("aguarda confirmação de e-mail no cadastro local", async () => {
   vi.stubEnv("VITE_BACKEND", "local");
-  mocks.signUp.mockResolvedValueOnce({
-    data: { session: { access_token: "local-test" }, recovery_code: "codigo-privado-de-teste" },
-    error: null,
-  });
+  mocks.signUp.mockResolvedValueOnce({ data: { session: null }, error: null });
   fill("cadastro");
   fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
-  await screen.findByText("codigo-privado-de-teste");
+  await screen.findByText(/enviamos um link de confirmação/);
   expect(mocks.navigate).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Criar conta" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Guardei meu código. Continuar" }));
-  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/onboarding" });
 });
-
-it("recupera a senha local por código sem prometer envio de e-mail", async () => {
+it("solicita recuperação por e-mail também no modo local", async () => {
   vi.stubEnv("VITE_BACKEND", "local");
-  mocks.recover.mockResolvedValueOnce({ recovery_code: "novo-codigo-privado" });
+  mocks.resetPasswordForEmail.mockResolvedValueOnce({ error: null });
   render(<AuthCard mode="login" initialForgot />);
   fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "student@example.com" } });
-  fireEvent.change(screen.getByLabelText("Código de recuperação"), {
-    target: { value: "codigo-antigo" },
-  });
-  fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "nova-senha-segura" } });
-  fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
-    target: { value: "nova-senha-segura" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Redefinir senha" }));
-  await screen.findByText("novo-codigo-privado");
-  expect(mocks.recover).toHaveBeenCalledWith(
+  expect(screen.queryByLabelText("Código de recuperação")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Enviar link" }));
+  await screen.findByText(/enviamos um link para redefinir/);
+  expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith(
     "student@example.com",
-    "codigo-antigo",
-    "nova-senha-segura",
+    expect.any(Object),
   );
-  expect(mocks.resetPasswordForEmail).not.toHaveBeenCalled();
 });
 
 describe("redefinição por link", () => {
@@ -215,20 +207,21 @@ it("recusa link com erro mesmo quando existe uma sessão anterior", async () => 
   expect(window.location.hash).toBe("");
 });
 
-it("não envia recuperação local se a confirmação divergir", async () => {
+it("não altera a senha pelo link local se a confirmação divergir", async () => {
   vi.stubEnv("VITE_BACKEND", "local");
-  render(<AuthCard mode="login" initialForgot />);
-  fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "student@example.com" } });
-  fireEvent.change(screen.getByLabelText("Código de recuperação"), {
-    target: { value: "codigo-antigo" },
-  });
+  window.history.replaceState(
+    null,
+    "",
+    "/reset-password#local_token=" + "a".repeat(64) + "&purpose=reset",
+  );
+  render(<ResetPage />);
   fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "nova-senha-segura" } });
   fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
     target: { value: "outra-senha-segura" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Redefinir senha" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("não coincidem");
-  expect(mocks.recover).not.toHaveBeenCalled();
+  expect(mocks.resetLocalPassword).not.toHaveBeenCalled();
 });
 
 it("callback de recuperação não abre o painel como um login comum", async () => {
@@ -243,4 +236,31 @@ it("callback de recuperação não abre o painel como um login comum", async () 
     expect(mocks.navigate).toHaveBeenCalledWith({ to: "/reset-password", replace: true }),
   );
   expect(mocks.navigate).not.toHaveBeenCalledWith(expect.objectContaining({ to: "/app/$section" }));
+});
+
+it("salva a nova senha pelo token local e não inclui o token na URL após abrir", async () => {
+  vi.stubEnv("VITE_BACKEND", "local");
+  const token = "b".repeat(64);
+  window.history.replaceState(null, "", "/reset-password#local_token=" + token + "&purpose=reset");
+  mocks.resetLocalPassword.mockResolvedValueOnce({});
+  render(<ResetPage />);
+  expect(window.location.hash).toBe("");
+  fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "nova-senha-segura" } });
+  fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
+    target: { value: "nova-senha-segura" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
+  await screen.findByText("Senha alterada.");
+  expect(mocks.resetLocalPassword).toHaveBeenCalledWith(token, "nova-senha-segura");
+});
+it("confirma o link local antes de encaminhar para o login", async () => {
+  vi.stubEnv("VITE_BACKEND", "local");
+  const token = "c".repeat(64);
+  window.history.replaceState(null, "", "/auth/callback#local_token=" + token + "&purpose=confirm");
+  mocks.confirmLocalAccount.mockResolvedValueOnce({});
+  const CallbackPage = (CallbackRoute as unknown as { component: () => ReactNode }).component;
+  render(<CallbackPage />);
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/login", replace: true }));
+  expect(mocks.confirmLocalAccount).toHaveBeenCalledWith(token);
+  expect(window.location.hash).toBe("");
 });

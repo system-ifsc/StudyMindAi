@@ -3,13 +3,18 @@ import { fullBackupAdditions } from "@/lib/core/full-backup";
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const a = "10000000-0000-4000-8000-000000000001";
 const b = "10000000-0000-4000-8000-000000000002";
 let db: PGlite;
+let databaseDirectory: string;
 beforeAll(async () => {
-  db = new PGlite();
+  databaseDirectory = mkdtempSync(join(tmpdir(), "studymind-pglite-"));
+  db = new PGlite(databaseDirectory);
   // Minimal Supabase system schemas; migrations themselves run unmodified.
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
@@ -37,6 +42,7 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => {
   await db?.close();
+  if (databaseDirectory) rmSync(databaseDirectory, { recursive: true, force: true });
 });
 
 async function asUser<T>(id: string, fn: (tx: PGlite) => Promise<T>) {
@@ -213,4 +219,248 @@ it("restaura backup v2 por RPC com RLS, perfil e referências em transação", a
       )
     ).rows,
   ).toHaveLength(0);
+});
+
+it("protege gravação do cache de PPC e isola o perfil acadêmico", async () => {
+  await db.query("UPDATE profiles SET academic=$1 WHERE id=$2", [
+    JSON.stringify({ identity: { course: "Privado" } }),
+    a,
+  ]);
+  expect(
+    (await asUser(b, (tx) => tx.query("SELECT academic FROM profiles WHERE id=$1", [a]))).rows,
+  ).toEqual([]);
+  await expect(
+    asUser(a, (tx) =>
+      tx.query(
+        "INSERT INTO academic_documents(id,identity_key,source_url,checked_at,expires_at,official,curriculum) VALUES(gen_random_uuid(),'x','https://example.edu.br',now(),now(),true,'{}')",
+      ),
+    ),
+  ).rejects.toThrow(/permission denied|row.level security/i);
+});
+
+it("bloqueia manipulação do perfil pelo frontend e mantém a importação PPC transacional", async () => {
+  await expect(
+    asUser(a, (tx) => tx.query("UPDATE profiles SET academic='{}'::jsonb WHERE id=$1", [a])),
+  ).rejects.toThrow("selection endpoint");
+  await expect(
+    asUser(a, (tx) =>
+      tx.query("SELECT apply_academic_profile($1,'{}',$2,'[]','[]')", [a, crypto.randomUUID()]),
+    ),
+  ).rejects.toThrow(/permission denied/i);
+  const docId = crypto.randomUUID(),
+    subjectId = crypto.randomUUID();
+  const document = { id: docId, curriculum: { course: "Curso de teste" } };
+  await db.query(
+    "INSERT INTO academic_candidates(user_id,id,data,expires_at) VALUES($1,$2,$3,now()+interval '1 day')",
+    [a, docId, JSON.stringify(document)],
+  );
+  const subject = {
+    id: subjectId,
+    name: "Matemática",
+    color: "blue",
+    academic_key: "unique-key",
+    academic_phase: 1,
+    academic_hours: 60,
+  };
+  const material = {
+    id: crypto.randomUUID(),
+    name: "PPC",
+    kind: "invalid",
+    content: "Conteúdo",
+    subject_id: subjectId,
+    academic_key: "unique-key",
+  };
+  const execute = (materials: unknown[]) =>
+    db.transaction(async (tx) => {
+      await tx.exec("SET LOCAL ROLE service_role");
+      return tx.query("SELECT apply_academic_profile($1,$2,$3,$4,$5)", [
+        a,
+        JSON.stringify({ course: "Curso de teste", phase: 1 }),
+        docId,
+        JSON.stringify([subject]),
+        JSON.stringify(materials),
+      ]);
+    });
+  await expect(execute([material])).rejects.toThrow();
+  expect((await db.query("SELECT id FROM subjects WHERE id=$1", [subjectId])).rows).toHaveLength(0);
+  await execute([{ ...material, kind: "txt" }]);
+  expect(
+    (await asUser(a, (tx) => tx.query("SELECT id FROM subjects WHERE id=$1", [subjectId]))).rows,
+  ).toHaveLength(1);
+  expect(
+    (await asUser(b, (tx) => tx.query("SELECT id FROM subjects WHERE id=$1", [subjectId]))).rows,
+  ).toHaveLength(0);
+});
+
+it("persiste organização, transcrições e revisões com RLS e backup v2", async () => {
+  const backup = await fullBackupFixture();
+  const material = backup.records.materials[0]!;
+  Object.assign(material, {
+    folder: "Vídeos e aulas",
+    favorite: true,
+    source_type: "transcript",
+    source_url: "https://example.edu.br/aula.mp4",
+  });
+  backup.records.flashcards[0]!.reviews = [
+    { grade: 0, on: "2026-11-28" },
+    { grade: 2, on: "2026-11-28" },
+  ];
+  const records = fullBackupAdditions(backup, a, () => crypto.randomUUID());
+  for (const f of records.material_files)
+    await asUser(a, (tx) =>
+      tx.query("INSERT INTO storage.objects(bucket_id,name) VALUES('study-materials',$1)", [
+        f.object_path,
+      ]),
+    );
+  await asUser(a, (tx) =>
+    tx.query("SELECT import_full_user_data($1::jsonb)", [
+      JSON.stringify({ ...backup, records, files: [] }),
+    ]),
+  );
+  expect(
+    (
+      await asUser(a, (tx) =>
+        tx.query("SELECT folder,favorite,source_type,source_url FROM materials WHERE id=$1", [
+          records.materials[0]!.id,
+        ]),
+      )
+    ).rows[0],
+  ).toMatchObject({
+    folder: material.folder,
+    favorite: true,
+    source_type: "transcript",
+    source_url: material.source_url,
+  });
+  expect(
+    (
+      await asUser(a, (tx) =>
+        tx.query<{ reviews: unknown }>("SELECT reviews FROM flashcards WHERE id=$1", [
+          records.flashcards[0]!.id,
+        ]),
+      )
+    ).rows[0]!.reviews,
+  ).toEqual(backup.records.flashcards[0]!.reviews);
+  expect(
+    (
+      await asUser(b, (tx) =>
+        tx.query("UPDATE materials SET favorite=false WHERE id=$1 RETURNING id", [
+          records.materials[0]!.id,
+        ]),
+      )
+    ).rows,
+  ).toEqual([]);
+  expect(
+    (
+      await asUser(b, (tx) =>
+        tx.query("SELECT reviews FROM flashcards WHERE id=$1", [records.flashcards[0]!.id]),
+      )
+    ).rows,
+  ).toEqual([]);
+  for (const value of ["{}", '[{"grade":4,"on":"2026-11-28"}]', '[{"grade":0,"on":"2026-02-30"}]'])
+    await expect(
+      asUser(a, (tx) =>
+        tx.query("UPDATE flashcards SET reviews=$1::jsonb WHERE id=$2", [
+          value,
+          records.flashcards[0]!.id,
+        ]),
+      ),
+    ).rejects.toThrow(/check constraint/i);
+  await expect(
+    asUser(a, (tx) =>
+      tx.query("UPDATE materials SET source_url='http://127.0.0.1/' WHERE id=$1", [
+        records.materials[0]!.id,
+      ]),
+    ),
+  ).rejects.toThrow(/check constraint/i);
+  const again = {
+    ...backup,
+    records: fullBackupAdditions(backup, a, () => crypto.randomUUID()),
+    files: [],
+  };
+  again.records.flashcards[0]!.reviews = [{ grade: 9 as never, on: "2026-11-28" }];
+  // Invalid restore must roll back rows inserted before the invalid card.
+  await expect(
+    asUser(a, (tx) => tx.query("SELECT import_full_user_data($1::jsonb)", [JSON.stringify(again)])),
+  ).rejects.toThrow();
+  expect(
+    (
+      await asUser(a, (tx) =>
+        tx.query("SELECT id FROM subjects WHERE id=$1", [again.records.subjects[0]!.id]),
+      )
+    ).rows,
+  ).toEqual([]);
+});
+
+it("migra todos os campos do contrato usados no backup e mantém metadados no legado", async () => {
+  const backup = await fullBackupFixture();
+  Object.assign(backup.records.materials[0]!, {
+    folder: "Aulas",
+    favorite: true,
+    source_type: "transcript",
+    source_url: "https://example.edu.br/aula.mp4",
+  });
+  Object.assign(backup.records.flashcards[0]!, { reviews: [{ grade: 2, on: "2026-11-28" }] });
+  Object.assign(backup.records.subjects[0]!, { academic_phase: 2, academic_hours: 80 });
+  for (const [table, records] of Object.entries(backup.records)) {
+    const columns = await db.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1",
+      [table],
+    );
+    const names = new Set(columns.rows.map((row) => row.column_name));
+    for (const row of records)
+      for (const field of Object.keys(row))
+        expect(names.has(field), `${table}.${field}`).toBe(true);
+  }
+  const payload = {
+    app: "studymind",
+    version: 1,
+    exported_at: backup.exported_at,
+    profile: backup.profile,
+    ...Object.fromEntries(
+      ["subjects", "tasks", "flashcards", "goals", "materials", "quiz_answers"].map((table) => [
+        table,
+        backup.records[table as keyof typeof backup.records],
+      ]),
+    ),
+    sessions: backup.records.study_sessions,
+  };
+  await asUser(b, (tx) =>
+    tx.query("SELECT import_user_data($1::jsonb)", [JSON.stringify(payload)]),
+  );
+  expect(
+    (
+      await asUser(b, (tx) =>
+        tx.query("SELECT folder,favorite,source_type FROM materials WHERE folder='Aulas'"),
+      )
+    ).rows,
+  ).toEqual([{ folder: "Aulas", favorite: true, source_type: "transcript" }]);
+  const result = await asUser(b, (tx) =>
+    tx.query<{ reviews: unknown }>("SELECT reviews FROM flashcards WHERE reviews!='[]'::jsonb"),
+  );
+  expect(result.rows[0]!.reviews).toEqual([{ grade: 2, on: "2026-11-28" }]);
+  expect(
+    (await asUser(a, (tx) => tx.query("SELECT id FROM materials WHERE user_id=$1", [b]))).rows,
+  ).toEqual([]);
+});
+
+it("reabre o PostgreSQL local com campos novos e políticas preservados", async () => {
+  const id = crypto.randomUUID();
+  await asUser(a, (tx) =>
+    tx.query(
+      "INSERT INTO materials(id,user_id,name,kind,content,folder,favorite,source_type) VALUES($1,$2,'Persistência','md','Texto','Aulas',true,'transcript')",
+      [id, a],
+    ),
+  );
+  await db.close();
+  db = new PGlite(databaseDirectory);
+  expect(
+    (
+      await asUser(a, (tx) =>
+        tx.query("SELECT folder,favorite,source_type FROM materials WHERE id=$1", [id]),
+      )
+    ).rows,
+  ).toEqual([{ folder: "Aulas", favorite: true, source_type: "transcript" }]);
+  expect(
+    (await asUser(b, (tx) => tx.query("SELECT id FROM materials WHERE id=$1", [id]))).rows,
+  ).toEqual([]);
 });

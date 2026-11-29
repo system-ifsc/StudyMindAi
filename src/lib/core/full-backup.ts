@@ -132,6 +132,8 @@ export function fullBackupAdditions(
         >;
         for (const [field, target] of Object.entries(rowReferences[table] ?? {}))
           if (row[field] != null) row[field] = ids.get(target)!.get(row[field] as string)!;
+        // Restored copies keep content/history, but cannot impersonate the active server-validated curriculum.
+        delete row["academic_key"];
         if ("client_id" in row) row["client_id"] = nextId();
         if (table === "study_message_sources") {
           const source = original as Tables["study_message_sources"];

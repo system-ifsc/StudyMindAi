@@ -13,8 +13,7 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
   return (
     <Panel title="Jogo de associação">
       <p className="mb-3 text-sm text-muted-foreground">
-        Associe perguntas e respostas dos seus cartões. Treino livre, sem alterar as datas da
-        revisão espaçada.
+        Associe perguntas e respostas. Este treino não altera suas revisões.
       </p>
       <Button
         variant="outline"

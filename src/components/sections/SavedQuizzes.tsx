@@ -50,7 +50,10 @@ export function SavedQuizzes() {
           <GeneratedQuiz
             key={attempt.id}
             quiz={restored.quiz}
-            source={{ material_id: set.material_id }}
+            source={{
+              material_id: set.material_id,
+              ...(restored.materialRange ? { material_range: restored.materialRange } : {}),
+            }}
             saved={{
               setId: set.id,
               questionIds: restored.questionIds,

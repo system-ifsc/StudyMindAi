@@ -1,3 +1,5 @@
+import { academicProfileSchema } from "./academic";
+import { educationSchema } from "./education";
 import { z } from "zod";
 
 const uuid = z.string().uuid();
@@ -10,6 +12,8 @@ export const backupSchema = z
     version: z.literal(1),
     exported_at: ts,
     profile: z.object({
+      education: educationSchema.nullable().optional(),
+      academic: academicProfileSchema.nullable().optional(),
       display_name: z.string().max(80),
       course: z.string().max(150),
       objective: z.string().max(300),
@@ -17,7 +21,16 @@ export const backupSchema = z
       availability: z.array(z.number().int().min(0).max(960)).length(7),
     }),
     subjects: z
-      .array(z.object({ id: uuid, name: z.string().min(1).max(100), color: z.string().max(30) }))
+      .array(
+        z.object({
+          id: uuid,
+          name: z.string().min(1).max(100),
+          color: z.string().max(30),
+          academic_key: z.string().max(4000).nullable().optional(),
+          academic_phase: z.number().int().nullable().optional(),
+          academic_hours: z.number().nullable().optional(),
+        }),
+      )
       .max(200),
     tasks: z
       .array(
@@ -59,6 +72,15 @@ export const backupSchema = z
           interval_days: z.number().int().min(0).max(365),
           ease: z.number().min(1).max(5),
           reps: z.number().int().min(0),
+          reviews: z
+            .array(
+              z.object({
+                grade: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+                on: date,
+              }),
+            )
+            .max(200)
+            .optional(),
         }),
       )
       .max(3000),
@@ -79,6 +101,21 @@ export const backupSchema = z
           name: z.string().min(1).max(150),
           kind: z.enum(["txt", "md", "pdf"]),
           content: z.string().max(200000),
+          subject_id: uuid.nullable().optional(),
+          folder: z.string().trim().max(80).optional(),
+          favorite: z.boolean().optional(),
+          source_url: z
+            .string()
+            .url()
+            .max(2000)
+            .refine((value) => {
+              const u = new URL(value);
+              return u.protocol === "https:" && !u.username && !u.password;
+            })
+            .nullable()
+            .optional(),
+          source_type: z.literal("transcript").nullable().optional(),
+          academic_key: z.string().max(4000).nullable().optional(),
         }),
       )
       .max(100),

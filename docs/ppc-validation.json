@@ -1,0 +1,931 @@
+{
+  "status": "LOCAL_VALIDATED_WITH_EXTERNAL_LIMITATIONS",
+  "scope": "Finalização exclusivamente local; publicação, produção Supabase, GitHub Actions e APK fora do escopo atual",
+  "production_modified": false,
+  "production_authorization": "Autorização explícita recebida do usuário para migrações acadêmicas, condicionada a segurança e recuperação.",
+  "gemini": {
+    "configured_model": "gemini-3.1-flash-lite",
+    "models_endpoint_http": 200,
+    "configured_search_http": 429,
+    "alternative_model": "gemini-3.8-flash",
+    "alternative_search_http": 429,
+    "prior_404": "Modelo antigo substituído por configuração explícita e fallback limitado; geração ainda bloqueada pela cota da conta.",
+    "paid_services_enabled": false,
+    "pdf_json_native_success_verified": false,
+    "last_probe": {
+      "model": "gemini-3.1-flash-lite",
+      "status": 429,
+      "errorStatus": "RESOURCE_EXHAUSTED",
+      "checkedAt": "2026-11-25T23:00:14.507Z",
+      "billingChanges": false
+    }
+  },
+  "implemented": [
+    "Seleção de documento recuperado e validado pelo backend, sem aceitar matriz do frontend",
+    "Importação transacional SQLite e RPC restrita ao servidor no Supabase",
+    "Identificadores por usuário, instituição, curso, documento/versão, código e fase",
+    "Cache oficial com expiração e candidatos privados por estudante",
+    "Travas persistidas e deduplicação de requisições concorrentes",
+    "Sugestões dependentes entre campos e pesquisa institucional fora do cache",
+    "Etapas reais de processamento transmitidas pelo backend",
+    "Revisão de todas as fases e avisos de vigência, fonte e legibilidade",
+    "Prioridade da fase atual nos materiais e disciplinas; histórico preservado",
+    "Planejamento determinístico pela disponibilidade, carga horária e sessões registradas",
+    "Limites do contexto enviado à IA; documentos tratados como dados não confiáveis",
+    "Revalidação SSRF de destinos e DNS fixado em redirecionamentos",
+    "Backups preservam a seleção acadêmica validada; cópias não assumem a chave acadêmica ativa",
+    "Descoberta independente com Wikidata, Bing RSS, catálogos institucionais, CMS, sitemaps e subdomínios limitados; falhas externas isoladas e resultados restritos à instituição identificada",
+    "Links institucionais legados HTTP consultados somente pelo equivalente HTTPS, mantendo revalidação DNS e redirecionamentos; PDFs de atos administrativos deixam de ser tratados como PPC apenas por mencionar o curso"
+  ],
+  "official_documents": [
+    {
+      "institution": "IFSC",
+      "source_url": "https://sig.ifsc.edu.br/sigrh/downloadArquivo?idArquivo=285685&key=c7ea0167e292e630373fe94e0c1be42d",
+      "pages": 54,
+      "sha256": "a329ca9bab260b7c3e481a765761bb069f5ef3c02a70192955c282cc54165f5a",
+      "version_extracted": "RESOLUÇÃO CEPE/IFSC Nº 195 DE 07 DE DEZEMBRO DE 2017.",
+      "effective_from_extracted": 2018,
+      "assigned_subjects_extracted": 26,
+      "first_phase": [
+        {
+          "name": "Cálculo Técnico",
+          "code": "sem-codigo:calculo tecnico",
+          "hours_clock": 80,
+          "hour_lessons": null
+        },
+        {
+          "name": "Informática",
+          "code": "sem-codigo:informatica",
+          "hours_clock": 40,
+          "hour_lessons": null
+        },
+        {
+          "name": "Desenho Técnico",
+          "code": "sem-codigo:desenho tecnico",
+          "hours_clock": 40,
+          "hour_lessons": null
+        },
+        {
+          "name": "Metrologia",
+          "code": "sem-codigo:metrologia",
+          "hours_clock": 40,
+          "hour_lessons": null
+        },
+        {
+          "name": "Eletricidade",
+          "code": "sem-codigo:eletricidade",
+          "hours_clock": 80,
+          "hour_lessons": null
+        },
+        {
+          "name": "Linguagem e Comunicação",
+          "code": "sem-codigo:linguagem e comunicacao",
+          "hours_clock": 40,
+          "hour_lessons": null
+        }
+      ]
+    },
+    {
+      "institution": "IFRS",
+      "source_url": "https://ifrs.edu.br/canoas/wp-content/uploads/sites/6/2024/02/Versao-3-PPC-Tecnico-em-Desenvolvimento-de-Sistemas-Canoas-proposta-2023.pdf",
+      "pages": 153,
+      "sha256": "46f3785016afc75f14fd6108d947202f722253ef2e4f56795b26420d73a77080",
+      "version_extracted": "Documento datado em julho de 2023; vigência deve ser conferida",
+      "effective_from_extracted": null,
+      "assigned_subjects_extracted": 43,
+      "first_phase": [
+        {
+          "name": "Artes",
+          "code": "sem-codigo:artes",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Educação Física I",
+          "code": "sem-codigo:educacao fisica i",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Física I",
+          "code": "sem-codigo:fisica i",
+          "hours_clock": 100,
+          "hour_lessons": null
+        },
+        {
+          "name": "Língua Portuguesa e Literatura I",
+          "code": "sem-codigo:lingua portuguesa e literatura i",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Sociologia",
+          "code": "sem-codigo:sociologia",
+          "hours_clock": 100,
+          "hour_lessons": null
+        },
+        {
+          "name": "Educação e Direitos Humanos",
+          "code": "sem-codigo:educacao e direitos humanos",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Informá  ca Básica",
+          "code": "sem-codigo:informa ca basica",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Inglês Técnico I",
+          "code": "sem-codigo:ingles tecnico i",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Introdução ao Hardware",
+          "code": "sem-codigo:introducao ao hardware",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Lógica de Programação",
+          "code": "sem-codigo:logica de programacao",
+          "hours_clock": 66,
+          "hour_lessons": null
+        },
+        {
+          "name": "Matemá  ca I: tópicos aplicados",
+          "code": "sem-codigo:matema ca i topicos aplicados",
+          "hours_clock": 100,
+          "hour_lessons": null
+        }
+      ]
+    },
+    {
+      "institution": "UFSC",
+      "source_url": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf",
+      "pages": 216,
+      "sha256": "f3cbbfb3782433ee2b33892677fe479a27d4a5d77695f9eaace1070932014aee",
+      "version_extracted": "Documento datado em 30 de agosto de 2019; vigência deve ser conferida",
+      "effective_from_extracted": null,
+      "assigned_subjects_extracted": 66,
+      "first_phase": [
+        {
+          "name": "Circuitos Digitais",
+          "code": "DEC7546",
+          "hours_clock": null,
+          "hour_lessons": 72
+        },
+        {
+          "name": "Geometria Analítica",
+          "code": "FQM7103",
+          "hours_clock": null,
+          "hour_lessons": 72
+        },
+        {
+          "name": "Introdução à Engenharia de Computação",
+          "code": "DEC7070",
+          "hours_clock": null,
+          "hour_lessons": 36
+        },
+        {
+          "name": "Linguagem de Programação I",
+          "code": "DEC0012",
+          "hours_clock": null,
+          "hour_lessons": 108
+        },
+        {
+          "name": "Pré-Cálculo",
+          "code": "FQM7001",
+          "hours_clock": null,
+          "hour_lessons": 72
+        }
+      ]
+    }
+  ],
+  "external_results": [
+    {
+      "institution": "IFSC",
+      "directDocuments": 0,
+      "automaticDocuments": 0,
+      "official": false,
+      "source": "https://sig.ifsc.edu.br/sigrh/downloadArquivo?idArquivo=285685&key=c7ea0167e292e630373fe94e0c1be42d",
+      "freeSearch": [
+        {
+          "url": "https://sig.ifsc.edu.br/sigrh/downloadArquivo?idArquivo=285685&key=c7ea0167e292e630373fe94e0c1be42d",
+          "title": "Consulte o projeto pedagógico do curso"
+        }
+      ],
+      "documents": 1,
+      "subjects": 26,
+      "warnings": []
+    },
+    {
+      "institution": "IFRS",
+      "directDocuments": 1,
+      "automaticDocuments": 0,
+      "official": true,
+      "source": "https://ifrs.edu.br/canoas/wp-content/uploads/sites/6/2024/02/Versao-3-PPC-Tecnico-em-Desenvolvimento-de-Sistemas-Canoas-proposta-2023.pdf",
+      "freeSearch": [],
+      "documents": 1,
+      "subjects": 43,
+      "cached": true,
+      "warnings": [
+        "O PDF contém caracteres de fonte sem mapeamento Unicode. Alguns nomes ou trechos podem estar ilegíveis; confira-os visualmente no original."
+      ]
+    },
+    {
+      "institution": "UFSC",
+      "directDocuments": 1,
+      "automaticDocuments": 1,
+      "official": true,
+      "source": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf",
+      "freeSearch": [
+        {
+          "url": "https://enc.ufsc.br/projeto-pedagogico-do-curso/",
+          "title": "Projeto Pedagógico do Curso"
+        }
+      ],
+      "documents": 1,
+      "subjects": 66,
+      "cached": true,
+      "warnings": [
+        "Páginas sem camada de texto: 8, 10, 144, 148, 150, 160, 168, 176, 184, 190, 216. Confira-as no PDF original; a leitura determinística cobre somente as páginas textuais."
+      ]
+    }
+  ],
+  "comparison_scope": "Primeira fase/ano de cada curso: nomes/códigos e carga horária conferidos contra o documento, com amostras de ementas. A completude de todos os campos de todas as fases não foi certificada.",
+  "supabase": {
+    "remote_preflight": "RLS e histórico verificados antes da aplicação. Backup privado SHA-256 conferido; ensaio DDL real com rollback antes do COMMIT.",
+    "local_migration_validation": "Migrações executadas sem alteração em PGlite. Testados RLS, acesso entre contas, rejeição de atualização acadêmica pelo frontend, privilégios da RPC e rollback integral.",
+    "pending_migrations": [],
+    "applied_migrations": [
+      "202611250001_academic.sql",
+      "202611250002_academic_validation.sql"
+    ],
+    "recovery": {
+      "private_backup": "backups/academic-*/preimage.json (ignorado pelo Git, arquivo 0600, diretório 0700)",
+      "procedure": "recovery.json junto ao backup; rollback automático em falhas de migração; recuperação por migração corretiva e comparação por chave sem apagar histórico",
+      "rehearsal_rollback": true,
+      "original_tables_unchanged_after_tests": 23,
+      "production_data_reset": false
+    },
+    "real_validation": {
+      "realSupabase": true,
+      "simulated": false,
+      "cases": [
+        {
+          "institution": "IFSC",
+          "automaticDiscovery": false,
+          "initialCacheHit": false,
+          "subjectsImported": 6,
+          "official": false,
+          "source": null,
+          "source_sha256": "a329ca9bab260b7c3e481a765761bb069f5ef3c02a70192955c282cc54165f5a",
+          "cacheReuseAndExpiry": false,
+          "idempotent": true,
+          "historyPreserved": true,
+          "rls": true
+        },
+        {
+          "institution": "IFRS",
+          "automaticDiscovery": false,
+          "initialCacheHit": false,
+          "subjectsImported": 11,
+          "official": true,
+          "source": "https://ifrs.edu.br/canoas/wp-content/uploads/sites/6/2024/02/Versao-3-PPC-Tecnico-em-Desenvolvimento-de-Sistemas-Canoas-proposta-2023.pdf",
+          "source_sha256": "46f3785016afc75f14fd6108d947202f722253ef2e4f56795b26420d73a77080",
+          "cacheReuseAndExpiry": true,
+          "idempotent": true,
+          "historyPreserved": true,
+          "rls": true
+        },
+        {
+          "institution": "UFSC",
+          "automaticDiscovery": true,
+          "initialCacheHit": false,
+          "subjectsImported": 5,
+          "official": true,
+          "source": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf",
+          "source_sha256": "f3cbbfb3782433ee2b33892677fe479a27d4a5d77695f9eaace1070932014aee",
+          "cacheReuseAndExpiry": true,
+          "idempotent": true,
+          "historyPreserved": true,
+          "rls": true
+        }
+      ],
+      "passed": true,
+      "testAccountsRemoved": true
+    },
+    "public_catalog": "PPC oficial UFSC retido no catálogo compartilhado após descoberta real, com fonte, SHA-256, data de consulta e expiração; contas e dados pessoais descartáveis removidos."
+  },
+  "tests": {
+    "unit_and_integration": "245 aprovados, 6 testes externos omitidos por opt-in; testes reais executados separadamente e reportados, inclusive falhas.",
+    "real_document_tests": "Executados com os três PDFs oficiais baixados, sem mocks de extração e sem IA simulada.",
+    "external_live_test": "Executado com rede real e banco temporário: distingue descoberta automática, leitura por link e upload manual.",
+    "browser": "4 E2E finais aprovados: demonstração/responsividade e cadastro → configuração → PDF oficial real → revisão → importação transacional → avanço de fase → persistência, no Chromium desktop e emulação Pixel 7. Sem respostas de IA simuladas neste fluxo.",
+    "simulated_tests": "Módulos de API, falhas Gemini, concorrência e DNS usam respostas controladas, explicitamente separadas dos testes reais.",
+    "typecheck": "Aprovado após alterações finais",
+    "lint": "0 erros, 14 avisos existentes de Fast Refresh",
+    "build_web": "Build final de produção aprovado; saída em .output.",
+    "client_secret_scan": {
+      "assets_checked": 96,
+      "server_secrets_found": 0
+    },
+    "browser_production": "4 cenários reais aprovados (em execuções focadas): IFSC via upload e UFSC automática, desktop e emulação Pixel 7. UFSC desktop sem URL e com cache vazio; UFSC móvel reutilizou o catálogo persistido. Login pela interface, onboarding, revisão, importação, recarga, plano e materiais. Contas criadas administrativamente; cadastro público com confirmação de email não foi testado nesta rodada.",
+    "production_cleanup": "Primeira conferência encontrou 34 materiais e 34 disciplinas descartáveis órfãos (schema antigo sem FK do usuário). Removidos somente registros dos testes, fora do backup e sem usuário existente. Testes corrigidos com exclusão explícita e repetidos; comparação final das 23 tabelas originais aprovada. Após os testes finais UFSC, mantido somente seu catálogo oficial público para reutilização; nenhuma conta, disciplina ou material pessoal de teste mantido.",
+    "production_authorization_checks": "Autenticados comuns não conseguem executar apply_academic_profile, alterar catálogo acadêmico, ler candidatos privados ou modificar o snapshot acadêmico; outra conta não lê disciplinas alheias. Verificado com PostgREST e Auth reais.",
+    "browser_configuration_issue": "Primeira rodada UFSC falhou por falta de PPC_OFFICIAL_DOMAINS no servidor. Configuração local corrigida (ufsc.br,ufpr.br); repetição focada aprovada desktop e móvel. Servidor publicado precisa da mesma configuração.",
+    "browser_production_results": [
+      {
+        "realSupabase": true,
+        "institution": "IFSC",
+        "mode": "upload",
+        "cached": false,
+        "imported": 6,
+        "official": false,
+        "source": null,
+        "passed": true
+      },
+      {
+        "realSupabase": true,
+        "institution": "UFSC",
+        "mode": "automatic",
+        "cached": false,
+        "imported": 5,
+        "official": true,
+        "source": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf",
+        "passed": true
+      },
+      {
+        "realSupabase": true,
+        "institution": "IFSC",
+        "mode": "upload",
+        "cached": false,
+        "imported": 6,
+        "official": false,
+        "source": null,
+        "passed": true
+      },
+      {
+        "realSupabase": true,
+        "institution": "UFSC",
+        "mode": "automatic",
+        "cached": true,
+        "imported": 5,
+        "official": true,
+        "source": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf",
+        "passed": true
+      }
+    ]
+  },
+  "android": {
+    "build_attempt": "gradle -p android -PstudyMindServerUrl=https://localhost assembleDebug",
+    "result": "Não executado: comando gradle não encontrado (exit 127); JDK e SDK Android também não disponíveis no ambiente.",
+    "physical_device_tested": false,
+    "web_mobile_emulation_is_native_validation": false,
+    "workflow": ".github/workflows/android.yml (existente, preservado)",
+    "github_actions": {
+      "dispatched": false,
+      "reason": "GitHub CLI sem autenticação; GH_TOKEN/GITHUB_TOKEN ausentes e sem conector com dispatch disponível. Autenticação solicitada ao usuário; nenhum token deve ser enviado pelo chat.",
+      "updated_apk_generated": false
+    }
+  },
+  "remaining_limitations": [
+    "Cota Gemini esgotada: não houve validação de geração nativa com PDF, JSON e Google Search bem-sucedida nesta conta.",
+    "Descoberta sem URL e sem cache comprovada para UFSC; IFSC localiza o link mas download sofre proteção externa; IFRS não localizou o PPC automaticamente nesta rede. Não há comprovação universal para qualquer instituição/curso.",
+    "IFSC: download posterior redirecionou para proteção externa; usado o PDF oficial baixado anteriormente, por upload explícito identificado como origem não certificada.",
+    "IFRS: fonte do PDF contém caracteres sem mapeamento Unicode; há avisos e conferência visual é necessária.",
+    "UFSC: páginas sem texto e componentes sem fase/carga explícita permanecem identificados; horas-aula não foram convertidas para horas-relógio.",
+    "Vigência desconhecida não é inferida da publicação; matrizes posteriores ao ingresso são rejeitadas quando o início de vigência é conhecido.",
+    "GitHub Actions não executado por ausência de autenticação neste ambiente. Nenhum APK atualizado foi gerado; teste físico Android não realizado."
+  ],
+  "required_server_configuration": [
+    "GEMINI_API_KEY ou AI_API_KEY com endpoint Gemini e cota gratuita disponível",
+    "GEMINI_PPC_MODEL ou AI_MODEL compatível",
+    "PPC_OFFICIAL_DOMAINS=ufsc.br,ufpr.br para esses domínios acadêmicos sem edu.br",
+    "SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY somente no servidor",
+    "DATABASE_URL somente para administração das migrações",
+    "Autenticação GitHub CLI com acesso Actions ao repositório e origem HTTPS correta do backend para o workflow Android; implantar o backend atualizado no servidor acessado pelo APK."
+  ],
+  "changed_files": [
+    ".env.example",
+    "README.md",
+    "docs/ppc-validation.json",
+    "e2e/academic.spec.ts",
+    "scripts/local-backup.mjs",
+    "scripts/ppc/download.mjs",
+    "scripts/ppc/preflight.mjs",
+    "scripts/ppc/probe.mjs",
+    "scripts/setup-database.mjs",
+    "src/components/sections/AcademicProfile.tsx",
+    "src/components/sections/Calendar.tsx",
+    "src/components/sections/Exercises.tsx",
+    "src/components/sections/Overview.tsx",
+    "src/components/sections/Planner.tsx",
+    "src/components/sections/Settings.tsx",
+    "src/components/sections/StudyTools.tsx",
+    "src/components/sections/Subjects.tsx",
+    "src/hooks/use-data.tsx",
+    "src/lib/ai/academic-document.server.ts",
+    "src/lib/ai/academic-search.server.ts",
+    "src/lib/ai/academic.server.ts",
+    "src/lib/ai/assistant.server.ts",
+    "src/lib/core/academic-extract.ts",
+    "src/lib/core/academic-import.ts",
+    "src/lib/core/academic.ts",
+    "src/lib/core/adaptive-plan.ts",
+    "src/lib/core/backup-additions.ts",
+    "src/lib/core/backup.ts",
+    "src/lib/core/full-backup.ts",
+    "src/lib/core/learning.ts",
+    "src/lib/core/local-validation.ts",
+    "src/lib/core/types.ts",
+    "src/lib/local/database.server.ts",
+    "src/lib/repo/academic-apply.server.ts",
+    "src/lib/repo/academic.server.ts",
+    "src/lib/repo/academic.ts",
+    "src/lib/repo/local.server.ts",
+    "src/lib/repo/types.ts",
+    "src/pdf-worker.d.ts",
+    "src/test/academic-api.test.ts",
+    "src/test/academic-live.test.ts",
+    "src/test/academic-network.test.ts",
+    "src/test/academic-real-documents.test.ts",
+    "src/test/assistant-api.test.ts",
+    "src/test/core.test.ts",
+    "src/test/database.test.ts",
+    "src/test/local-backend.test.ts",
+    "supabase/migrations/202611250001_academic.sql",
+    "supabase/migrations/202611250002_academic_validation.sql",
+    "supabase/migrations/sqlite/0003_academic.sql",
+    "supabase/migrations/sqlite/0004_academic_validation.sql",
+    "playwright.config.ts",
+    "scripts/ppc/migrate-production.mjs",
+    "scripts/ppc/verify-preservation.mjs",
+    "src/test/academic-production.test.ts",
+    "src/test/academic-search.test.ts",
+    "e2e/academic-production.spec.ts",
+    "src/lib/core/academic-discovery.ts",
+    "src/test/academic-discovery-live.test.ts",
+    "e2e/published.spec.ts",
+    "scripts/ppc/vercel-environment.mjs"
+  ],
+  "finalization_changed_files": [
+    "README.md",
+    "docs/ppc-validation.json",
+    "playwright.config.ts",
+    "scripts/ppc/migrate-production.mjs",
+    "scripts/ppc/verify-preservation.mjs",
+    "src/lib/ai/academic-search.server.ts",
+    "src/test/academic-production.test.ts",
+    "src/test/academic-search.test.ts",
+    "e2e/academic-production.spec.ts",
+    "src/lib/ai/academic-document.server.ts",
+    "src/test/academic-network.test.ts",
+    ".env (somente configuração local privada, não versionada)"
+  ],
+  "checked_at": "2026-11-25T23:02:44.621Z",
+  "free_discovery": {
+    "mechanisms": [
+      "Wikidata: metadados públicos e site oficial declarado",
+      "Bing RSS: consultas restritas ao domínio institucional identificado",
+      "Catálogos HTML e opções de seleção dos portais",
+      "CMS: pesquisa pública WordPress",
+      "Sitemaps institucionais",
+      "Subdomínios acadêmicos: hipóteses limitadas, nunca prova de identidade"
+    ],
+    "per_search": {
+      "maximum_documents": 3,
+      "maximum_crawl_pages": 40,
+      "discovery_budget_seconds": 90
+    },
+    "no_captcha_bypass": true,
+    "no_paid_services": true,
+    "uncached_production_success": {
+      "institution": "UFSC",
+      "campus": "Araranguá",
+      "course": "Engenharia de Computação",
+      "initialCacheHit": false,
+      "urlProvided": false,
+      "imported": 5,
+      "source": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf"
+    }
+  },
+  "local_configuration": {
+    "PPC_OFFICIAL_DOMAINS": "ufsc.br,ufpr.br (preservando outros domínios já configurados)",
+    "secrets_changed": false
+  },
+  "historical_production_modified": true,
+  "local_finalization": {
+    "scope": "Somente arquivos e testes locais; leitura opcional de fontes acadêmicas públicas",
+    "remote_mutations": false,
+    "commits_or_pushes": false,
+    "paid_services_enabled": false,
+    "changes": [
+      "Descoberta pública gratuita antes do Gemini; extração determinística não consome cota",
+      "Duas consultas públicas independentes em paralelo, sem aumentar a quantidade; consulta sem curso duplicada eliminada",
+      "Continuidade explícita sem PPC por disciplinas e materiais manuais; upload voluntário de PDF sem contornar portais",
+      "Provedor OpenAI-compatible local aceita chave vazia apenas em loopback exato",
+      "Contexto acadêmico não é rotulado como extraído por IA quando pode ser determinístico",
+      "Desenvolvimento configurado para SQLite em diretório separado; testes desativam Gemini explicitamente"
+    ],
+    "files_changed": [
+      "src/lib/ai/academic.server.ts",
+      "src/lib/ai/academic-search.server.ts",
+      "src/lib/ai/config.server.ts",
+      "src/lib/ai/assistant.server.ts",
+      "src/components/sections/AcademicProfile.tsx",
+      "src/components/sections/Overview.tsx",
+      "src/test/academic-api.test.ts",
+      "src/test/ai-config.test.ts",
+      "src/test/assistant-api.test.ts",
+      "e2e/study.spec.ts",
+      "playwright.config.ts",
+      ".env.example",
+      "README.md",
+      "docs/ppc-validation.json"
+    ],
+    "tests": {
+      "initial_full_suite": {
+        "passed": 248,
+        "skipped": 5,
+        "real_pdf_extraction": true
+      },
+      "focused_final_suite": {
+        "passed": 38,
+        "simulated_provider_context_tools": 13
+      },
+      "typecheck": "passed on final source",
+      "lint": {
+        "errors": 0,
+        "preexisting_warnings": 14
+      },
+      "local_build": "passed on final source; VITE_BACKEND=local; no deployment",
+      "browser": {
+        "passed": 38,
+        "desktop": 19,
+        "mobile_emulation": 19,
+        "duration_minutes": 12.2,
+        "physical_android_tested": false,
+        "storage": "SQLite isolado em test-results/server-data",
+        "external_ai_disabled": true,
+        "real_ifsc_pdf_upload": true,
+        "without_ppc_manual_persistence": true,
+        "first_attempt": "Interrompida após timeouts de navegação, PDF e inicialização de Chromium durante execução concorrente; repetição isolada passou sem aumentar os timeouts."
+      },
+      "final_full_suite": {
+        "passed": 261,
+        "skipped": 5,
+        "test_files_passed": 30,
+        "test_files_skipped": 3,
+        "duration_seconds": 68.32,
+        "real_downloaded_pdfs": 3,
+        "production_tests_executed": false
+      },
+      "real_public_discovery": {
+        "passed_source_location_cases": 2,
+        "failed_source_location_cases": 1,
+        "duration_seconds": 54.86,
+        "no_cache": true,
+        "no_supplied_document_urls": true,
+        "results": [
+          {
+            "identity": {
+              "institution": "IFSC",
+              "campus": "Lages",
+              "course": "Técnico em Mecatrônica",
+              "modality": "Concomitante"
+            },
+            "sources": [
+              {
+                "url": "https://sig.ifsc.edu.br/sigrh/downloadArquivo?idArquivo=285685&key=c7ea0167e292e630373fe94e0c1be42d",
+                "title": "Consulte o projeto pedagógico do curso"
+              }
+            ],
+            "success": true,
+            "sourceValidation": {
+              "attempted": true,
+              "readable": false,
+              "error": "A fonte exige validação externa ou redireciona a um domínio não autorizado. Abra o site institucional e envie o PDF; a proteção não será contornada."
+            },
+            "checkedAt": "2026-11-25T23:43:23.428Z"
+          },
+          {
+            "identity": {
+              "institution": "IFRS",
+              "campus": "Canoas",
+              "course": "Técnico em Desenvolvimento de Sistemas",
+              "modality": "Integrado"
+            },
+            "sources": [],
+            "success": false,
+            "sourceValidation": {
+              "attempted": false
+            },
+            "checkedAt": "2026-11-25T23:43:44.739Z"
+          },
+          {
+            "identity": {
+              "institution": "Universidade Tecnológica Federal do Paraná (UTFPR)",
+              "campus": "Curitiba",
+              "course": "Bacharelado em Sistemas de Informação",
+              "modality": "Presencial"
+            },
+            "sources": [
+              {
+                "url": "https://www.utfpr.edu.br/cursos/coordenacoes/graduacao/curitiba/ct-sistemas-de-informacao/banco-de-ppcs-bacharelado-em-sistemas-de-informacao-curitiba",
+                "title": "Projeto Pedagógico"
+              }
+            ],
+            "success": true,
+            "sourceValidation": {
+              "attempted": true,
+              "readable": true,
+              "pdf": false,
+              "url": "https://www.utfpr.edu.br/cursos/coordenacoes/graduacao/curitiba/ct-sistemas-de-informacao/banco-de-ppcs-bacharelado-em-sistemas-de-informacao-curitiba"
+            },
+            "checkedAt": "2026-11-25T23:44:13.756Z"
+          }
+        ],
+        "interpretation": "IFSC link encontrado, leitura bloqueada; IFRS sem PPC confirmado; UTFPR página oficial de banco de PPCs lida, sem comprovar extração curricular."
+      },
+      "simulated_tests_notice": "Os 13 testes de contexto usam provedor simulado e verificam passagem de contexto pelo backend; não certificam geração real. Os testes de SSRF, indisponibilidade de API e falhas transacionais usam falhas controladas. A leitura dos PDFs reais e o fluxo em SQLite não usam respostas acadêmicas simuladas.",
+      "git_diff_check": "passed"
+    },
+    "real_documents": [
+      {
+        "institution": "IFSC",
+        "campus": "Lages",
+        "course": "Técnico em Mecatrônica",
+        "assigned_subjects": 26,
+        "first_phase_subjects": 6,
+        "first_phase_clock_hours": 320,
+        "source": "https://sig.ifsc.edu.br/sigrh/downloadArquivo?idArquivo=285685&key=c7ea0167e292e630373fe94e0c1be42d"
+      },
+      {
+        "institution": "IFRS",
+        "campus": "Canoas",
+        "course": "Técnico em Desenvolvimento de Sistemas Integrado",
+        "assigned_subjects": 43,
+        "first_year_subjects": 11,
+        "first_year_clock_hours": 828,
+        "source": "https://ifrs.edu.br/canoas/wp-content/uploads/sites/6/2024/02/Versao-3-PPC-Tecnico-em-Desenvolvimento-de-Sistemas-Canoas-proposta-2023.pdf"
+      },
+      {
+        "institution": "UFSC",
+        "campus": "Araranguá",
+        "course": "Engenharia de Computação",
+        "assigned_subjects": 66,
+        "unassigned_components": 5,
+        "first_phase_subjects": 5,
+        "first_phase_hour_lessons": 360,
+        "clock_hour_conversion_performed": false,
+        "source": "https://computacao.paginas.ufsc.br/files/2020/06/PPC2020EngComputacao.pdf"
+      }
+    ],
+    "limitations": [
+      "Descoberta universal e extração de qualquer layout não estão comprovadas; PDFs fora dos formatos explícitos exigem provedor configurado ou cadastro manual",
+      "Bloqueios externos IFSC/IFRS não são contornados; upload exige PDF obtido pelo estudante e permanece com origem não verificada",
+      "Gemini tinha HTTP 429 na última verificação histórica; geração nativa Search/PDF/JSON não comprovada",
+      "Ollama não encontrado no PATH e endpoint local indisponível; compatibilidade de configuração testada, geração real local pendente",
+      "Domínios oficiais fora de edu.br/gov.br exigem PPC_OFFICIAL_DOMAINS configurado pelo administrador",
+      "Sem OCR para PPC digitalizado; campos sem evidência permanecem ausentes",
+      "Emulação móvel não certifica Android físico; APK não alterado"
+    ],
+    "external_authentication": "Não necessária nem solicitada para o escopo atual",
+    "pending": [
+      "Comprovar descoberta e leitura automática do IFRS quando houver fonte pública acessível sem proteção",
+      "Comprovar leitura automática do PDF IFSC sem bloqueio institucional; upload voluntário já validado",
+      "Comprovar extração de layouts adicionais e fluxo automático de instituições desconhecidas além da localização de páginas",
+      "Instalar/configurar voluntariamente um modelo local compatível se desejar IA sem Gemini; geração real local não testada",
+      "Teste em dispositivo Android físico fora desta execução; APK atual não alterado"
+    ],
+    "security": {
+      "current_private_config_values_found_in_public_build": 0,
+      "public_files_scanned": 97,
+      "private_env_and_backups_ignored_by_git": true,
+      "production_database_mutations": false,
+      "migration_history_changes": false,
+      "ssrf_and_redirect_tests": "testes controlados na regressão",
+      "no_billing_enabled": true,
+      "final_public_files_scanned": 97,
+      "final_private_value_matches": 0
+    },
+    "checked_at": "2026-11-25T23:49:16.884457+00:00",
+    "performance": {
+      "external_search_requests": "No máximo duas consultas independentes em paralelo, deduplicadas; não aumentou a quantidade de consultas",
+      "crawl_bounds": "40 recursos e janela de 90 segundos; DNS/redirects validados e tamanho de download limitado",
+      "live_discovery_three_cases_seconds": 54.86,
+      "load_test_executed": false,
+      "note": "Os tempos E2E incluem automação e emulação em máquina compartilhada; não são benchmark de produção."
+    },
+    "conclusion": "Fluxos locais com upload do PPC real IFSC e continuidade sem PPC comprovados em desktop e emulação móvel. Extração determinística dos PDFs IFSC, IFRS e UFSC comprovada. Descoberta automática universal e geração real por modelos alternativos permanecem não comprovadas; funcionalidade global não declarada concluída."
+  },
+  "historical_sections_notice": "Resultados remotos e de Android nas seções anteriores são históricos. A execução atual, exclusivamente local, está em local_finalization; autenticação remota não é pendência desta tarefa.",
+  "historical_remote_finalization": {
+    "checked_at": "2026-11-25T23:02:44.621Z",
+    "status": "BLOCKED_BY_EXTERNAL_AUTHENTICATION_AND_PORTAL_RESTRICTIONS",
+    "production_database_writes": false,
+    "paid_services_enabled": false,
+    "product_changes": [
+      "Reconhecimento de siglas explícitas em nomes completos sem cadastro de instituição ou PPC",
+      "Priorização do nível técnico e do catálogo do câmpus sobre cursos superiores homônimos",
+      "Formulários públicos GET Liferay/Plone e busca pública JSON Plone, sem executar scripts ou enviar cookies/tokens de sessão",
+      "Interrupção de navegação no host que solicita validação externa",
+      "Rejeição de notícias pedagógicas e de nomes do curso presentes apenas nos parâmetros de consulta como evidência de PPC",
+      "Ordenação de resultados JSON por relevância e deduplicação do endereço final de redirecionamento"
+    ],
+    "live_discovery": [
+      {
+        "identity": {
+          "institution": "IFSC",
+          "campus": "Lages",
+          "course": "Técnico em Mecatrônica",
+          "modality": "Concomitante"
+        },
+        "noCache": true,
+        "suppliedDocumentUrls": false,
+        "sources": [
+          {
+            "url": "https://sig.ifsc.edu.br/sigrh/downloadArquivo?idArquivo=285685&key=c7ea0167e292e630373fe94e0c1be42d",
+            "title": "Consulte o projeto pedagógico do curso"
+          }
+        ],
+        "success": true,
+        "sourceValidation": {
+          "attempted": true,
+          "readable": false,
+          "error": "A fonte exige validação externa ou redireciona a um domínio não autorizado. Abra o site institucional e envie o PDF; a proteção não será contornada."
+        },
+        "checkedAt": "2026-11-25T22:56:53.434Z",
+        "protection_events": [],
+        "meaning": "Teste de localização de fonte; não equivale a importação ou extração completa."
+      },
+      {
+        "identity": {
+          "institution": "Universidade Tecnológica Federal do Paraná (UTFPR)",
+          "campus": "Curitiba",
+          "course": "Bacharelado em Sistemas de Informação",
+          "modality": "Presencial"
+        },
+        "noCache": true,
+        "suppliedDocumentUrls": false,
+        "sources": [
+          {
+            "url": "https://www.utfpr.edu.br/cursos/coordenacoes/graduacao/curitiba/ct-sistemas-de-informacao/banco-de-ppcs-bacharelado-em-sistemas-de-informacao-curitiba",
+            "title": "Projeto Pedagógico"
+          }
+        ],
+        "success": true,
+        "sourceValidation": {
+          "attempted": true,
+          "readable": true,
+          "pdf": false,
+          "url": "https://www.utfpr.edu.br/cursos/coordenacoes/graduacao/curitiba/ct-sistemas-de-informacao/banco-de-ppcs-bacharelado-em-sistemas-de-informacao-curitiba"
+        },
+        "checkedAt": "2026-11-25T22:57:27.042Z",
+        "protection_events": [],
+        "meaning": "Teste de localização de fonte; não equivale a importação ou extração completa."
+      },
+      {
+        "identity": {
+          "institution": "IFRS",
+          "campus": "Canoas",
+          "course": "Técnico em Desenvolvimento de Sistemas",
+          "modality": "Integrado"
+        },
+        "noCache": true,
+        "suppliedDocumentUrls": false,
+        "sources": [],
+        "success": false,
+        "sourceValidation": {
+          "attempted": false
+        },
+        "checkedAt": "2026-11-25T23:00:22.860Z",
+        "protection_events": [
+          {
+            "protectionRespected": true,
+            "host": "ifrs.edu.br"
+          }
+        ],
+        "meaning": "Teste de localização de fonte; não equivale a importação ou extração completa."
+      }
+    ],
+    "gemini_probe": {
+      "model": "gemini-3.1-flash-lite",
+      "status": 429,
+      "errorStatus": "RESOURCE_EXHAUSTED",
+      "checkedAt": "2026-11-25T23:00:14.507Z",
+      "billingChanges": false
+    },
+    "published_site": {
+      "url": "https://studyminds.vercel.app",
+      "real_checks": [
+        {
+          "project": "desktop",
+          "url": "https://studyminds.vercel.app/demo/configuracoes",
+          "health": 200,
+          "login": true,
+          "demo": true,
+          "ppcUiPresent": false,
+          "checkedAt": "2026-11-25T22:43:38.114Z"
+        },
+        {
+          "project": "mobile",
+          "url": "https://studyminds.vercel.app/demo/configuracoes",
+          "health": 200,
+          "login": true,
+          "demo": true,
+          "ppcUiPresent": false,
+          "checkedAt": "2026-11-25T22:44:04.277Z"
+        }
+      ],
+      "smoke_tests_passed": 2,
+      "ppc_presence_tests_failed": 2,
+      "reason": "Versão publicada ainda não contém a seção acadêmica por PPC. Não foi implantada outra versão nesta rodada.",
+      "login_scope": "Formulário renderizado, sem teste de autenticação ou gravação de dados no site publicado.",
+      "full_academic_flow": "Pendente de deploy e acesso administrativo."
+    },
+    "vercel": {
+      "authenticated": false,
+      "environment_changes_applied": false,
+      "project_domain_verified": false,
+      "preflight": "Variáveis locais necessárias presentes; execução --apply interrompida com exit 2 antes de qualquer requisição ou alteração remota por falta de autenticação.",
+      "prepared_script": "scripts/ppc/vercel-environment.mjs",
+      "required_origin": "https://studyminds.vercel.app",
+      "required_official_domains": "ufsc.br,ufpr.br (mesclar com domínios existentes)",
+      "secrets_uploaded_to_github": false,
+      "remote_backup_created": false,
+      "redeploy_required": true,
+      "prepared_ppc_model": "gemini-3.1-flash-lite",
+      "prepared_keys": [
+        "VITE_BACKEND",
+        "VITE_SUPABASE_URL",
+        "VITE_SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "APP_ORIGIN",
+        "PPC_OFFICIAL_DOMAINS",
+        "AI_API_KEY",
+        "AI_BASE_URL",
+        "AI_MODEL",
+        "GEMINI_PPC_MODEL",
+        "AI_DAILY_REQUEST_LIMIT",
+        "AI_MONTHLY_REQUEST_LIMIT"
+      ]
+    },
+    "github_actions": {
+      "authenticated": false,
+      "workflow_dispatched": false,
+      "updated_apk_generated": false,
+      "existing_workflow": ".github/workflows/android.yml",
+      "server_url": "https://studyminds.vercel.app",
+      "historical_run_inspected": "https://github.com/system-ifsc/StudyMindAi/actions/runs/44922765448",
+      "historical_status": "failure; não é uma execução desta entrega; logs completos exigem login."
+    },
+    "regression": {
+      "unit_integration_passed": 245,
+      "opt_in_external_skipped": 6,
+      "typecheck": "passed",
+      "lint": "passed; 14 avisos existentes",
+      "vercel_preset_build": "passed locally; .vercel/output gerado",
+      "published": "2 aprovados, 2 falharam por ausência da versão PPC",
+      "discovery": "IFSC e UTFPR localizaram fontes reais; IFRS falhou. IFSC continua sem leitura do PDF por proteção externa; UTFPR confirmou página HTML do banco de PPCs, sem extração certificada."
+    },
+    "security": {
+      "source_files_checked": 330,
+      "source_secret_leaks": 0,
+      "vercel_build_files_checked": 282,
+      "hardcoded_private_secrets": 0,
+      "environment_files_packaged": 0,
+      "private_files_sent_to_github": false
+    },
+    "changed_files": [
+      "README.md",
+      "docs/ppc-validation.json",
+      "playwright.config.ts",
+      "src/lib/core/academic-discovery.ts",
+      "src/lib/ai/academic-search.server.ts",
+      "src/lib/ai/academic-document.server.ts",
+      "src/test/core.test.ts",
+      "src/test/academic-search.test.ts",
+      "src/test/academic-network.test.ts",
+      "src/test/academic-discovery-live.test.ts",
+      "e2e/published.spec.ts",
+      "scripts/ppc/vercel-environment.mjs"
+    ],
+    "pending": [
+      "Autenticação Vercel, conferência do projeto/domínio, aplicação efetiva das variáveis e novo deploy",
+      "Repetição do fluxo acadêmico completo no site publicado após deploy",
+      "Autenticação GitHub, disparo do workflow, compilação e obtenção do APK atualizado",
+      "Descoberta automática IFRS sem depender do portal protegido ou de links fornecidos",
+      "Leitura do PDF IFSC protegida pelo serviço externo",
+      "Extração curricular do novo curso UTFPR: localizar o banco de PPCs não certifica extração ou personalização",
+      "Geração Gemini PDF/JSON/Search indisponível na cota atual; nenhum faturamento habilitado",
+      "Validação nativa em aparelho Android físico não realizada"
+    ]
+  }
+}

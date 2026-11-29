@@ -9,7 +9,7 @@ const headers = {
   Vary: "Cookie, Authorization",
   "X-Content-Type-Options": "nosniff",
 };
-async function limitedBody(request: Request) {
+async function limitedBody(request: Request, maximum: number) {
   const reader = request.body?.getReader();
   if (!reader) throw new LocalError("Requisição vazia.");
   const chunks: Uint8Array[] = [];
@@ -19,7 +19,7 @@ async function limitedBody(request: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX_BACKUP_BYTES + 1000000) {
+      if (size > maximum) {
         await reader.cancel();
         throw new LocalError("Requisição grande demais.", 413);
       }
@@ -36,17 +36,18 @@ async function limitedBody(request: Request) {
   }
   return bytes;
 }
-export async function handleLocalApi(request: Request) {
+export async function handleLocalApi(request: Request, peer?: string) {
   if (backendMode() !== "local")
     return Response.json({ error: "Backend local desativado." }, { status: 404, headers });
   try {
     const origin = request.headers.get("origin");
     if (origin && origin !== (process.env["APP_ORIGIN"] || new URL(request.url).origin))
       throw new LocalError("Origem não permitida.", 403);
-    const bytes = await limitedBody(request);
+    const authenticated = localSession(request);
+    const bytes = await limitedBody(request, authenticated ? MAX_BACKUP_BYTES + 1000000 : 16000);
     const type = request.headers.get("content-type") || "";
     if (type.startsWith("multipart/form-data")) {
-      const session = localSession(request);
+      const session = authenticated;
       if (!session) throw new LocalError("Entre na sua conta.", 401);
       const parsed = await new Request(request.url, {
         method: "POST",
@@ -65,7 +66,7 @@ export async function handleLocalApi(request: Request) {
       .parse(JSON.parse(new TextDecoder().decode(bytes)));
     const op = z.string().parse(body["op"]);
     if (op.startsWith("auth:")) {
-      const result = await handleLocalAuth(op.slice(5), body, request);
+      const result = await handleLocalAuth(op.slice(5), body, request, peer);
       return Response.json(
         { data: result.data },
         {
@@ -76,7 +77,7 @@ export async function handleLocalApi(request: Request) {
         },
       );
     }
-    const session = localSession(request);
+    const session = authenticated;
     if (!session) throw new LocalError("Entre na sua conta.", 401);
     const repo = createLocalRepo(session.user.id);
     if (op === "profile") return Response.json({ data: await repo.getProfile() }, { headers });
@@ -97,7 +98,25 @@ export async function handleLocalApi(request: Request) {
     let data: unknown = null;
     switch (op) {
       case "list":
-        data = await repo.list(table);
+        data = await repo.list(
+          table,
+          body["filter"] === undefined
+            ? undefined
+            : z
+                .object({
+                  field: z.enum([
+                    "conversation_id",
+                    "message_id",
+                    "set_id",
+                    "attempt_id",
+                    "subject_id",
+                    "task_id",
+                    "material_id",
+                  ]),
+                  values: z.array(z.string().uuid()).max(20000),
+                })
+                .parse(body["filter"]),
+        );
         break;
       case "get":
         data = await repo.get(table, id());
@@ -120,7 +139,20 @@ export async function handleLocalApi(request: Request) {
     return Response.json({ data }, { headers });
   } catch (error) {
     if (error instanceof LocalError)
-      return Response.json({ error: error.message }, { status: error.status, headers });
+      return Response.json(
+        { error: error.message },
+        {
+          status: error.status,
+          headers: {
+            ...headers,
+            ...(error.status === 429
+              ? { "Retry-After": "900" }
+              : error.status === 503
+                ? { "Retry-After": "2" }
+                : {}),
+          },
+        },
+      );
     if (error instanceof z.ZodError || error instanceof SyntaxError)
       return Response.json(
         { error: "Dados inválidos. Confira os campos e tente novamente." },

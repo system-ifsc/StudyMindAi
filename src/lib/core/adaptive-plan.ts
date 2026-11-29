@@ -1,3 +1,6 @@
+import { academicStudyNeeds, academicUuid } from "./academic-import";
+import type { AcademicProfile } from "./academic";
+import { weekdayIndex } from "./dates";
 import type { QuizAnswer, StudySession, Subject, Task } from "./types";
 import { buildPlan } from "./planner";
 import { quizStats } from "./metrics";
@@ -66,6 +69,7 @@ export function buildAdaptivePlan(
   horizon = 14,
   minBlock = 15,
   dailyCapacity: Readonly<Record<string, number>> = {},
+  academic?: AcademicProfile | null,
 ) {
   const ranked = adaptiveTasks(tasks, subjects, answers, sessions, start);
   const focus = ranked.slice(0, Math.ceil(ranked.length * 0.2));
@@ -80,5 +84,44 @@ export function buildAdaptivePlan(
     rank,
     dailyCapacity,
   );
+  if (academic) {
+    const capacity: Record<string, number> = {};
+    for (let i = 0; i < horizon; i++) {
+      const date = addDays(start, i);
+      capacity[date] = Math.max(
+        0,
+        (dailyCapacity[date] ?? availability[weekdayIndex(date)] ?? 0) -
+          plan.blocks.filter((b) => b.date === date).reduce((n, b) => n + b.minutes, 0),
+      );
+    }
+    const total = Object.values(capacity).reduce((n, m) => n + m, 0);
+    const needs = academicStudyNeeds(academic, subjects, sessions, total);
+    const suggestions: Task[] = needs
+      .filter((n) => n.minutes >= minBlock)
+      .map((n) => ({
+        id: academicUuid(`ppc-plan|${n.subject.id}|${start}`),
+        subject_id: n.subject.id,
+        title: `Estudo sugerido do PPC: ${n.subject.name}`,
+        notes: n.contents.join("; "),
+        due_date: addDays(start, horizon - 1),
+        duration_min: n.minutes,
+        priority: 1,
+        done: false,
+        completed_at: null,
+      }));
+    const extra = buildPlan(
+      suggestions,
+      availability,
+      start,
+      horizon,
+      minBlock,
+      false,
+      undefined,
+      capacity,
+    );
+    plan.blocks.push(...extra.blocks);
+    plan.blocks.sort((a, b) => a.date.localeCompare(b.date));
+    plan.unscheduled.push(...extra.unscheduled);
+  }
   return { ...plan, focus, evidence: ranked, end: addDays(start, horizon - 1) };
 }

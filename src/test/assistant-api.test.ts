@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
+  download: vi.fn(),
   getUser: vi.fn(),
   get: vi.fn(),
   list: vi.fn(),
@@ -13,7 +14,12 @@ vi.mock("@/lib/local/auth.server", () => ({ verifyLocalBearer: vi.fn() }));
 vi.mock("@/lib/repo/local.server", () => ({ createLocalRepo: vi.fn() }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.client }));
 vi.mock("@/lib/repo/cloud", () => ({
-  createCloudRepo: () => ({ get: mocks.get, list: mocks.list, getProfile: mocks.profile }),
+  createCloudRepo: () => ({
+    get: mocks.get,
+    list: mocks.list,
+    getProfile: mocks.profile,
+    downloadMaterialFile: mocks.download,
+  }),
 }));
 vi.mock("@ai-sdk/openai", () => ({ createOpenAI: mocks.provider }));
 vi.mock("ai", () => ({ streamText: mocks.stream }));
@@ -73,6 +79,50 @@ describe("API autenticada de estudos", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: crypto.randomUUID() } } });
     await handleAssistant(request(body));
     expect(mocks.stream).toHaveBeenCalledTimes(3);
+  });
+  it("envia os bytes da imagem privada ao modelo junto da pergunta", async () => {
+    mocks.get.mockResolvedValue({ id, name: "grafico.png", content: "Imagem anexada." });
+    mocks.list.mockResolvedValue([
+      { id: "private-file", material_id: id, original_name: "grafico.png", size_bytes: 4 },
+    ]);
+    mocks.download.mockResolvedValue({
+      size: 4,
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    });
+    const response = await handleAssistant(
+      request({
+        material_id: id,
+        messages: [{ role: "user", content: "Explique o gráfico" }],
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.download).toHaveBeenCalledWith("private-file");
+    const message = mocks.stream.mock.calls[0]![0].messages.at(-1);
+    expect(message.content).toEqual([
+      { type: "text", text: "Explique o gráfico" },
+      { type: "image", image: new Uint8Array([137, 80, 78, 71]), mediaType: "image/png" },
+    ]);
+  });
+  it("não afirma analisar uma imagem cujo original está ausente", async () => {
+    mocks.get.mockResolvedValue({ id, name: "foto.jpg", content: "Texto OCR antigo" });
+    const response = await handleAssistant(
+      request({
+        material_id: id,
+        messages: [{ role: "user", content: "O que aparece aqui?" }],
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("Anexe a foto novamente");
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
+  it("não baixa imagens de materiais fora da seleção autorizada", async () => {
+    mocks.list.mockResolvedValue([
+      { id: "other-file", material_id: "other-material", original_name: "foto.jpg", size_bytes: 4 },
+    ]);
+    await handleAssistant(
+      request({ material_id: id, messages: [{ role: "user", content: "Explique" }] }),
+    );
+    expect(mocks.download).not.toHaveBeenCalled();
   });
   it("transmite deltas e resultado completo pelo canal autenticado", async () => {
     async function* chunks() {
@@ -274,7 +324,7 @@ describe("API autenticada de estudos", () => {
       { id: second, name: "Química" },
     ]);
     expect(mocks.get).toHaveBeenCalledTimes(2);
-    expect(mocks.list).not.toHaveBeenCalled();
+    expect(mocks.list).toHaveBeenCalledWith("material_files", expect.any(Object));
   });
   it("recusa documento adicional inacessível e limite conjunto antes do provedor", async () => {
     mocks.get.mockResolvedValueOnce(null);

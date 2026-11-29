@@ -103,7 +103,7 @@ it("retoma conversa e feedback por Repo depois de desmontar a tela", async () =>
   expect(screen.getByRole("heading", { name: "Como posso ajudar?" })).toBeInTheDocument();
 }, 25000);
 
-it("oferece câmera, fotos e arquivos e usa o texto da foto como anexo", async () => {
+it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", async () => {
   const repo = { ...createMemoryRepo(demoSeed), mode: "real" as const };
   vi.stubGlobal(
     "fetch",
@@ -129,7 +129,11 @@ it("oferece câmera, fotos e arquivos e usa o texto da foto como anexo", async (
   fireEvent.change(screen.getByLabelText("Selecionar foto"), { target: { files: [file] } });
   await screen.findByRole("button", { name: "Remover anexo da conversa" });
   const material = (await repo.list("materials")).find((row) => row.name === file.name);
-  expect(material?.content).toBe("Texto reconhecido da foto");
+  expect(material?.content).toContain("Imagem anexada para análise visual");
+  const files = await repo.list("material_files");
+  expect(
+    files.some((row) => row.material_id === material?.id && row.original_name === file.name),
+  ).toBe(true);
   expect(screen.getByText(file.name)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Remover anexo da conversa" }));
   await waitFor(() => expect(screen.queryByText(file.name)).not.toBeInTheDocument());

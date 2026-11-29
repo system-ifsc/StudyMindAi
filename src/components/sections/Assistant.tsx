@@ -414,7 +414,7 @@ export function Assistant() {
                         <span>
                           <span className="block font-medium">Fotos</span>
                           <span className="block text-xs text-muted-foreground">
-                            Ler texto de uma imagem
+                            Analisar o conteúdo da imagem
                           </span>
                         </span>
                       </DropdownMenuItem>

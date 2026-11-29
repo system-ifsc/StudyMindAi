@@ -220,8 +220,8 @@ export function useAssistantSession() {
         content = await extractPdfText(file, { ocr: true, onProgress: setAttachmentStatus });
       } else if (valid.kind === "txt" || valid.kind === "md") content = await file.text();
       else if (valid.kind === "image") {
-        const { extractImageText } = await import("@/lib/image-extract");
-        content = await extractImageText(file, setAttachmentStatus);
+        content =
+          "Imagem anexada para análise visual. Consulte o arquivo original; este texto não descreve o conteúdo da imagem.";
       } else {
         const { extractOfficeText } = await import("@/lib/document-extract");
         content = await extractOfficeText(file, valid.kind);
@@ -238,10 +238,12 @@ export function useAssistantSession() {
         content,
         subject_id: subjectId || null,
       });
+      // Imagens precisam do original disponível antes de liberar a pergunta.
+      if (valid.kind === "image") await repo.uploadMaterialFile(id, file);
       await changeContext({ material: id });
       await qc.invalidateQueries({ queryKey: [repo.mode] });
       try {
-        await repo.uploadMaterialFile(id, file);
+        if (valid.kind !== "image") await repo.uploadMaterialFile(id, file);
       } catch {
         setError(
           "Texto anexado e salvo. O arquivo original não pôde ser guardado; tente enviá-lo pela biblioteca.",

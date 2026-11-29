@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, Check, Loader2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -99,9 +99,11 @@ export function CameraCapture({
         if (!open) onClose();
       }}
     >
-      <DialogContent>
-        <DialogTitle>Câmera</DialogTitle>
-        <DialogDescription>
+      <DialogContent className="!fixed !inset-0 !left-0 !top-0 !flex !h-[100dvh] !max-h-[100dvh] !w-full !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-hidden !rounded-none !border-0 !bg-[#0d0d0d] !bg-none !p-0 !text-white !backdrop-blur-none sm:!inset-auto sm:!left-1/2 sm:!top-1/2 sm:!h-[min(860px,92dvh)] sm:!w-[min(640px,92vw)] sm:!-translate-x-1/2 sm:!-translate-y-1/2 sm:!rounded-3xl [&>button]:!right-4 [&>button]:!top-[max(1rem,env(safe-area-inset-top))] [&>button]:!flex [&>button]:!size-11 [&>button]:!items-center [&>button]:!justify-center [&>button]:!rounded-full [&>button]:!bg-white/10 [&>button]:!text-white [&>button]:!opacity-100 [&>button]:hover:!bg-white/20">
+        <header className="flex min-h-20 shrink-0 items-center px-6 pr-20 pt-[env(safe-area-inset-top)]">
+          <DialogTitle className="text-base font-medium">Câmera</DialogTitle>
+        </header>
+        <DialogDescription className="sr-only">
           Fotografe o material e confirme para anexá-lo à conversa.
         </DialogDescription>
         <input
@@ -122,18 +124,20 @@ export function CameraCapture({
           }}
         />
         {error && !photo ? (
-          <div className="space-y-4">
-            <p role="alert" className="text-sm text-destructive">
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-10 text-center">
+            <Camera aria-hidden="true" className="size-10 text-white/50" />
+            <p role="alert" className="max-w-sm text-sm leading-relaxed text-white/80">
               {error}
             </p>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button asChild className="rounded-full bg-white text-black hover:bg-white/90">
                 <label htmlFor={nativeCameraId} className="cursor-pointer">
                   Abrir câmera do celular
                 </label>
               </Button>
               <Button
                 variant="outline"
+                className="rounded-full border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
                 onClick={() => {
                   setError("");
                   setReady(false);
@@ -144,19 +148,19 @@ export function CameraCapture({
                 Tentar câmera ao vivo novamente
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="max-w-sm text-xs leading-relaxed text-white/50">
               Se o app não oferecer a câmera, abra este mesmo endereço no Chrome ou Safari do
               celular para tirar a foto.
             </p>
           </div>
         ) : (
           <>
-            <div className="overflow-hidden rounded-2xl bg-black">
+            <div className="relative mx-3 flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl bg-black sm:mx-5">
               {preview ? (
                 <img
                   src={preview}
                   alt="Foto capturada para anexar"
-                  className="max-h-[55dvh] w-full object-contain"
+                  className="absolute inset-0 h-full w-full object-contain"
                 />
               ) : (
                 <video
@@ -168,48 +172,72 @@ export function CameraCapture({
                   playsInline
                   muted
                   onLoadedData={() => setReady(true)}
-                  className="max-h-[55dvh] w-full object-contain"
+                  className="absolute inset-0 h-full w-full object-contain"
                 />
               )}
-            </div>
-            {!ready && !photo && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Abrindo câmera…
-              </p>
-            )}
-            <div className="flex flex-wrap justify-end gap-2">
-              {photo ? (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setReady(false);
-                      setPhoto(null);
-                      setStream(null);
-                      setAttempt((value) => value + 1);
-                    }}
-                  >
-                    Tirar outra
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      onCapture(
-                        photo instanceof File
-                          ? photo
-                          : new File([photo], `foto-${Date.now()}.jpg`, { type: "image/jpeg" }),
-                      );
-                      onClose();
-                    }}
-                  >
-                    Usar foto
-                  </Button>
-                </>
-              ) : (
-                <Button disabled={!ready || taking} onClick={takePhoto}>
-                  <Camera className="mr-2 size-4" />
-                  Tirar foto
-                </Button>
+              {!ready && !photo && (
+                <div
+                  role="status"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-white/70"
+                >
+                  <Loader2 aria-hidden="true" className="size-6 animate-spin" />
+                  Abrindo câmera…
+                </div>
               )}
+            </div>
+            <div className="flex shrink-0 flex-col items-center gap-5 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5">
+              <p className="text-center text-sm text-white/60">
+                {photo
+                  ? "Confira sua foto antes de anexar"
+                  : "Enquadre o material que deseja estudar"}
+              </p>
+              <div className="flex min-h-20 w-full items-center justify-center gap-4">
+                {photo ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      className="h-12 rounded-full border-white/20 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white"
+                      onClick={() => {
+                        setReady(false);
+                        setPhoto(null);
+                        setStream(null);
+                        setAttempt((value) => value + 1);
+                      }}
+                    >
+                      <RotateCcw aria-hidden="true" className="mr-2 size-4" />
+                      Tirar outra
+                    </Button>
+                    <Button
+                      className="h-12 rounded-full bg-white px-6 text-black hover:bg-white/90"
+                      onClick={() => {
+                        onCapture(
+                          photo instanceof File
+                            ? photo
+                            : new File([photo], `foto-${Date.now()}.jpg`, { type: "image/jpeg" }),
+                        );
+                        onClose();
+                      }}
+                    >
+                      <Check aria-hidden="true" className="mr-2 size-4" />
+                      Usar foto
+                    </Button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Tirar foto"
+                    disabled={!ready || taking}
+                    onClick={takePhoto}
+                    className="group flex size-20 items-center justify-center rounded-full border-[3px] border-white bg-transparent p-1.5 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-black active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span className="flex size-full items-center justify-center rounded-full bg-white transition-colors group-hover:bg-white/90">
+                      {taking && (
+                        <Loader2 aria-hidden="true" className="size-6 animate-spin text-black" />
+                      )}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           </>
         )}

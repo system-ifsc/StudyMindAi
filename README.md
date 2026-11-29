@@ -573,6 +573,25 @@ O envio de **arquivos de aula de até 256 MB e 3 horas** usa partes de 2 MB,
 retomada e extração de áudio mono de 16 kHz com FFmpeg, dividido em trechos de
 120 segundos. O serviço `LOCAL_TRANSCRIPTION_URL` precisa estar instalado e
 configurado em loopback; somente HTTP local é aceito, sem redirecionamentos.
+O projeto inclui um serviço local de transcrição com Whisper em CPU. Com
+[uv](https://docs.astral.sh/uv/) e FFmpeg instalados, execute:
+
+```bash
+npm run transcription:setup -- --configure
+npm run transcription:start
+```
+
+O primeiro comando baixa Python isolado, dependências e o modelo multilíngue
+`base` em `data/transcription/` e configura apenas as variáveis de transcrição
+no arquivo privado de ambiente. O segundo mantém o serviço em
+`127.0.0.1:9000`; deixe esse terminal aberto e reinicie o StudyMind em outro
+terminal. O serviço usa os modelos locais, sem downloads durante requisições,
+e retorna legendas com tempos reconhecidos. Áudio sem fala reconhecível gera
+um aviso. O resumo continua usando o provedor de IA configurado no servidor.
+Sem transcritor, a tela informa a indisponibilidade antes do envio e continua
+aceitando legendas e transcrições. Esse serviço precisa rodar na mesma máquina
+do backend Node; não é ativado automaticamente em hospedagem serverless.
+
 Nenhum modelo, serviço remoto ou cobrança é habilitado automaticamente.
 Timestamps vêm das legendas retornadas e são deslocados pela posição real do áudio.
 Não são estimados pela extensão do texto. Os limites padrão são 180 minutos/dia e

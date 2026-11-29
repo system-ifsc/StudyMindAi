@@ -21,7 +21,9 @@
     "backup:local": "node --env-file-if-exists=.env scripts/local-backup.mjs",
     "feedback:authorize": "node scripts/authorize-gmail.mjs",
     "test:local-media": "LOCAL_MEDIA_TEST=1 vitest run --maxWorkers=1 src/test/local-media-real.test.ts",
-    "test:quality-browser": "playwright test e2e/quality.spec.ts"
+    "test:quality-browser": "playwright test e2e/quality.spec.ts",
+    "transcription:setup": "node --env-file-if-exists=.env scripts/transcription.mjs --setup",
+    "transcription:start": "node --env-file-if-exists=.env scripts/transcription.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",

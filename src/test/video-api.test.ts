@@ -2,7 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 const reserve = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/ai/usage.server", () => ({ reserveUsage: reserve }));
-import { transcribeMedia, transcriptionConfigured } from "@/lib/ai/video.server";
+import {
+  transcribeMedia,
+  transcriptionConfigured,
+  requestTimedTranscript,
+} from "@/lib/ai/video.server";
 import { readVideoLink } from "@/lib/ai/video-link.server";
 
 afterEach(() => {
@@ -12,6 +16,23 @@ afterEach(() => {
 });
 
 describe("vídeos: processamento local e sem resultados fabricados", () => {
+  it.each([
+    [422, /Nenhuma fala/],
+    [429, /ocupado/],
+  ])("explica a falha HTTP %s do serviço sem inventar texto", async (status, message) => {
+    vi.stubEnv("LOCAL_TRANSCRIPTION_URL", "http://127.0.0.1:9000/v1/audio/transcriptions");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status })));
+    await expect(
+      requestTimedTranscript(new Uint8Array([1]), "aula.wav", new AbortController().signal),
+    ).rejects.toThrow(message);
+  });
+  it("explica quando o serviço configurado está desligado", async () => {
+    vi.stubEnv("LOCAL_TRANSCRIPTION_URL", "http://127.0.0.1:9000/v1/audio/transcriptions");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+    await expect(
+      requestTimedTranscript(new Uint8Array([1]), "aula.wav", new AbortController().signal),
+    ).rejects.toThrow(/não respondeu/);
+  });
   it("não permite configurar um serviço remoto ou credenciais na URL de transcrição", () => {
     for (const url of [
       "https://paid.example/transcribe",

@@ -31,9 +31,31 @@ export function Videos() {
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("");
   const [error, setError] = useState("");
+  const [transcription, setTranscription] = useState<"checking" | "ready" | "off" | "error">(
+    "checking",
+  );
+  const [check, setCheck] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    if (repo.mode === "demo") {
+      setTranscription("off");
+      return;
+    }
+    const controller = new AbortController();
+    setTranscription("checking");
+    void fetch("/api/assistant", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Status indisponível");
+        const status = (await response.json()) as { mediaUploads?: boolean };
+        if (!controller.signal.aborted) setTranscription(status.mediaUploads ? "ready" : "off");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTranscription("error");
+      });
+    return () => controller.abort();
+  }, [repo.mode, check]);
   const active = materials.data?.find((m) => m.id === selectedId) ?? result;
   const saved = materials.data?.filter((m) => m.folder === "Vídeos e aulas") ?? [];
 
@@ -47,6 +69,8 @@ export function Videos() {
     }
     if (/\.(txt|vtt|srt|md)$/i.test(file.name)) {
       try {
+        if (file.size > MAX_TRANSCRIPT_CHARS * 4)
+          throw new Error("A legenda ultrapassa o limite de 200 mil caracteres.");
         const raw = await file.text();
         parseTranscript(raw);
         setText(raw);
@@ -59,6 +83,12 @@ export function Videos() {
     if (repo.mode === "demo") {
       setError(
         "Transcrição automática desativada na demonstração. Importe legendas ou cole um texto.",
+      );
+      return;
+    }
+    if (transcription !== "ready") {
+      setError(
+        "A transcrição automática não está disponível. Importe legendas SRT/VTT ou cole a transcrição da aula.",
       );
       return;
     }
@@ -124,6 +154,28 @@ export function Videos() {
   return (
     <div className="space-y-6">
       <PageHeader title="Resumidor de vídeos" />
+      {transcription !== "ready" && (
+        <Panel title="Transcrição da aula">
+          <p role="status" className="text-sm text-muted-foreground">
+            {transcription === "checking"
+              ? "Verificando a transcrição automática…"
+              : repo.mode === "demo"
+                ? "Na demonstração, importe legendas SRT/VTT ou cole uma transcrição. A transcrição automática e os resumos por IA exigem uma conta real."
+                : transcription === "error"
+                  ? "Não foi possível verificar a transcrição automática. Tente novamente ou importe legendas SRT/VTT."
+                  : "A transcrição automática de vídeo e áudio não está configurada neste servidor. Você pode importar legendas SRT/VTT ou colar a transcrição e gerar o resumo com a IA disponível."}
+          </p>
+          {repo.mode !== "demo" && transcription !== "checking" && (
+            <Button
+              className="mt-3"
+              variant="outline"
+              onClick={() => setCheck((value) => value + 1)}
+            >
+              Verificar novamente
+            </Button>
+          )}
+        </Panel>
+      )}
       <ol
         className="grid grid-cols-3 gap-2 rounded-2xl border bg-card p-4 text-sm"
         aria-label="Etapas"

@@ -59,12 +59,26 @@ export async function requestTimedTranscript(bytes: Uint8Array, name: string, si
   form.set("file", new Blob([new Uint8Array(bytes)]), name);
   form.set("model", process.env["LOCAL_TRANSCRIPTION_MODEL"] || "whisper-1");
   form.set("response_format", "vtt");
-  const response = await fetch(process.env["LOCAL_TRANSCRIPTION_URL"]!, {
-    method: "POST",
-    body: form,
-    redirect: "error",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
-  });
+  let response: Response;
+  try {
+    response = await fetch(process.env["LOCAL_TRANSCRIPTION_URL"]!, {
+      method: "POST",
+      body: form,
+      redirect: "error",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error(
+      "O serviço de transcrição local não respondeu. Tente novamente quando estiver disponível ou importe as legendas SRT/VTT.",
+    );
+  }
+  if (response.status === 422)
+    throw new Error(
+      "Nenhuma fala foi reconhecida. Confira se a aula tem áudio ou importe as legendas.",
+    );
+  if (response.status === 429)
+    throw new Error("O transcritor está ocupado com outra aula. Aguarde e tente novamente.");
   if (!response.ok)
     throw new Error(
       "O transcritor local não conseguiu processar a mídia. Use legendas ou uma transcrição.",

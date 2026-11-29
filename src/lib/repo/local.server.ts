@@ -1,3 +1,5 @@
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { resolve, join } from "node:path";
 import { prepare } from "@/lib/local/statements.server";
 import type { RecordFilter } from "./types";
 import { academicRows } from "@/lib/core/academic-import";
@@ -66,8 +68,32 @@ export function createLocalRepo(owner: string): Repo {
     if (!user) throw new LocalError("Entre novamente na sua conta.", 401);
     return JSON.parse(user.profile);
   };
+  const partPath = (job: string, offset: number) => {
+    if (!/^[a-f0-9-]{36}$/.test(job) || !Number.isSafeInteger(offset) || offset < 0)
+      throw new Error("Parte inválida.");
+    return join(
+      resolve(process.env["LOCAL_DATA_DIR"] || "data"),
+      "video-parts",
+      owner,
+      job,
+      String(offset),
+    );
+  };
   return {
     mode: "real",
+    videoParts: {
+      async put(job, offset, bytes) {
+        const path = partPath(job, offset);
+        await mkdir(resolve(path, ".."), { recursive: true, mode: 0o700 });
+        await writeFile(path, bytes, { mode: 0o600 });
+      },
+      async get(job, offset) {
+        return new Uint8Array(await readFile(partPath(job, offset)));
+      },
+      async remove(job, offsets) {
+        await Promise.all(offsets.map((offset) => rm(partPath(job, offset), { force: true })));
+      },
+    },
     async getProfile() {
       return profile();
     },

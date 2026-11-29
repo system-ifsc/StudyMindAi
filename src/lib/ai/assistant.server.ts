@@ -69,7 +69,7 @@ export async function handleAssistant(request: Request) {
     try {
       return json(
         await (new URL(request.url).searchParams.get("media") === "gemini"
-          ? geminiVideoChunk(request, user.id)
+          ? geminiVideoChunk(request, user.id, repo)
           : mediaChunk(request, user.id)),
       );
     } catch (error) {

@@ -657,9 +657,9 @@ cenários aprovados.
 ### Enviar vídeos sem transcrever manualmente
 
 Em **Resumidor de vídeos**, escolha o arquivo de vídeo ou áudio. A aplicação envia
-em partes de 2 MB, extrai a fala e salva a aula automaticamente. O texto pode ser
-conferido nas opções avançadas; não é necessário escrevê-lo nem salvar uma
-transcrição manual para acessar as ferramentas de resumo.
+em partes de 2 MB ao servidor do StudyMind, extrai a fala e salva a aula automaticamente.
+A transcrição pode ser conferida na aula salva, sem campos para digitar texto manualmente.
+Depois do processamento, as ferramentas de resumo ficam disponíveis.
 
 Com o provedor Gemini já configurado no servidor (`AI_BASE_URL`, `AI_API_KEY` e
 `AI_MODEL`), o modo `VIDEO_TRANSCRIPTION_PROVIDER=auto` usa a API nativa de arquivos
@@ -673,7 +673,11 @@ Os tokens de upload são cifrados, vinculados à conta e expiram em quatro horas
 Somente o servidor acessa a credencial e os endereços do provedor. Arquivos são
 removidos do Gemini ao concluir ou cancelar; se uma sessão for abandonada,
 vale a expiração do próprio provedor. A transcrição salva permanece privada no
-Repo da conta. O caminho Gemini não exige novas tabelas nem disco persistente.
+Repo da conta. O servidor agrupa as partes no tamanho exigido pelo Gemini (atualmente
+8 MB), sem conectar o navegador diretamente ao provedor. As partes temporárias passam
+pelo contrato Repo: diretório privado no modo local ou bucket privado `study-materials`
+com as políticas de acesso da conta no modo Supabase. São removidas após cada grupo
+confirmado e ao cancelar o envio. Esse fluxo não exige novas tabelas.
 Os limites continuam sendo 256 MB por arquivo; vídeos com metadados de duração
 acima de três horas são recusados. Saídas truncadas são recusadas, sem apresentar
 uma transcrição parcial como completa. Não há marcações de tempo estimadas:

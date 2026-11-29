@@ -224,8 +224,8 @@ it("repete uma indisponibilidade temporária uma única vez, sem trocar modelo",
 it("negocia partes de 8 MB e confirma o arquivo pela sessão do dono", async () => {
   const { owner, repository, job } = await start();
   const initial = job as { id: string; uploadUrl?: string; chunkSize?: number };
-  expect(initial.uploadUrl).toBe(upload);
-  expect(initial.chunkSize).toBe(8 * 1024 * 1024);
+  expect(initial.uploadUrl).toBeUndefined();
+  expect(initial.chunkSize).toBeUndefined();
   network.mockImplementationOnce(async () =>
     Response.json(
       { file: { name: "files/test-video", sizeBytes: "4" } },
@@ -243,4 +243,48 @@ it("negocia partes de 8 MB e confirma o arquivo pela sessão do dono", async () 
   expect(
     await repository.get("materials", (done as { material_id: string }).material_id),
   ).toBeTruthy();
+});
+it("agrupa quatro partes privadas de 2 MB antes de enviar 8 MB ao Gemini", async () => {
+  const owner = crypto.randomUUID();
+  const repository = repo();
+  const staged = new Map<number, Uint8Array>();
+  repository.videoParts = {
+    put: async (_job, offset, bytes) => {
+      staged.set(offset, bytes);
+    },
+    get: async (_job, offset) => staged.get(offset)!,
+    remove: async (_job, offsets) => {
+      offsets.forEach((offset) => staged.delete(offset));
+    },
+  };
+  let job = await geminiVideoAction(
+    { action: "video_upload_start", name: "grande.mp4", size: 9 * 1024 * 1024 },
+    owner,
+    repository,
+    new AbortController().signal,
+  );
+  expect(job).not.toHaveProperty("uploadUrl");
+  for (let offset = 0; offset < 9 * 1024 * 1024; offset += 2 * 1024 * 1024) {
+    const form = new FormData();
+    form.set("id", (job as { id: string }).id);
+    form.set("offset", String(offset));
+    form.set(
+      "chunk",
+      new Blob([new Uint8Array(Math.min(2 * 1024 * 1024, 9 * 1024 * 1024 - offset))]),
+      "chunk.bin",
+    );
+    job = await geminiVideoChunk(
+      new Request("http://localhost/api/assistant?media=gemini", { method: "POST", body: form }),
+      owner,
+      repository,
+    );
+  }
+  const sent = network.mock.calls.filter(
+    ([url, init]) => url === upload && init?.body instanceof Uint8Array,
+  );
+  expect(sent.map(([, init]) => (init!.body as Uint8Array).length)).toEqual([8388608, 1048576]);
+  expect(
+    sent.map(([, init]) => (init!.headers as Record<string, string>)["X-Goog-Upload-Offset"]),
+  ).toEqual(["0", "8388608"]);
+  expect(staged.size).toBe(0);
 });

@@ -44,6 +44,7 @@ const stateSchema = z.object({
     .string()
     .regex(/^files\/[a-z0-9-]{1,40}$/)
     .optional(),
+  forwarded: z.number().int().nonnegative().optional(),
   chunkSize: z.number().int().positive().max(MAX_LESSON_BYTES).optional(),
   expires: z.number(),
 });
@@ -129,9 +130,7 @@ async function request(url: string, init: RequestInit = {}, signal?: AbortSignal
 function publicJob(state: State, status = "uploading", transcript?: string) {
   return {
     id: seal(state),
-    ...(!state.file
-      ? { uploadUrl: state.upload, chunkSize: state.chunkSize || 8 * 1024 * 1024 }
-      : {}),
+
     received: state.received,
     total: state.total,
     status,
@@ -311,6 +310,13 @@ export async function geminiVideoAction(
   const state = open(body.id || "", owner);
   if (body.action === "video_upload_cancel") {
     await remove(state);
+    if (repo.videoParts) {
+      const first = state.forwarded ?? 0;
+      const offsets = [];
+      for (let offset = first; offset < state.received; offset += MEDIA_CHUNK_BYTES)
+        offsets.push(offset);
+      await repo.videoParts.remove(state.id, offsets);
+    }
     return { cancelled: true };
   }
   if (!state.file) {
@@ -335,11 +341,16 @@ export async function geminiVideoAction(
       throw new Error("Não foi possível retomar o envio. Selecione o arquivo novamente.");
     if (body.action === "video_upload_process")
       throw new Error("Conclua o envio do vídeo antes de processar.");
-    return publicJob({ ...state, received });
+    // Keep locally acknowledged staged bytes while the provider has only full groups.
+    return publicJob({
+      ...state,
+      forwarded: received,
+      received: Math.max(received, state.received),
+    });
   }
   return processFile(state, repo, signal);
 }
-export async function geminiVideoChunk(requestBody: Request, owner: string) {
+export async function geminiVideoChunk(requestBody: Request, owner: string, repo?: Repo) {
   // Streaming byte limit before multipart parsing; each request stays below hosting payload limits.
   const reader = requestBody.body?.getReader();
   if (!reader) throw new Error("Parte vazia.");
@@ -370,7 +381,7 @@ export async function geminiVideoChunk(requestBody: Request, owner: string) {
   if (
     !(chunk instanceof File) ||
     !chunk.size ||
-    chunk.size > MEDIA_CHUNK_BYTES ||
+    chunk.size !== Math.min(MEDIA_CHUNK_BYTES, state.total - offset) ||
     !Number.isSafeInteger(offset) ||
     offset !== state.received ||
     offset + chunk.size > state.total ||
@@ -378,16 +389,33 @@ export async function geminiVideoChunk(requestBody: Request, owner: string) {
   )
     throw new Error("Parte inválida. Selecione o vídeo novamente para retomar.");
   const complete = offset + chunk.size === state.total;
+  const granularity = state.chunkSize || 8 * 1024 * 1024;
+  const forwarded = state.forwarded ?? Math.floor(state.received / granularity) * granularity;
+  let bytes = new Uint8Array(await chunk.arrayBuffer());
+  const pendingOffsets: number[] = [];
+  if (repo?.videoParts) {
+    await repo.videoParts.put(state.id, offset, bytes);
+    if (!complete && offset + chunk.size - forwarded < granularity)
+      return publicJob({ ...state, forwarded, received: offset + chunk.size });
+    for (let start = forwarded; start <= offset; start += MEDIA_CHUNK_BYTES)
+      pendingOffsets.push(start);
+    const parts = await Promise.all(
+      pendingOffsets.map((start) => repo.videoParts!.get(state.id, start)),
+    );
+    bytes = new Uint8Array(Buffer.concat(parts));
+  } else if (!complete && bytes.length % granularity !== 0) {
+    throw new Error("O armazenamento temporário de vídeo não está disponível no servidor.");
+  }
   const response = await request(
     state.upload,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
-        "X-Goog-Upload-Offset": String(offset),
+        "X-Goog-Upload-Offset": String(forwarded),
         "X-Goog-Upload-Command": complete ? "upload, finalize" : "upload",
       },
-      body: new Uint8Array(await chunk.arrayBuffer()),
+      body: bytes,
     },
     requestBody.signal,
   );
@@ -399,5 +427,12 @@ export async function geminiVideoChunk(requestBody: Request, owner: string) {
       .regex(/^files\/[a-z0-9-]{1,40}$/)
       .parse(result.file?.name);
   }
-  return publicJob({ ...state, received: offset + chunk.size, ...(file ? { file } : {}) });
+  // Do not report a confirmed provider upload as failed because temporary cleanup failed.
+  if (repo?.videoParts) await repo.videoParts.remove(state.id, pendingOffsets).catch(() => {});
+  return publicJob({
+    ...state,
+    received: offset + chunk.size,
+    forwarded: offset + chunk.size,
+    ...(file ? { file } : {}),
+  });
 }

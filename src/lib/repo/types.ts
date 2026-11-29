@@ -52,6 +52,12 @@ export interface MediaRepo {
 /** Contrato único usado pela interface. Implementações: SQLite local ou Supabase (dados reais) e memória (modo demonstração). */
 export interface Repo {
   mode: "real" | "demo";
+  /** Owner-scoped temporary video bytes; never available in demo mode. */
+  videoParts?: {
+    put(job: string, offset: number, bytes: Uint8Array): Promise<void>;
+    get(job: string, offset: number): Promise<Uint8Array>;
+    remove(job: string, offsets: number[]): Promise<void>;
+  };
   /** Server-only transaction entry; only called after loading an owner-scoped candidate. */
   commitAcademicProfile?(profile: import("@/lib/core/academic").AcademicProfile): Promise<void>;
   getProfile(): Promise<Profile>;

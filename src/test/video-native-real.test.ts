@@ -99,21 +99,24 @@ it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
       });
       id = job.id;
       expect(bytes.length).toBeGreaterThan(8 * 1024 * 1024);
-      const chunkSize = job.chunkSize;
-      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-        const response = await fetch(job.uploadUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/octet-stream",
-            "X-Goog-Upload-Offset": String(offset),
-            "X-Goog-Upload-Command":
-              offset + chunkSize >= bytes.length ? "upload, finalize" : "upload",
-          },
-          body: bytes.subarray(offset, offset + chunkSize),
-        });
-        expect(response.ok).toBe(true);
-        await response.body?.cancel();
-        job = await action({ action: "video_upload_status", id });
+      for (let offset = 0; offset < bytes.length; offset += 2 * 1024 * 1024) {
+        const form = new FormData();
+        form.set("id", id);
+        form.set("offset", String(offset));
+        form.set(
+          "chunk",
+          new Blob([bytes.subarray(offset, offset + 2 * 1024 * 1024)]),
+          "chunk.bin",
+        );
+        const response = await handleAssistant(
+          new Request("http://localhost:8080/api/assistant?media=gemini", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+            body: form,
+          }),
+        );
+        job = await response.json();
+        expect(response.ok, job.error).toBe(true);
         id = job.id;
       }
       job = await action({ action: "video_upload_process", id });

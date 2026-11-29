@@ -16,6 +16,44 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
   const from = (t: string) => (client as any).from(t);
   return {
     mode: "real",
+    videoParts: {
+      async put(job, offset, bytes) {
+        const path = `${userId}/video-parts/${job}/${offset}`;
+        const bucket = client.storage.from("study-materials");
+        const { error } = await bucket.upload(path, bytes, {
+          contentType: "application/octet-stream",
+          upsert: false,
+        });
+        if (error) {
+          // A retried part must contain the same bytes; overwrite is intentionally disabled.
+          const previous = await bucket.download(path);
+          if (previous.error || !previous.data)
+            throw new Error("Não foi possível guardar parte do vídeo. Tente novamente.");
+          const old = new Uint8Array(await previous.data.arrayBuffer());
+          if (old.length !== bytes.length || old.some((value, i) => value !== bytes[i]))
+            throw new Error(
+              "Parte do vídeo diferente do envio original. Selecione o arquivo novamente.",
+            );
+        }
+      },
+      async get(job, offset) {
+        const { data, error } = await client.storage
+          .from("study-materials")
+          .download(`${userId}/video-parts/${job}/${offset}`);
+        if (error || !data)
+          throw new Error(
+            "Não foi possível recuperar parte do vídeo. Selecione o arquivo novamente.",
+          );
+        return new Uint8Array(await data.arrayBuffer());
+      },
+      async remove(job, offsets) {
+        if (!offsets.length) return;
+        const { error } = await client.storage
+          .from("study-materials")
+          .remove(offsets.map((offset) => `${userId}/video-parts/${job}/${offset}`));
+        fail(error, "limpar as partes temporárias do vídeo");
+      },
+    },
     async getProfile() {
       const { data, error } = await client
         .from("profiles")

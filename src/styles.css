@@ -2318,6 +2318,38 @@
 .study-app [data-sidebar="group"] {
   padding: 10px 14px;
 }
+.study-app .group[data-collapsible="icon"] [data-sidebar="group"] {
+  padding: 8px 10px;
+}
+.study-app .group[data-collapsible="icon"] [data-sidebar="group"] + [data-sidebar="group"] {
+  border-top: 1px solid var(--sidebar-border);
+}
+.study-app .group[data-collapsible="icon"] [data-sidebar="group-label"] {
+  display: none;
+}
+.study-app .group[data-collapsible="icon"] [data-sidebar="menu-button"] {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px;
+  justify-content: center;
+  gap: 0;
+  padding: 0 !important;
+  transform: none;
+}
+.study-app .group[data-collapsible="icon"] [data-sidebar="menu-button"] > span {
+  display: none;
+}
+.study-app .group[data-collapsible="icon"] [data-sidebar="menu-button"] svg {
+  width: 20px;
+  height: 20px;
+  opacity: 1;
+}
+.study-app .group[data-collapsible="icon"] [data-sidebar="content"] {
+  overflow-x: hidden;
+  overflow-y: auto;
+  gap: 4px;
+  scrollbar-width: thin;
+}
 .study-app [data-sidebar="group-label"] {
   padding-left: 12px;
   font-size: 10px;

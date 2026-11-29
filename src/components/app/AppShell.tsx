@@ -153,8 +153,11 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
     >
       <div className="study-app flex min-h-svh w-full min-w-0">
         <Sidebar collapsible="icon" className="border-r-0" modal={!tutorialActive}>
-          <SidebarHeader className="p-4 pb-3">
-            <Logo to={mode === "demo" ? "/" : "/app/painel"} />
+          <SidebarHeader className="p-4 pb-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1">
+            <Logo
+              to={mode === "demo" ? "/" : "/app/painel"}
+              className="group-data-[collapsible=icon]:[&>span:last-child]:hidden [&>span:first-child]:shrink-0"
+            />
             <p className="mt-4 px-1 text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/60 md:hidden">
               Mais recursos
             </p>

@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { CameraCapture } from "@/components/app/CameraCapture";
 import { SourcePreview } from "./SourcePreview";
 import { MarkdownContent, CopyText } from "@/components/app/MarkdownContent";
 import {
@@ -38,7 +39,7 @@ import {
 import { useAssistantSession } from "@/hooks/use-assistant-session";
 
 export function Assistant() {
-  const cameraInputId = useId();
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const photosInput = useRef<HTMLInputElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -107,6 +108,12 @@ export function Assistant() {
 
   return (
     <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+      {cameraOpen && (
+        <CameraCapture
+          onClose={() => setCameraOpen(false)}
+          onCapture={(file) => void attach(file)}
+        />
+      )}
       <div className="assistant-workspace flex min-h-0 min-w-0 flex-1">
         <div className="assistant-main flex min-h-0 min-w-0 flex-1 flex-col">
           {status === "off" ? (
@@ -348,20 +355,6 @@ export function Assistant() {
                     }}
                   />
                   <input
-                    id={cameraInputId}
-                    type="file"
-                    className="sr-only"
-                    aria-label="Tirar foto"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(event) => {
-                      setAttachmentsOpen(false);
-                      const file = event.target.files?.[0];
-                      if (file) void attach(file);
-                      event.target.value = "";
-                    }}
-                  />
-                  <input
                     ref={photosInput}
                     type="file"
                     className="sr-only"
@@ -399,19 +392,19 @@ export function Assistant() {
                       className="w-64 rounded-2xl p-2"
                     >
                       <DropdownMenuItem
-                        asChild
                         className="gap-3 rounded-xl p-3"
-                        onSelect={(event) => event.preventDefault()}
+                        onSelect={() => {
+                          setAttachmentsOpen(false);
+                          setCameraOpen(true);
+                        }}
                       >
-                        <label htmlFor={cameraInputId} className="cursor-pointer">
-                          <Camera className="size-5 text-primary" aria-hidden />
-                          <span>
-                            <span className="block font-medium">Câmera</span>
-                            <span className="block text-xs text-muted-foreground">
-                              Tirar uma foto
-                            </span>
+                        <Camera className="size-5 text-primary" aria-hidden />
+                        <span>
+                          <span className="block font-medium">Câmera</span>
+                          <span className="block text-xs text-muted-foreground">
+                            Tirar uma foto
                           </span>
-                        </label>
+                        </span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="gap-3 rounded-xl p-3"

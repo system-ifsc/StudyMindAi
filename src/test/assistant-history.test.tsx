@@ -118,7 +118,6 @@ it("oferece câmera, fotos e arquivos e usa o texto da foto como anexo", async (
       </DataProvider>
     </QueryClientProvider>,
   );
-  expect(screen.getByLabelText("Tirar foto")).toHaveAttribute("capture", "environment");
   expect(screen.getByLabelText("Selecionar foto")).not.toHaveAttribute("capture");
   const trigger = screen.getByRole("button", { name: "Anexar arquivo de estudo" });
   fireEvent.keyDown(trigger, { key: "ArrowDown" });

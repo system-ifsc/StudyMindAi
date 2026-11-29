@@ -1,3 +1,4 @@
+import { detectKind } from "@/lib/core/files";
 import { conversationTitleSchema } from "@/lib/core/local-validation";
 import { removeConversation } from "@/lib/repo/conversations";
 import { sourceWindows } from "@/lib/core/source-window";
@@ -25,6 +26,7 @@ export function useAssistantSession() {
   const repo = useRepo();
   const mats = useTable("materials");
   const attachmentInput = useRef<HTMLInputElement>(null);
+  const [uploadPreview, setUploadPreview] = useState<File | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [attachmentStatus, setAttachmentStatus] = useState("");
   const [partial, setPartial] = useState("");
@@ -211,6 +213,7 @@ export function useAssistantSession() {
     setError("");
     setAttachmentStatus("Lendo arquivo…");
     setAttaching(true);
+    setUploadPreview(detectKind(file.name) === "image" ? file : null);
     try {
       const valid = validateFile(file.name, file.size);
       if (!valid.ok) throw new Error(valid.error);
@@ -253,6 +256,7 @@ export function useAssistantSession() {
       setError((e as Error).message);
     } finally {
       setAttaching(false);
+      setUploadPreview(null);
       setAttachmentStatus("");
     }
   }
@@ -286,7 +290,7 @@ export function useAssistantSession() {
         setConversationId(activeId);
       }
       const userMessageId = crypto.randomUUID();
-      if (!regenerateText)
+      if (!regenerateText) {
         await repo.insert("study_messages", {
           id: userMessageId,
           client_id: userMessageId,
@@ -295,6 +299,18 @@ export function useAssistantSession() {
           content: text,
           model: null,
         });
+        const attached = mats.data?.find((m) => m.id === mat);
+        if (attached && detectKind(attached.name) === "image")
+          await repo.insert("study_message_sources", {
+            id: messageSourceId(userMessageId, 0),
+            message_id: userMessageId,
+            material_id: attached.id,
+            title: citationTitle(attached.name, 0),
+            url: null,
+            excerpt: "",
+            page_number: null,
+          });
+      }
       setInput("");
       await qc.invalidateQueries({ queryKey: [repo.mode] });
       const { data } = await auth.getSession();
@@ -364,6 +380,7 @@ export function useAssistantSession() {
     mats,
     attachmentInput,
     attachmentStatus,
+    uploadPreview,
     activeMaterial,
     attaching,
     partial,

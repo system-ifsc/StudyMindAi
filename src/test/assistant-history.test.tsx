@@ -104,6 +104,7 @@ it("retoma conversa e feedback por Repo depois de desmontar a tela", async () =>
 }, 25000);
 
 it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", async () => {
+  vi.stubGlobal("URL", { createObjectURL: () => "blob:photo", revokeObjectURL: vi.fn() });
   const repo = { ...createMemoryRepo(demoSeed), mode: "real" as const };
   vi.stubGlobal(
     "fetch",
@@ -135,6 +136,69 @@ it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", asy
     files.some((row) => row.material_id === material?.id && row.original_name === file.name),
   ).toBe(true);
   expect(screen.getByText(file.name)).toBeInTheDocument();
+  expect(await screen.findByAltText(file.name)).toHaveAttribute("src", "blob:photo");
   fireEvent.click(screen.getByRole("button", { name: "Remover anexo da conversa" }));
   await waitFor(() => expect(screen.queryByText(file.name)).not.toBeInTheDocument());
 }, 15000);
+
+it("mostra a imagem enviada ao reabrir a conversa", async () => {
+  vi.stubGlobal("URL", { createObjectURL: () => "blob:saved-photo", revokeObjectURL: vi.fn() });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ configured: true })),
+  );
+  const repo = { ...createMemoryRepo(demoSeed), mode: "real" as const };
+  const conversationId = crypto.randomUUID();
+  const materialId = crypto.randomUUID();
+  const messageId = crypto.randomUUID();
+  await repo.insert("materials", {
+    id: materialId,
+    name: "grafico.png",
+    kind: "md",
+    content: "Imagem anexada.",
+    subject_id: null,
+  });
+  await repo.uploadMaterialFile(
+    materialId,
+    new File(["photo"], "grafico.png", { type: "image/png" }),
+  );
+  await repo.insert("study_conversations", {
+    id: conversationId,
+    title: "Análise do gráfico",
+    subject_id: null,
+    material_id: null,
+    task_id: null,
+    mode: "tutor",
+    level: "intermediate",
+  });
+  await repo.insert("study_messages", {
+    id: messageId,
+    client_id: messageId,
+    conversation_id: conversationId,
+    role: "user",
+    content: "Explique este gráfico",
+    model: null,
+  });
+  await repo.insert("study_message_sources", {
+    id: crypto.randomUUID(),
+    message_id: messageId,
+    material_id: materialId,
+    title: "[1] grafico.png",
+    url: null,
+    excerpt: "",
+    page_number: null,
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <DataProvider repo={repo}>
+        <Assistant />
+      </DataProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Abrir conversas" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Análise do gráfico/ }));
+  expect(await screen.findByAltText("grafico.png")).toHaveAttribute("src", "blob:saved-photo");
+  expect(screen.getByText("Explique este gráfico")).toBeInTheDocument();
+});

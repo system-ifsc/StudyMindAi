@@ -1,4 +1,6 @@
-import { useRef, useState } from "react";
+import { MaterialImage } from "@/components/app/MaterialImage";
+import { detectKind } from "@/lib/core/files";
+import { useEffect, useRef, useState } from "react";
 import { CameraCapture } from "@/components/app/CameraCapture";
 import { SourcePreview } from "./SourcePreview";
 import { MarkdownContent, CopyText } from "@/components/app/MarkdownContent";
@@ -50,6 +52,7 @@ export function Assistant() {
     repo,
     attachmentInput,
     attachmentStatus,
+    uploadPreview,
     activeMaterial,
     attaching,
     partial,
@@ -82,6 +85,17 @@ export function Assistant() {
     attach,
     send,
   } = useAssistantSession();
+
+  const [uploadUrl, setUploadUrl] = useState("");
+  useEffect(() => {
+    if (!uploadPreview) {
+      setUploadUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(uploadPreview);
+    setUploadUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [uploadPreview]);
 
   function openConversation(id: string) {
     const conversation = conversations.data?.find((item) => item.id === id);
@@ -174,6 +188,14 @@ export function Assistant() {
                           : "mx-auto w-full max-w-3xl break-words px-1 py-4 text-sm leading-relaxed sm:px-4"
                       }
                     >
+                      {m.role === "user" &&
+                        m.sources
+                          ?.filter((source) => source.id && detectKind(source.name) === "image")
+                          .map((source) => (
+                            <div key={source.id} className="mb-3">
+                              <MaterialImage materialId={source.id!} name={source.name} />
+                            </div>
+                          ))}
                       {m.role === "assistant" ? <MarkdownContent content={m.content} /> : m.content}
                       {m.role === "assistant" && (
                         <div className="mt-3 flex flex-wrap gap-1 border-t pt-2">
@@ -319,6 +341,17 @@ export function Assistant() {
                     role="status"
                     className="mx-auto mt-3 flex w-full max-w-3xl items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
                   >
+                    {uploadUrl ? (
+                      <img
+                        src={uploadUrl}
+                        alt="Imagem sendo anexada"
+                        className="size-20 shrink-0 rounded-xl object-cover"
+                      />
+                    ) : activeMaterial && detectKind(activeMaterial.name) === "image" ? (
+                      <div className="w-20 shrink-0 overflow-hidden rounded-xl">
+                        <MaterialImage materialId={activeMaterial.id} name={activeMaterial.name} />
+                      </div>
+                    ) : null}
                     {attaching ? <Spin /> : <Paperclip className="size-4 shrink-0" aria-hidden />}
                     <span className="min-w-0 break-words">
                       {attaching ? attachmentStatus : activeMaterial?.name}

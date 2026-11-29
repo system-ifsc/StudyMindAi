@@ -24,67 +24,62 @@ function mount(mode: Repo["mode"] = "real") {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
-it("avisa antes do envio quando falta transcritor e ainda permite salvar legendas", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(new Response(JSON.stringify({ configured: false, mediaUploads: false }))),
-  );
-  const repo = mount();
-  await screen.findByText(/não está configurada neste servidor/);
-  fireEvent.change(screen.getByLabelText("Arquivo da aula"), {
-    target: { files: [new File(["media"], "aula.mp4")] },
-  });
-  expect(upload).not.toHaveBeenCalled();
-  expect(await screen.findByRole("alert")).toHaveTextContent(/Importe legendas/);
-  fireEvent.change(screen.getByLabelText("Transcrição ou legendas"), {
-    target: { value: "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nUma aula real." },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Usar transcrição" }));
-  await screen.findByText(/Pronto para estudar/);
-  expect(
-    (await repo.list("materials")).some((m) => m.content === "[00:00:01] Uma aula real."),
-  ).toBe(true);
-});
-it("envia vídeo somente quando o servidor confirma suporte e salva a transcrição retornada", async () => {
+function status(mediaUploads = true) {
   vi.stubGlobal(
     "fetch",
     vi
       .fn()
       .mockImplementation(() =>
-        Promise.resolve(new Response(JSON.stringify({ configured: false, mediaUploads: true }))),
+        Promise.resolve(new Response(JSON.stringify({ configured: false, mediaUploads }))),
       ),
   );
-  upload.mockResolvedValue("[00:00:02] Conteúdo reconhecido.");
+}
+it("recebe somente um vídeo e salva a aula automaticamente, sem pedir texto ao estudante", async () => {
+  status();
+  upload.mockResolvedValue({ transcript: "[00:00:02] Conteúdo reconhecido." });
   const repo = mount();
-  await waitFor(() =>
-    expect(screen.queryByText(/Verificando a transcrição/)).not.toBeInTheDocument(),
-  );
   const file = new File(["media"], "Aula.mp4");
   fireEvent.change(screen.getByLabelText("Arquivo da aula"), { target: { files: [file] } });
-  await waitFor(() =>
-    expect(screen.getByLabelText("Transcrição ou legendas")).toHaveValue(
-      "[00:00:02] Conteúdo reconhecido.",
-    ),
-  );
-  expect(upload).toHaveBeenCalledWith(file, expect.any(AbortSignal), expect.any(Function));
-  fireEvent.click(screen.getByRole("button", { name: "Usar transcrição" }));
   await screen.findByText(/Pronto para estudar/);
+  expect(upload).toHaveBeenCalledWith(file, expect.any(AbortSignal), expect.any(Function));
   expect((await repo.list("materials")).find((m) => m.name === "Aula")?.content).toContain(
     "Conteúdo reconhecido",
   );
+  expect(screen.queryByRole("button", { name: "Usar transcrição" })).not.toBeInTheDocument();
+});
+it("não bloqueia upload por um status antigo e reutiliza o material persistido pelo servidor", async () => {
+  status(false);
+  const repo = mount();
+  const id = crypto.randomUUID();
+  await repo.insert("materials", {
+    id,
+    name: "Arquivo",
+    kind: "md",
+    content: "Fala real.",
+    folder: "Vídeos e aulas",
+    source_type: "transcript",
+  });
+  upload.mockResolvedValue({ transcript: "Fala real.", materialId: id });
+  await screen.findByText(/ainda não está configurado/);
+  fireEvent.change(screen.getByLabelText("Título da aula"), { target: { value: "Minha aula" } });
+  fireEvent.change(screen.getByLabelText("Arquivo da aula"), {
+    target: { files: [new File(["media"], "aula.mp4")] },
+  });
+  await waitFor(async () => expect((await repo.get("materials", id))?.name).toBe("Minha aula"));
+  expect((await repo.list("materials")).filter((m) => m.content === "Fala real.")).toHaveLength(1);
 });
 it("permite verificar novamente após falha de conexão sem iniciar upload", async () => {
-  const fetch = vi
-    .fn()
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify({ mediaUploads: true }))),
-    );
-  vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementation(() =>
+        Promise.resolve(new Response(JSON.stringify({ mediaUploads: true }))),
+      ),
+  );
   mount();
   await screen.findByText(/Não foi possível verificar/);
   fireEvent.click(screen.getByRole("button", { name: "Verificar novamente" }));
@@ -97,11 +92,11 @@ it("demonstração não consulta o servidor nem envia vídeos", async () => {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
   mount("demo");
-  await screen.findByText(/Na demonstração, importe legendas/);
+  await screen.findByText(/Envie seu vídeo ou áudio em uma conta real/);
   fireEvent.change(screen.getByLabelText("Arquivo da aula"), {
     target: { files: [new File(["media"], "aula.mp4")] },
   });
-  expect(await screen.findByRole("alert")).toHaveTextContent(/desativada na demonstração/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/exige uma conta real/);
   expect(fetch).not.toHaveBeenCalled();
   expect(upload).not.toHaveBeenCalled();
 });

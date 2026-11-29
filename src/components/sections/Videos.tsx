@@ -1,7 +1,7 @@
 import { uploadLesson } from "@/lib/media-upload";
 import { useEffect, useRef, useState } from "react";
 import { Check, FileText, Film, Upload, ArrowRight } from "lucide-react";
-import { useInsert, useTable, useRepo } from "@/hooks/use-data";
+import { useSave, useTable, useRepo } from "@/hooks/use-data";
 import { PageHeader, Panel, NativeSelect, Spin } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,14 @@ export function Videos() {
   const repo = useRepo();
   const subjects = useTable("subjects");
   const materials = useTable("materials");
-  const insert = useInsert("materials", "Transcrição salva na biblioteca");
+  const insert = useSave<Material>(
+    async (repository, row) => {
+      if (await repository.get("materials", row.id))
+        await repository.update("materials", row.id, row);
+      else await repository.insert("materials", row);
+    },
+    { invalidate: ["materials"], success: "Aula pronta para estudar" },
+  );
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
@@ -35,6 +42,7 @@ export function Videos() {
     "checking",
   );
   const [check, setCheck] = useState(0);
+  const [provider, setProvider] = useState("");
   const abort = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -48,8 +56,14 @@ export function Videos() {
     void fetch("/api/assistant", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Status indisponível");
-        const status = (await response.json()) as { mediaUploads?: boolean };
-        if (!controller.signal.aborted) setTranscription(status.mediaUploads ? "ready" : "off");
+        const status = (await response.json()) as {
+          mediaUploads?: boolean;
+          transcriptionProvider?: string;
+        };
+        if (!controller.signal.aborted) {
+          setTranscription(status.mediaUploads ? "ready" : "off");
+          setProvider(status.transcriptionProvider || "local");
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setTranscription("error");
@@ -61,6 +75,7 @@ export function Videos() {
 
   async function read(file: File) {
     setError("");
+    setStage("");
     setResult(null);
     setSelectedId("");
     if (file.size > MAX_LESSON_BYTES) {
@@ -74,7 +89,9 @@ export function Videos() {
         const raw = await file.text();
         parseTranscript(raw);
         setText(raw);
-        setName(file.name.replace(/\.[^.]+$/, ""));
+        const title = name.trim() || file.name.replace(/\.[^.]+$/, "");
+        setName(title);
+        await save(raw, title);
       } catch (e) {
         setError((e as Error).message);
       }
@@ -82,25 +99,20 @@ export function Videos() {
     }
     if (repo.mode === "demo") {
       setError(
-        "Transcrição automática desativada na demonstração. Importe legendas ou cole um texto.",
-      );
-      return;
-    }
-    if (transcription !== "ready") {
-      setError(
-        "A transcrição automática não está disponível. Importe legendas SRT/VTT ou cole a transcrição da aula.",
+        "O envio de vídeo e áudio exige uma conta real. Entre na sua conta para processar a aula automaticamente.",
       );
       return;
     }
     setBusy(true);
-    setStage("Transcrevendo no serviço local…");
+    setStage("Preparando sua aula para processamento automático…");
     const controller = new AbortController();
     abort.current = controller;
     try {
-      const transcript = await uploadLesson(file, controller.signal, setStage);
+      const { transcript, materialId } = await uploadLesson(file, controller.signal, setStage);
+      const title = name.trim() || file.name.replace(/\.[^.]+$/, "");
       setText(transcript);
-      setName(file.name.replace(/\.[^.]+$/, ""));
-      setStage("Transcrição pronta. Confira o texto e salve para gerar seu resumo.");
+      setName(title);
+      await save(transcript, title, materialId);
     } catch (e) {
       setError(
         (e as Error).name === "AbortError"
@@ -113,11 +125,11 @@ export function Videos() {
     }
   }
 
-  async function save() {
+  async function save(raw = text, title = name, materialId?: string) {
     setError("");
     setStage("Conferindo a transcrição…");
     try {
-      const content = transcriptText(parseTranscript(text));
+      const content = transcriptText(parseTranscript(raw));
       const fullContent = content;
       const existing = materials.data?.find(
         (m) =>
@@ -125,15 +137,15 @@ export function Videos() {
           m.content === fullContent &&
           m.subject_id === (subject || null),
       );
-      if (existing) {
+      if (existing && !materialId) {
         setResult(existing);
         setSelectedId(existing.id);
         setStage("Transcrição já salva. Reutilizando o material existente.");
         return;
       }
       const row: Material = {
-        id: crypto.randomUUID(),
-        name: name.trim() || "Transcrição de aula",
+        id: materialId || crypto.randomUUID(),
+        name: title.trim() || "Transcrição de aula",
         kind: "md",
         content: fullContent,
         folder: "Vídeos e aulas",
@@ -160,10 +172,10 @@ export function Videos() {
             {transcription === "checking"
               ? "Verificando a transcrição automática…"
               : repo.mode === "demo"
-                ? "Na demonstração, importe legendas SRT/VTT ou cole uma transcrição. A transcrição automática e os resumos por IA exigem uma conta real."
+                ? "Envie seu vídeo ou áudio em uma conta real para processar a aula automaticamente."
                 : transcription === "error"
-                  ? "Não foi possível verificar a transcrição automática. Tente novamente ou importe legendas SRT/VTT."
-                  : "A transcrição automática de vídeo e áudio não está configurada neste servidor. Você pode importar legendas SRT/VTT ou colar a transcrição e gerar o resumo com a IA disponível."}
+                  ? "Não foi possível verificar o processamento automático. Tente verificar novamente."
+                  : "O processamento automático ainda não está configurado neste servidor. É necessário habilitá-lo na hospedagem para receber vídeos e áudios."}
           </p>
           {repo.mode !== "demo" && transcription !== "checking" && (
             <Button
@@ -180,7 +192,7 @@ export function Videos() {
         className="grid grid-cols-3 gap-2 rounded-2xl border bg-card p-4 text-sm"
         aria-label="Etapas"
       >
-        {["Adicionar conteúdo", "Conferir transcrição", "Resumir e estudar"].map((label, i) => (
+        {["Enviar arquivo", "Processar automaticamente", "Resumir e estudar"].map((label, i) => (
           <li
             key={label}
             className={`flex items-center gap-2 ${i === 2 && active ? "text-primary" : "text-muted-foreground"}`}
@@ -230,14 +242,14 @@ export function Videos() {
             >
               <Upload className="mx-auto mb-3 size-6 text-primary" aria-hidden />
               <Button variant="outline" disabled={busy} onClick={() => fileInput.current?.click()}>
-                Adicionar vídeo, áudio ou legenda
+                Adicionar vídeo ou áudio
               </Button>
               <input
                 ref={fileInput}
                 className="sr-only"
                 type="file"
                 aria-label="Arquivo da aula"
-                accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.srt,.vtt,.txt,.md"
+                accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.flac,.aac,.mov,.mkv,.avi,.mpeg,.mpg,.srt,.vtt,.txt,.md"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void read(file);
@@ -245,32 +257,48 @@ export function Videos() {
                 }}
               />
               <p className="mt-3 text-xs text-muted-foreground">
-                Vídeo ou áudio: até 256 MB e 3 horas. Legendas: SRT, VTT ou texto.
+                Vídeo ou áudio: até 256 MB e 3 horas. A fala é extraída automaticamente; você não
+                precisa transcrever.
               </p>
+              {provider === "gemini" && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  O arquivo será enviado ao Gemini, o provedor de IA configurado, para extrair a
+                  fala da aula.
+                </p>
+              )}
             </div>
-            <div>
-              <Label htmlFor="video-transcript">Transcrição ou legendas</Label>
-              <Textarea
-                id="video-transcript"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                rows={8}
-                maxLength={MAX_TRANSCRIPT_CHARS}
-                placeholder="Cole o texto ou as legendas SRT/VTT da aula…"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">
-                {text.length.toLocaleString("pt-BR")} / 200.000 caracteres. Revise as legendas.
-              </p>
-            </div>
+            <details className="rounded-xl border p-3">
+              <summary className="cursor-pointer text-sm">
+                Opções avançadas: conferir texto ou importar legendas
+              </summary>
+              <div className="mt-3">
+                <Label htmlFor="video-transcript">Transcrição ou legendas</Label>
+                <Textarea
+                  id="video-transcript"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  rows={8}
+                  maxLength={MAX_TRANSCRIPT_CHARS}
+                  placeholder="Cole o texto ou as legendas SRT/VTT da aula…"
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {text.length.toLocaleString("pt-BR")} / 200.000 caracteres. Revise as legendas.
+                </p>
+              </div>
+              <Button
+                className="mt-3"
+                disabled={!text.trim() || insert.isPending || busy}
+                onClick={() => void save()}
+              >
+                {insert.isPending ? <Spin /> : <ArrowRight className="size-4" />}Salvar texto
+                revisado
+              </Button>
+            </details>
             {busy ? (
               <Button variant="outline" onClick={() => abort.current?.abort()}>
                 <Spin /> Interromper transcrição
               </Button>
-            ) : (
-              <Button disabled={!text.trim() || insert.isPending} onClick={() => void save()}>
-                {insert.isPending ? <Spin /> : <ArrowRight className="size-4" />}Usar transcrição
-              </Button>
-            )}
+            ) : null}
             {stage && (
               <p role="status" className="text-sm text-muted-foreground">
                 {stage}
@@ -310,8 +338,8 @@ export function Videos() {
             )}
           </Panel>
           <p className="px-2 text-xs leading-relaxed text-muted-foreground">
-            O arquivo original é removido após o processamento ou em 24 horas. Transcrição e resumos
-            exigem serviço configurado.
+            A aula processada é salva na sua biblioteca automaticamente. A transcrição é feita por
+            IA e pode conter erros; o texto fica disponível para conferência.
           </p>
         </div>
       </div>

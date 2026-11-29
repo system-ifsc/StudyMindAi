@@ -49,7 +49,7 @@ describe("vídeos: processamento local e sem resultados fabricados", () => {
   it("explica a alternativa quando não há transcritor", async () => {
     vi.stubEnv("LOCAL_TRANSCRIPTION_URL", "");
     await expect(transcribeMedia({}, "owner", new AbortController().signal)).rejects.toThrow(
-      /SRT\/VTT/,
+      /não está configurado/,
     );
     expect(reserve).not.toHaveBeenCalled();
   });

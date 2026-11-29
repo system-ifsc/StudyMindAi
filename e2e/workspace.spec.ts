@@ -100,15 +100,18 @@ test("importa legenda com tempos reais, reutiliza transcrição e explica indisp
   page,
 }) => {
   await open(page, "videos");
+  await page
+    .getByText("Opções avançadas: conferir texto ou importar legendas", { exact: true })
+    .click();
   await page.getByLabel("Título da aula").fill("Aula com legendas");
   await page
     .getByLabel("Transcrição ou legendas")
     .fill(
       "WEBVTT\n\n00:00:02.000 --> 00:00:05.000\nSELECT consulta dados.\n\n00:00:06.000 --> 00:00:09.000\nWHERE filtra registros.",
     );
-  await page.getByRole("button", { name: "Usar transcrição", exact: true }).click();
+  await page.getByRole("button", { name: "Salvar texto revisado", exact: true }).click();
   await expect(page.getByText("Pronto para estudar.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Usar transcrição", exact: true }).click();
+  await page.getByRole("button", { name: "Salvar texto revisado", exact: true }).click();
   await expect(page.getByText("Transcrição já salva.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Gerar com IA", exact: true })).toBeDisabled();
   const rows = await api(page, { op: "list", table: "materials" });

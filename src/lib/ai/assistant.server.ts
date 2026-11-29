@@ -7,6 +7,12 @@ import {
 } from "./assistant-http.server";
 import { sourceWindow } from "@/lib/core/source-window";
 import { mediaAction, mediaChunk } from "./video-jobs.server";
+import {
+  geminiVideoSelected,
+  geminiVideoAction,
+  geminiVideoChunk,
+  isGeminiVideo,
+} from "./video-gemini.server";
 import { readVideoLink } from "./video-link.server";
 import { transcribeMedia, transcriptionConfigured } from "./video.server";
 import { validateSummaryTimestamps } from "@/lib/core/video";
@@ -35,8 +41,9 @@ const generationCache = new Map<string, { at: number; output: unknown }>();
 
 export function assistantStatus() {
   return json({
-    transcription: transcriptionConfigured(),
-    mediaUploads: transcriptionConfigured(),
+    transcription: geminiVideoSelected() || transcriptionConfigured(),
+    mediaUploads: geminiVideoSelected() || transcriptionConfigured(),
+    transcriptionProvider: geminiVideoSelected() ? "gemini" : "local",
     configured: Boolean(
       aiProviderConfig() &&
       usageConfigured() &&
@@ -60,7 +67,11 @@ export async function handleAssistant(request: Request) {
   const { user, repo } = auth;
   if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
     try {
-      return json(await mediaChunk(request, user.id));
+      return json(
+        await (new URL(request.url).searchParams.get("media") === "gemini"
+          ? geminiVideoChunk(request, user.id)
+          : mediaChunk(request, user.id)),
+      );
     } catch (error) {
       return json(
         {
@@ -96,7 +107,14 @@ export async function handleAssistant(request: Request) {
     raw.action.startsWith("video_upload_")
   ) {
     try {
-      return json(await mediaAction(raw, user.id));
+      const native =
+        ("id" in raw && isGeminiVideo(raw.id)) ||
+        (raw.action === "video_upload_start" && geminiVideoSelected());
+      return json(
+        await (native
+          ? geminiVideoAction(raw, user.id, repo, request.signal)
+          : mediaAction(raw, user.id)),
+      );
     } catch (error) {
       return json(
         {

@@ -105,3 +105,23 @@ export function mediaChunkRange(offset: number, total: number) {
     throw new Error("Tamanho ou posição de upload inválido.");
   return { start: offset, end: Math.min(total, offset + MEDIA_CHUNK_BYTES) };
 }
+
+/** File extensions accepted by both lesson transports; never trust browser MIME alone. */
+export function lessonMime(name: string): string | null {
+  const types: Record<string, string> = {
+    mp4: "video/mp4",
+    mov: "video/quicktime",
+    webm: "video/webm",
+    avi: "video/x-msvideo",
+    mkv: "video/x-matroska",
+    mpeg: "video/mpeg",
+    mpg: "video/mpeg",
+    mp3: "audio/mpeg",
+    m4a: "audio/mp4",
+    wav: "audio/wav",
+    ogg: "audio/ogg",
+    flac: "audio/flac",
+    aac: "audio/aac",
+  };
+  return types[name.split(".").at(-1)?.toLowerCase() ?? ""] ?? null;
+}

@@ -1565,7 +1565,15 @@ describe("biblioteca, revisão e transcrições", () => {
   });
 });
 import { authBuckets, authAttemptAllowed } from "@/lib/core/auth-limits";
-import { mediaChunkRange, offsetTranscript, MAX_LESSON_BYTES } from "@/lib/core/video";
+import { mediaChunkRange, offsetTranscript, MAX_LESSON_BYTES, lessonMime } from "@/lib/core/video";
+
+it("identifica o tipo de vídeo ou áudio pela extensão sem aceitar arquivos executáveis", () => {
+  expect(lessonMime("AULA.MP4")).toBe("video/mp4");
+  expect(lessonMime("áudio.flac")).toBe("audio/flac");
+  expect(lessonMime("aula.m4a")).toBe("audio/mp4");
+  expect(lessonMime("aula.mp4.exe")).toBeNull();
+  expect(lessonMime("aula")).toBeNull();
+});
 import { sourceWindows, sourceWindow, restoredSourceRange } from "@/lib/core/source-window";
 
 describe("limites individuais, mídia segmentada e fontes parciais", () => {

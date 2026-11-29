@@ -569,7 +569,7 @@ o Compose incluídos fazem isso. Em acesso direto, use `false`. Trabalho de hash
 concorrente também é limitado; saturação retorna uma falha breve, sem bloquear
 outras contas por quinze minutos.
 
-O envio de **arquivos de aula de até 256 MB e 3 horas** usa partes de 2 MB,
+No modo local de transcrição, o envio de **arquivos de aula de até 256 MB e 3 horas** usa partes de 2 MB,
 retomada e extração de áudio mono de 16 kHz com FFmpeg, dividido em trechos de
 120 segundos. O serviço `LOCAL_TRANSCRIPTION_URL` precisa estar instalado e
 configurado em loopback; somente HTTP local é aceito, sem redirecionamentos.
@@ -588,8 +588,7 @@ no arquivo privado de ambiente. O segundo mantém o serviço em
 terminal. O serviço usa os modelos locais, sem downloads durante requisições,
 e retorna legendas com tempos reconhecidos. Áudio sem fala reconhecível gera
 um aviso. O resumo continua usando o provedor de IA configurado no servidor.
-Sem transcritor, a tela informa a indisponibilidade antes do envio e continua
-aceitando legendas e transcrições. Esse serviço precisa rodar na mesma máquina
+Com `VIDEO_TRANSCRIPTION_PROVIDER=local`, o serviço precisa rodar na mesma máquina
 do backend Node; não é ativado automaticamente em hospedagem serverless.
 
 Nenhum modelo, serviço remoto ou cobrança é habilitado automaticamente.
@@ -603,9 +602,8 @@ concluir ou descartar um envio e expiram após 24 horas, com coleta periódica.
 Cancelar um processamento interrompe a tarefa, remove seus arquivos temporários e
 libera a reserva de envio após a interrupção. Até três envios por
 conta e dois processamentos simultâneos limitam recursos; o cache expira em sete
-dias. Isso exige disco gravável/persistente e FFmpeg/FFprobe. Não é um serviço
-adaptado a funções serverless efêmeras. O modo Supabase continua guardando os
-estudos; para mídia grande, use um servidor Node com essas capacidades. Links
+dias. Isso exige disco gravável/persistente e FFmpeg/FFprobe. Esse modo local não é adaptado a funções serverless efêmeras; para esse ambiente,
+use o caminho Gemini descrito abaixo. O modo Supabase continua guardando os estudos. Links
 diretos legados continuam limitados a 8 MB. Legendas e texto não precisam de ASR.
 Transcrições aceitam até 200 mil caracteres; acima de 60 mil, o estudante seleciona
 explicitamente a parte usada pela IA. O original permanece integral e o contexto
@@ -655,3 +653,46 @@ justificadas, limitações, evidências JSON e comparação das capturas antes/d
 O relatório pode ser regenerado com `node scripts/quality-report.mjs` após as
 execuções de teste e captura correspondentes; reexecuções não contam como novos
 cenários aprovados.
+
+### Enviar vídeos sem transcrever manualmente
+
+Em **Resumidor de vídeos**, escolha o arquivo de vídeo ou áudio. A aplicação envia
+em partes de 2 MB, extrai a fala e salva a aula automaticamente. O texto pode ser
+conferido nas opções avançadas; não é necessário escrevê-lo nem salvar uma
+transcrição manual para acessar as ferramentas de resumo.
+
+Com o provedor Gemini já configurado no servidor (`AI_BASE_URL`, `AI_API_KEY` e
+`AI_MODEL`), o modo `VIDEO_TRANSCRIPTION_PROVIDER=auto` usa a API nativa de arquivos
+para processar a mídia, inclusive em hospedagem sem FFmpeg ou Whisper. A tela
+informa que o arquivo é enviado ao Gemini. O processamento consome a cota de IA
+existente; não configura faturamento nem troca o modelo. `GEMINI_VIDEO_MODEL`
+pode selecionar explicitamente outro modelo compatível, usando a mesma chave.
+Uma chave `GEMINI_API_KEY` com `GEMINI_VIDEO_MODEL` também pode ser configurada.
+
+Os tokens de upload são cifrados, vinculados à conta e expiram em quatro horas.
+Somente o servidor acessa a credencial e os endereços do provedor. Arquivos são
+removidos do Gemini ao concluir ou cancelar; se uma sessão for abandonada,
+vale a expiração do próprio provedor. A transcrição salva permanece privada no
+Repo da conta. O caminho Gemini não exige novas tabelas nem disco persistente.
+Os limites continuam sendo 256 MB por arquivo; vídeos com metadados de duração
+acima de três horas são recusados. Saídas truncadas são recusadas, sem apresentar
+uma transcrição parcial como completa. Não há marcações de tempo estimadas:
+a transcrição Gemini é texto, e a do Whisper preserva os tempos reconhecidos.
+
+Para exigir processamento local, defina `VIDEO_TRANSCRIPTION_PROVIDER=local`
+e mantenha o serviço Whisper descrito acima disponível em loopback.
+
+Validação real do fluxo (usa o provedor configurado; requer uma amostra pública
+com fala, FFmpeg e build local para a etapa de navegador):
+
+```bash
+VIDEO_NATIVE_REAL_TEST=1 TRANSCRIPTION_SAMPLE=/caminho/amostra.flac node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --maxWorkers=1 src/test/video-native-real.test.ts
+# Inclua VIDEO_BROWSER_REAL_TEST=1 para selecionar o MP4 no Chromium e conferir o resumo salvo.
+```
+
+Em 29/11/2026, a migração aditiva `202611280001_workspace_parity.sql` foi
+aplicada ao ambiente publicado após backup privado verificado e ensaio com
+rollback. A comparação preservou os dados originais de 26 tabelas e as políticas
+de acesso. O procedimento restrito fica em `scripts/migrate-video-workspace.mjs`;
+os backups e instruções de recuperação permanecem privados em `backups/`.
+Isso não aplica as demais migrações pendentes.

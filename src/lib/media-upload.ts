@@ -9,6 +9,7 @@ type Job = {
   stage: string;
   error?: string;
   transcript?: string;
+  material_id?: string;
 };
 /** Sequential, resumable chunks keep browser memory independent of the lesson size. */
 export async function uploadLesson(
@@ -66,12 +67,17 @@ export async function uploadLesson(
       if (signal.aborted) throw error;
     }
   if (!job) job = await call({ action: "video_upload_start", name: file.name, size: file.size });
-  const id = job.id;
-  try {
-    sessionStorage.setItem(key, id);
-  } catch {
-    /* resumable within this request */
-  }
+  let id = job.id;
+  const remember = (next: Job) => {
+    id = next.id;
+    try {
+      sessionStorage.setItem(key, id);
+    } catch {
+      /* blocked browser storage */
+    }
+    return next;
+  };
+  remember(job);
   const cancel = () => {
     void fetch("/api/assistant", {
       method: "POST",
@@ -91,12 +97,15 @@ export async function uploadLesson(
       form.set("offset", String(start));
       form.set("chunk", file.slice(start, end), "chunk.bin");
       await refresh();
-      const response = await fetch("/api/assistant", {
-        method: "POST",
-        signal,
-        headers,
-        body: form,
-      });
+      const response = await fetch(
+        id.startsWith("gvideo.") ? "/api/assistant?media=gemini" : "/api/assistant",
+        {
+          method: "POST",
+          signal,
+          headers,
+          body: form,
+        },
+      );
       const result = await response.json();
       if (!response.ok)
         throw new Error(
@@ -104,9 +113,10 @@ export async function uploadLesson(
         );
       if (result.received <= job.received)
         throw new Error("O envio não avançou. Selecione o arquivo para retomar.");
-      job = result as Job;
+      job = remember(result as Job);
     }
-    job = await call({ action: "video_upload_process", id });
+    progress("Arquivo enviado. Processando sua aula automaticamente…");
+    job = remember(await call({ action: "video_upload_process", id }));
     while (job.status !== "done") {
       if (job.status === "failed") throw new Error(job.error || "Transcrição interrompida.");
       progress(job.stage || "Preparando transcrição…");
@@ -122,7 +132,7 @@ export async function uploadLesson(
         };
         signal.addEventListener("abort", abort, { once: true });
       });
-      job = await call({ action: "video_upload_status", id });
+      job = remember(await call({ action: "video_upload_status", id }));
     }
     if (!job.transcript) throw new Error("O transcritor não retornou falas.");
     try {
@@ -130,7 +140,7 @@ export async function uploadLesson(
     } catch {
       /* no browser persistence */
     }
-    return job.transcript;
+    return { transcript: job.transcript, materialId: job.material_id };
   } finally {
     signal.removeEventListener("abort", cancel);
   }

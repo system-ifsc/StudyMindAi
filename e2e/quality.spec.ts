@@ -230,8 +230,10 @@ test("aula maior é enviada em partes; transcrição controlada é salva sem dup
   await expect(page.getByLabel("Transcrição ou legendas")).toHaveValue(transcript);
   expect(chunks).toBe(5);
   expect(received).toBe(total);
-  await page.getByRole("button", { name: "Usar transcrição", exact: true }).click();
   await expect(page.getByText("Pronto para estudar.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Usar transcrição", exact: true }).click();
+  await page
+    .getByText("Opções avançadas: conferir texto ou importar legendas", { exact: true })
+    .click();
+  await page.getByRole("button", { name: "Salvar texto revisado", exact: true }).click();
   await expect(page.getByText("Transcrição já salva.", { exact: false })).toBeVisible();
 });

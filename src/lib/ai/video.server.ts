@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_MEDIA_BYTES, parseTranscript, transcriptText } from "@/lib/core/video";
+import { MAX_MEDIA_BYTES, parseTranscript, transcriptText, lessonMime } from "@/lib/core/video";
 import { reserveUsage } from "./usage.server";
 
 const mediaSchema = z.object({
@@ -8,7 +8,7 @@ const mediaSchema = z.object({
     .string()
     .min(1)
     .max(150)
-    .regex(/\.(mp3|mp4|m4a|wav|webm|ogg)$/i),
+    .refine((name) => lessonMime(name) !== null, "Selecione um vídeo ou áudio compatível."),
   base64: z
     .string()
     .max(Math.ceil(MAX_MEDIA_BYTES / 3) * 4)
@@ -35,9 +35,7 @@ export function transcriptionConfigured() {
 
 export async function transcribeMedia(raw: unknown, userId: string, signal: AbortSignal) {
   if (!transcriptionConfigured())
-    throw new Error(
-      "Transcrição local não configurada. Importe legendas SRT/VTT ou cole a transcrição autorizada.",
-    );
+    throw new Error("O serviço de processamento de vídeos não está configurado no servidor.");
   const body = mediaSchema.parse(raw);
   const bytes = Buffer.from(body.base64, "base64");
   if (!bytes.length || bytes.length > MAX_MEDIA_BYTES)
@@ -54,7 +52,7 @@ export async function transcribeMedia(raw: unknown, userId: string, signal: Abor
 /** Shared provider transport. Callers reserve request/minute budgets before dispatch. */
 export async function requestTimedTranscript(bytes: Uint8Array, name: string, signal: AbortSignal) {
   if (!transcriptionConfigured())
-    throw new Error("Transcrição local não configurada. Importe SRT/VTT ou cole a transcrição.");
+    throw new Error("O serviço de processamento de vídeos não está configurado no servidor.");
   const form = new FormData();
   form.set("file", new Blob([new Uint8Array(bytes)]), name);
   form.set("model", process.env["LOCAL_TRANSCRIPTION_MODEL"] || "whisper-1");
@@ -70,18 +68,18 @@ export async function requestTimedTranscript(bytes: Uint8Array, name: string, si
   } catch (error) {
     if (signal.aborted) throw error;
     throw new Error(
-      "O serviço de transcrição local não respondeu. Tente novamente quando estiver disponível ou importe as legendas SRT/VTT.",
+      "O serviço de transcrição local não respondeu. Tente novamente quando estiver disponível.",
     );
   }
   if (response.status === 422)
     throw new Error(
-      "Nenhuma fala foi reconhecida. Confira se a aula tem áudio ou importe as legendas.",
+      "Nenhuma fala foi reconhecida. Confira se o vídeo ou áudio possui fala audível.",
     );
   if (response.status === 429)
     throw new Error("O transcritor está ocupado com outra aula. Aguarde e tente novamente.");
   if (!response.ok)
     throw new Error(
-      "O transcritor local não conseguiu processar a mídia. Use legendas ou uma transcrição.",
+      "O transcritor local não conseguiu processar a mídia. Confira o arquivo e tente novamente.",
     );
   const reader = response.body?.getReader();
   if (!reader) throw new Error("O transcritor não retornou conteúdo.");

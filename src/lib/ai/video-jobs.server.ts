@@ -16,6 +16,7 @@ import {
   parseTranscript,
   offsetTranscript,
   transcriptText,
+  lessonMime,
 } from "@/lib/core/video";
 import { requestTimedTranscript, transcriptionConfigured } from "./video.server";
 
@@ -27,8 +28,8 @@ const nameSchema = z
   .string()
   .min(1)
   .max(150)
-  .regex(/\.(mp3|mp4|m4a|wav|webm|ogg)$/i);
-const formats = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,mp3,ogg";
+  .refine((name) => lessonMime(name) !== null, "Selecione um vídeo ou áudio compatível.");
+const formats = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,mp3,ogg,flac,avi,aac,mpeg,mpegvideo";
 const root = () =>
   resolve(process.env["LOCAL_MEDIA_DIR"] || join(process.env["LOCAL_DATA_DIR"] || "data", "media"));
 let cleanupTimer: ReturnType<typeof setInterval> | undefined;
@@ -51,9 +52,7 @@ function publicJob(job: MediaJob) {
 }
 function configured() {
   if (!transcriptionConfigured())
-    throw new Error(
-      "Transcrição local não configurada. Importe legendas SRT/VTT ou cole a transcrição; nenhum serviço pago será utilizado.",
-    );
+    throw new Error("O processamento automático de vídeos não está configurado no servidor.");
 }
 async function hashFile(path: string) {
   const hash = createHash("sha256");

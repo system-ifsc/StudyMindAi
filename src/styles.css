@@ -3270,3 +3270,48 @@
     animation: none;
   }
 }
+
+/* The assistant fills the application workspace; only its transcript scrolls. */
+.study-app.assistant-shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.assistant-shell > main {
+  min-height: 0;
+  overflow: hidden;
+}
+.assistant-shell .app-topbar {
+  flex-shrink: 0;
+}
+.study-app .app-content.assistant-content {
+  display: flex;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+}
+.assistant-content > .section-transition {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.assistant-workspace {
+  width: 100%;
+  background: var(--background);
+}
+@media (max-width: 767px) {
+  .study-app .app-content.assistant-content {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  .assistant-main > header {
+    padding-top: 12px;
+  }
+  .assistant-main > header h1 {
+    font-size: 24px;
+  }
+  .assistant-main > header > span {
+    width: 40px;
+    height: 40px;
+  }
+}

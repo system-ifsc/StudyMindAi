@@ -1,3 +1,5 @@
+import { conversationTitleSchema } from "@/lib/core/local-validation";
+import { removeConversation } from "@/lib/repo/conversations";
 import { sourceWindows } from "@/lib/core/source-window";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,13 +26,13 @@ export function useAssistantSession() {
   const mats = useTable("materials");
   const attachmentInput = useRef<HTMLInputElement>(null);
   const [attaching, setAttaching] = useState(false);
+  const [attachmentStatus, setAttachmentStatus] = useState("");
   const [partial, setPartial] = useState("");
   const [status, setStatus] = useState<"checking" | "ready" | "off">("checking");
   const subjects = useTable("subjects");
   const conversations = useTable("study_conversations");
 
   const qc = useQueryClient();
-  const [contextOpen, setContextOpen] = useState(false);
   const [conversationId, setConversationId] = useState("");
   const messages = useTable("study_messages", {
     field: "conversation_id",
@@ -60,6 +62,35 @@ export function useAssistantSession() {
       if (conversationId) await r.update("study_conversations", conversationId, patch);
     },
     { invalidate: ["study_conversations"] },
+  );
+  const renameConversation = useSave<{ id: string; title: string }>(
+    async (r, value) => {
+      const title = value.title.trim();
+      if (!conversationTitleSchema.safeParse(title).success)
+        throw new Error("Use um nome de 1 a 200 caracteres.");
+      await r.update("study_conversations", value.id, { title });
+    },
+    { invalidate: ["study_conversations"], success: "Nome atualizado" },
+  );
+  const deleteConversation = useSave<string>(
+    async (r, id) => {
+      await removeConversation(r, id);
+      if (conversationId === id) {
+        setConversationId("");
+        setInput("");
+        setError("");
+      }
+    },
+    {
+      invalidate: [
+        "study_conversations",
+        "study_messages",
+        "study_message_sources",
+        "study_message_feedback",
+        "generated_question_sets",
+      ],
+      success: "Conversa excluída",
+    },
   );
   async function changeContext(values: {
     material?: string;
@@ -176,7 +207,9 @@ export function useAssistantSession() {
   useEffect(() => () => abort.current?.abort(), []);
 
   async function attach(file: File) {
+    if (attaching || busy || unsaved || repo.mode === "demo") return;
     setError("");
+    setAttachmentStatus("Lendo arquivo…");
     setAttaching(true);
     try {
       const valid = validateFile(file.name, file.size);
@@ -184,12 +217,15 @@ export function useAssistantSession() {
       let content: string;
       if (valid.kind === "pdf") {
         const { extractPdfText } = await import("@/lib/pdf-extract");
-        content = await extractPdfText(file);
+        content = await extractPdfText(file, { ocr: true, onProgress: setAttachmentStatus });
       } else if (valid.kind === "txt" || valid.kind === "md") content = await file.text();
-      else
-        throw new Error(
-          "Anexe TXT, Markdown ou PDF com texto. Para imagens e documentos Office, use a biblioteca de Materiais.",
-        );
+      else if (valid.kind === "image") {
+        const { extractImageText } = await import("@/lib/image-extract");
+        content = await extractImageText(file, setAttachmentStatus);
+      } else {
+        const { extractOfficeText } = await import("@/lib/document-extract");
+        content = await extractOfficeText(file, valid.kind);
+      }
       const invalid = validateContent(content);
       if (invalid) throw new Error(invalid);
       if (content.length > 60000)
@@ -215,13 +251,15 @@ export function useAssistantSession() {
       setError((e as Error).message);
     } finally {
       setAttaching(false);
+      setAttachmentStatus("");
     }
   }
 
   async function send(e: FormEvent, regenerateText?: string) {
     e.preventDefault();
     const text = regenerateText ?? input.trim();
-    if (!text || busy || attaching || status !== "ready" || unsaved) return;
+    if (!text || busy || attaching || deleteConversation.isPending || status !== "ready" || unsaved)
+      return;
     const lastUserIndex = msgs.map((m) => m.role).lastIndexOf("user");
     const history = regenerateText ? msgs.slice(0, lastUserIndex) : msgs;
     const next = [...history, { role: "user" as const, content: text }];
@@ -314,6 +352,8 @@ export function useAssistantSession() {
   }
 
   return {
+    renameConversation,
+    deleteConversation,
     sourcePart,
     setSourcePart,
     materialWindows,
@@ -321,6 +361,8 @@ export function useAssistantSession() {
     repo,
     mats,
     attachmentInput,
+    attachmentStatus,
+    activeMaterial,
     attaching,
     partial,
     status,
@@ -329,8 +371,6 @@ export function useAssistantSession() {
     messages,
     sources,
     feedback,
-    contextOpen,
-    setContextOpen,
     conversationId,
     setConversationId,
     subjectId,

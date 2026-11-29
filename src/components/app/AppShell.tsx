@@ -151,7 +151,9 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
       setMobileMenu={setOpenMobile}
       onActiveChange={setTutorialActive}
     >
-      <div className="study-app flex min-h-svh w-full min-w-0">
+      <div
+        className={`study-app flex min-h-svh w-full min-w-0 ${sec.key === "assistente" ? "assistant-shell" : ""}`}
+      >
         <Sidebar collapsible="icon" className="border-r-0" modal={!tutorialActive}>
           <SidebarHeader className="p-4 pb-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1">
             <Logo
@@ -239,11 +241,11 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
             </div>
           </header>
           <div
-            className="app-content mx-auto w-full min-w-0 max-w-7xl flex-1 p-5 sm:p-6 lg:p-10"
+            className={`app-content mx-auto w-full min-w-0 flex-1 ${sec.key === "assistente" ? "assistant-content" : "max-w-7xl p-5 sm:p-6 lg:p-10"}`}
             id="conteudo"
             ref={revealRef}
           >
-            {sec.key !== "painel" && (
+            {sec.key !== "painel" && sec.key !== "assistente" && (
               <div className="mb-4">
                 <BackLink
                   to={mode === "demo" ? "/demo/$section" : "/app/$section"}

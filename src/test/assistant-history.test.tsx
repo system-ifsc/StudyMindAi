@@ -8,6 +8,9 @@ import { demoSeed } from "@/lib/repo/demo-seed";
 vi.mock("@/lib/auth/client", () => ({
   auth: { getSession: async () => ({ data: { session: { access_token: "test" } } }) },
 }));
+vi.mock("@/lib/image-extract", () => ({
+  extractImageText: vi.fn(async () => "Texto reconhecido da foto"),
+}));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -51,15 +54,9 @@ it("retoma conversa e feedback por Repo depois de desmontar a tela", async () =>
   await waitFor(async () => expect(await repo.list("study_message_feedback")).toHaveLength(1));
   view.unmount();
   render(tree());
-  const contextToggle = screen.getByRole("button", { name: "Contexto do estudo" });
-  expect(contextToggle).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(contextToggle);
-  expect(contextToggle).toHaveAttribute("aria-expanded", "true");
-  await screen.findByRole("option", { name: "Explique SQL" });
-  const conversations = await repo.list("study_conversations");
-  fireEvent.change(screen.getByLabelText("Histórico salvo"), {
-    target: { value: conversations[0]!.id },
-  });
+  expect(screen.queryByRole("button", { name: "Contexto do estudo" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Abrir conversas" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Explique SQL/ }));
   await screen.findByText("Uma explicação real de teste.");
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Útil" })).toHaveAttribute("aria-pressed", "true"),
@@ -69,32 +66,72 @@ it("retoma conversa e feedback por Repo depois de desmontar a tela", async () =>
   expect(savedSources).toHaveLength(2);
   expect(new Set(savedSources.map((s) => s.id)).size).toBe(2);
   expect(screen.getByText(/\[1\] Fonte A, \[2\] Fonte B/)).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Como estudar"), { target: { value: "review" } });
-  await waitFor(async () =>
-    expect((await repo.list("study_conversations"))[0]!.mode).toBe("review"),
-  );
-  fireEvent.change(screen.getByLabelText("Nível de explicação"), { target: { value: "advanced" } });
-  await waitFor(async () =>
-    expect((await repo.list("study_conversations"))[0]!.level).toBe("advanced"),
-  );
-  const original = (await repo.list("materials"))[0];
-  if (original) {
-    fireEvent.change(screen.getByLabelText("Material de referência"), {
-      target: { value: original.id },
-    });
-    await waitFor(async () =>
-      expect((await repo.list("study_conversations"))[0]!.material_id).toBe(original.id),
-    );
-  }
+  fireEvent.click(screen.getByRole("button", { name: "Abrir conversas" }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Nova conversa" })).not.toBeDisabled(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
-  expect(screen.getByLabelText("Histórico salvo")).toHaveValue("");
-  fireEvent.change(screen.getByLabelText("Histórico salvo"), {
-    target: { value: conversations[0]!.id },
+  expect(screen.getByRole("heading", { name: "Como posso ajudar?" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Abrir conversas" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Explique SQL/ }));
+  await screen.findByText("Uma explicação real de teste.");
+  fireEvent.click(screen.getByRole("button", { name: "Abrir conversas" }));
+  fireEvent.click(screen.getByRole("button", { name: "Renomear Explique SQL" }));
+  fireEvent.change(screen.getByLabelText("Nome da conversa"), { target: { value: "   " } });
+  expect(screen.getByRole("button", { name: "Salvar nome" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar renomeação" }));
+  expect((await repo.list("study_conversations"))[0]!.title).toBe("Explique SQL");
+  fireEvent.click(screen.getByRole("button", { name: "Renomear Explique SQL" }));
+  fireEvent.change(screen.getByLabelText("Nome da conversa"), {
+    target: { value: "  Revisão de SQL  " },
   });
-  expect(screen.getByLabelText("Como estudar")).toHaveValue("review");
-  expect(screen.getByLabelText("Nível de explicação")).toHaveValue("advanced");
-  if (original) expect(screen.getByLabelText("Material de referência")).toHaveValue(original.id);
+  fireEvent.click(screen.getByRole("button", { name: "Salvar nome" }));
+  await screen.findByRole("button", { name: "Renomear Revisão de SQL" }, { timeout: 5000 });
+  expect((await repo.list("study_conversations"))[0]!.title).toBe("Revisão de SQL");
+  expect(await repo.list("study_messages")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Excluir Revisão de SQL" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(await repo.list("study_conversations")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Excluir Revisão de SQL" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Excluir$/ }));
+  await waitFor(async () => expect(await repo.list("study_conversations")).toHaveLength(0));
+  expect(await repo.list("study_messages")).toHaveLength(0);
+  expect(await repo.list("study_message_sources")).toHaveLength(0);
+  expect(await repo.list("study_message_feedback")).toHaveLength(0);
+  await screen.findByText("Nenhuma conversa ainda.");
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+  expect(screen.getByRole("heading", { name: "Como posso ajudar?" })).toBeInTheDocument();
+}, 25000);
+
+it("oferece câmera, fotos e arquivos e usa o texto da foto como anexo", async () => {
+  const repo = { ...createMemoryRepo(demoSeed), mode: "real" as const };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ configured: true })),
+  );
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <DataProvider repo={repo}>
+        <Assistant />
+      </DataProvider>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByLabelText("Tirar foto")).toHaveAttribute("capture", "environment");
+  expect(screen.getByLabelText("Selecionar foto")).not.toHaveAttribute("capture");
+  const trigger = screen.getByRole("button", { name: "Anexar arquivo de estudo" });
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  await screen.findByRole("menuitem", { name: /Câmera/ });
+  expect(screen.getByRole("menuitem", { name: /Fotos/ })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: /Arquivos/ })).toBeInTheDocument();
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  const file = new File(["image"], "exercicio.jpg", { type: "image/jpeg" });
+  fireEvent.change(screen.getByLabelText("Selecionar foto"), { target: { files: [file] } });
+  await screen.findByRole("button", { name: "Remover anexo da conversa" });
+  const material = (await repo.list("materials")).find((row) => row.name === file.name);
+  expect(material?.content).toBe("Texto reconhecido da foto");
+  expect(screen.getByText(file.name)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remover anexo da conversa" }));
+  await waitFor(() => expect(screen.queryByText(file.name)).not.toBeInTheDocument());
 }, 15000);

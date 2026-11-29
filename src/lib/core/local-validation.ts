@@ -2,6 +2,7 @@ import { academicProfileSchema } from "./academic";
 import { z } from "zod";
 import { backupSchema } from "./backup";
 import type { TableName } from "./types";
+export const conversationTitleSchema = z.string().min(1).max(200);
 const id = z.string().uuid();
 const nullableId = id.nullable();
 const stamp = z.iso.datetime({ offset: true });
@@ -39,7 +40,7 @@ export const rowSchemas: Record<TableName, z.ZodType> = {
     subject_id: nullableId,
     material_id: nullableId,
     task_id: nullableId,
-    title: z.string().min(1).max(200),
+    title: conversationTitleSchema,
     mode: z.enum(["tutor", "summary", "explanation", "questions", "review"]),
     level: z.enum(["beginner", "intermediate", "advanced"]),
     updated_at: stamp.optional(),

@@ -26,6 +26,7 @@ export function useAssistantSession() {
   const repo = useRepo();
   const mats = useTable("materials");
   const attachmentInput = useRef<HTMLInputElement>(null);
+  const [sentImageId, setSentImageId] = useState("");
   const [uploadPreview, setUploadPreview] = useState<File | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [attachmentStatus, setAttachmentStatus] = useState("");
@@ -300,7 +301,7 @@ export function useAssistantSession() {
           model: null,
         });
         const attached = mats.data?.find((m) => m.id === mat);
-        if (attached && detectKind(attached.name) === "image")
+        if (attached && detectKind(attached.name) === "image") {
           await repo.insert("study_message_sources", {
             id: messageSourceId(userMessageId, 0),
             message_id: userMessageId,
@@ -310,6 +311,8 @@ export function useAssistantSession() {
             excerpt: "",
             page_number: null,
           });
+          setSentImageId(attached.id);
+        }
       }
       setInput("");
       await qc.invalidateQueries({ queryKey: [repo.mode] });
@@ -381,7 +384,17 @@ export function useAssistantSession() {
     attachmentInput,
     attachmentStatus,
     uploadPreview,
-    activeMaterial,
+    activeMaterial:
+      activeMaterial &&
+      detectKind(activeMaterial.name) === "image" &&
+      (sentImageId === activeMaterial.id ||
+        msgs.some(
+          (message) =>
+            message.role === "user" &&
+            message.sources?.some((source) => source.id === activeMaterial.id),
+        ))
+        ? undefined
+        : activeMaterial,
     attaching,
     partial,
     status,

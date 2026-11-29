@@ -137,8 +137,18 @@ it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", asy
   ).toBe(true);
   expect(screen.getByText(file.name)).toBeInTheDocument();
   expect(await screen.findByAltText(file.name)).toHaveAttribute("src", "blob:photo");
-  fireEvent.click(screen.getByRole("button", { name: "Remover anexo da conversa" }));
-  await waitFor(() => expect(screen.queryByText(file.name)).not.toBeInTheDocument());
+  fireEvent.change(screen.getByPlaceholderText("Envie uma mensagem…"), {
+    target: { value: "Explique a foto" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Remover anexo da conversa" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(await screen.findByAltText(file.name)).toBeInTheDocument();
+  const sentSources = await repo.list("study_message_sources");
+  expect(sentSources.some((source) => source.material_id === material?.id)).toBe(true);
 }, 15000);
 
 it("mostra a imagem enviada ao reabrir a conversa", async () => {

@@ -27,6 +27,12 @@ O APK fica em `app/build/outputs/apk/debug/app-debug.apk`. Para criar um Gradle 
 
 ## Escopo e validação no aparelho
 
+A versão 1.0.3 (código 4) declara a permissão `CAMERA` no Android e solicita a autorização do sistema ao abrir a câmera no assistente. Assim, a câmera também fica disponível nas permissões do aplicativo. O WebView libera apenas vídeo para a origem HTTPS configurada, após autorização do Android; pedidos de outras origens e de microfone são recusados. Solicitações pendentes são descartadas ao navegar, cancelar ou destruir a tela. Atualizar apenas o site não corrige a permissão de um APK anterior: é necessário instalar este novo APK.
+
+Após instalar, abra o assistente, toque em **Câmera** e permita o acesso durante o uso. Confira também **Configurações → Aplicativos → StudyMind AI → Permissões → Câmera**. Valide no aparelho a prévia, captura, confirmação, cancelamento e recusa da permissão. Builds de desenvolvimento podem ter assinaturas diferentes: se o Android recusar a atualização por conflito de assinatura, preserve dados locais não sincronizados antes de remover a instalação anterior. As contas e dados no servidor permanecem disponíveis após novo login.
+
+`CameraPermissionTest` verifica a declaração da permissão e a recusa de origens externas/microfone; execute com `connectedDebugAndroidTest` em emulador/aparelho. O workflow também compila esses testes, mas não os executa sem um dispositivo.
+
 A versão 1.0.2 desenha o fundo do aplicativo atrás das barras de status e navegação, inclusive no Android 15, mantendo os controles afastados das barras e dos recortes de tela. A correção é nativa: atualizar o site não altera um APK instalado. Gere e instale o APK 1.0.2 (código de versão 3) para recebê-la; o APK 1.0.1 antigo não contém essa alteração.
 
 A abertura nativa do Android 12+ também usa fundo escuro, antes de o WebView carregar. O APK 1.0.2 disponibilizado aqui tem uma assinatura de desenvolvimento diferente do APK 1.0.1. Para substituir essa instalação antiga, remova-a antes de instalar a nova versão; isso apaga a sessão e o cache locais, mas não as contas e os dados armazenados no servidor. Não remova o app se precisar preservar dados locais ainda não sincronizados.

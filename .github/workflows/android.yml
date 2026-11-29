@@ -28,7 +28,7 @@ jobs:
           gradle-version: '8.11.1'
       - name: Check and build APK
         working-directory: android
-        run: gradle --no-daemon lintDebug assembleDebug
+        run: gradle --no-daemon lintDebug assembleDebug assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: StudyMind-Android-debug

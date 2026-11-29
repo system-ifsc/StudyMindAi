@@ -1,6 +1,8 @@
 package com.studymind.app;
 
 import android.annotation.SuppressLint;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -14,6 +16,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -28,11 +31,14 @@ import android.widget.Toast;
 /** Android client for the existing same-origin TanStack/SQLite server. */
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 10;
+    private static final int CAMERA_PERMISSION = 11;
     private static final int SHELL_COLOR = Color.rgb(15, 14, 20);
     private WebView web;
     private LinearLayout root;
     private Uri server;
     private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest cameraRequest;
+    private boolean cameraPermissionPending;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -122,6 +128,10 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                denyCameraRequest();
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
                 if (sameOrigin(target)) {
@@ -138,6 +148,33 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                // Grant only video for the configured HTTPS origin, never every requested resource.
+                if (!sameOrigin(request.getOrigin()) || !sameOrigin(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) {
+                    request.deny();
+                    return;
+                }
+                boolean videoRequested = false;
+                for (String resource : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) videoRequested = true;
+                }
+                if (!videoRequested || cameraRequest != null || cameraPermissionPending) {
+                    request.deny();
+                    return;
+                }
+                cameraRequest = request;
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    grantCameraRequest();
+                } else {
+                    cameraPermissionPending = true;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION);
+                }
+            }
+
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (cameraRequest == request) cameraRequest = null;
+            }
+
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                     FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -183,6 +220,33 @@ public class MainActivity extends Activity {
                 == (target.getPort() == -1 ? 443 : target.getPort());
     }
 
+    private void denyCameraRequest() {
+        PermissionRequest pending = cameraRequest;
+        cameraRequest = null;
+        if (pending != null) pending.deny();
+    }
+
+    private void grantCameraRequest() {
+        PermissionRequest pending = cameraRequest;
+        cameraRequest = null;
+        if (pending == null) return;
+        if (sameOrigin(pending.getOrigin()) && web != null && web.getUrl() != null
+                && sameOrigin(Uri.parse(web.getUrl()))
+                && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            pending.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else pending.deny();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == CAMERA_PERMISSION) {
+            cameraPermissionPending = false;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                grantCameraRequest();
+            } else denyCameraRequest();
+        }
+    }
+
     private void openExternal(Uri target) {
         String scheme = target.getScheme();
         if (!("https".equals(scheme) || "http".equals(scheme)
@@ -224,6 +288,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        denyCameraRequest();
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         if (web != null) web.destroy();
         super.onDestroy();

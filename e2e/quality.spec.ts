@@ -227,13 +227,9 @@ test("aula maior é enviada em partes; transcrição controlada é salva sem dup
     mimeType: "video/mp4",
     buffer: Buffer.alloc(9 * 1024 * 1024),
   });
-  await expect(page.getByLabel("Transcrição ou legendas")).toHaveValue(transcript);
+  await expect(page.getByText("Pronto para estudar.", { exact: false })).toBeVisible();
   expect(chunks).toBe(5);
   expect(received).toBe(total);
   await expect(page.getByText("Pronto para estudar.", { exact: false })).toBeVisible();
-  await page
-    .getByText("Opções avançadas: conferir texto ou importar legendas", { exact: true })
-    .click();
-  await page.getByRole("button", { name: "Salvar texto revisado", exact: true }).click();
-  await expect(page.getByText("Transcrição já salva.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Opções avançadas/)).toHaveCount(0);
 });

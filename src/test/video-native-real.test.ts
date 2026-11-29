@@ -10,7 +10,6 @@ import { handleLocalApi } from "@/lib/local/api.server";
 import { closeLocalDatabase } from "@/lib/local/database.server";
 import { createLocalRepo } from "@/lib/repo/local.server";
 import { assistantStatus, handleAssistant } from "@/lib/ai/assistant.server";
-import { MEDIA_CHUNK_BYTES } from "@/lib/core/video";
 const execute = promisify(execFile);
 it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
   "MP4 real: autenticação, envio em partes, transcrição Gemini e persistência automática sem Whisper",
@@ -78,12 +77,14 @@ it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
           "-f",
           "lavfi",
           "-i",
-          "color=c=black:s=160x90:r=5",
+          "testsrc2=s=1280x720:r=25",
           "-i",
           resolve(sample),
           "-shortest",
           "-c:v",
           "mpeg4",
+          "-q:v",
+          "1",
           "-c:a",
           "aac",
           video,
@@ -97,24 +98,22 @@ it.skipIf(process.env["VIDEO_NATIVE_REAL_TEST"] !== "1")(
         size: bytes.length,
       });
       id = job.id;
-      for (let offset = 0; offset < bytes.length; offset += MEDIA_CHUNK_BYTES) {
-        const form = new FormData();
-        form.set("id", id);
-        form.set("offset", String(offset));
-        form.set(
-          "chunk",
-          new Blob([bytes.subarray(offset, offset + MEDIA_CHUNK_BYTES)]),
-          "chunk.bin",
-        );
-        const response = await handleAssistant(
-          new Request("http://localhost:8080/api/assistant?media=gemini", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-            body: form,
-          }),
-        );
-        job = await response.json();
-        expect(response.ok, job.error).toBe(true);
+      expect(bytes.length).toBeGreaterThan(8 * 1024 * 1024);
+      const chunkSize = job.chunkSize;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const response = await fetch(job.uploadUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Goog-Upload-Offset": String(offset),
+            "X-Goog-Upload-Command":
+              offset + chunkSize >= bytes.length ? "upload, finalize" : "upload",
+          },
+          body: bytes.subarray(offset, offset + chunkSize),
+        });
+        expect(response.ok).toBe(true);
+        await response.body?.cancel();
+        job = await action({ action: "video_upload_status", id });
         id = job.id;
       }
       job = await action({ action: "video_upload_process", id });

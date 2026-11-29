@@ -14,7 +14,7 @@ vi.mock("@/lib/ai/usage.server", () => ({
 }));
 const origin = "https://generativelanguage.googleapis.com";
 const upload = origin + "/upload/v1beta/files?upload_id=private-session";
-let network: ReturnType<typeof vi.fn>;
+let network: ReturnType<typeof vi.fn<(url: string, init?: RequestInit) => Promise<Response>>>;
 beforeEach(() => {
   vi.stubEnv("AI_BASE_URL", origin + "/v1beta/openai");
   vi.stubEnv("AI_API_KEY", "test-video-provider-key");
@@ -220,4 +220,27 @@ it("repete uma indisponibilidade temporária uma única vez, sem trocar modelo",
   ).toMatchObject({ status: "done" });
   expect(network.mock.calls.filter(([url]) => url.includes(":generateContent"))).toHaveLength(2);
   expect(usage.reserve).toHaveBeenCalledOnce();
+});
+it("negocia partes de 8 MB e confirma o arquivo pela sessão do dono", async () => {
+  const { owner, repository, job } = await start();
+  const initial = job as { id: string; uploadUrl?: string; chunkSize?: number };
+  expect(initial.uploadUrl).toBe(upload);
+  expect(initial.chunkSize).toBe(8 * 1024 * 1024);
+  network.mockImplementationOnce(async () =>
+    Response.json(
+      { file: { name: "files/test-video", sizeBytes: "4" } },
+      { headers: { "x-goog-upload-status": "final" } },
+    ),
+  );
+  const done = await geminiVideoAction(
+    { action: "video_upload_status", id: job.id },
+    owner,
+    repository,
+    new AbortController().signal,
+  );
+  expect(done).toMatchObject({ status: "done", received: 4 });
+  expect(done).not.toHaveProperty("uploadUrl");
+  expect(
+    await repository.get("materials", (done as { material_id: string }).material_id),
+  ).toBeTruthy();
 });

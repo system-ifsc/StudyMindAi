@@ -10,6 +10,8 @@ type Job = {
   error?: string;
   transcript?: string;
   material_id?: string;
+  uploadUrl?: string;
+  chunkSize?: number;
 };
 /** Sequential, resumable chunks keep browser memory independent of the lesson size. */
 export async function uploadLesson(
@@ -91,6 +93,44 @@ export async function uploadLesson(
     while (job.received < file.size) {
       signal.throwIfAborted();
       progress(`Enviando aula: ${Math.floor((job.received / file.size) * 100)}%`);
+      if (job.uploadUrl) {
+        const url = new URL(job.uploadUrl);
+        if (
+          url.origin !== "https://generativelanguage.googleapis.com" ||
+          !url.pathname.startsWith("/upload/")
+        )
+          throw new Error("Endereço de envio inválido.");
+        const start = job.received;
+        const chunkSize = job.chunkSize;
+        if (
+          !chunkSize ||
+          !Number.isSafeInteger(chunkSize) ||
+          chunkSize < 1 ||
+          chunkSize > MAX_LESSON_BYTES
+        )
+          throw new Error("Tamanho de envio inválido.");
+        const end = Math.min(start + chunkSize, file.size);
+        // This scoped upload URL accepts only this file; no AI key or app bearer is sent.
+        const response = await fetch(url.href, {
+          method: "POST",
+          signal,
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Goog-Upload-Offset": String(start),
+            "X-Goog-Upload-Command": end === file.size ? "upload, finalize" : "upload",
+          },
+          body: file.slice(start, end),
+        });
+        if (!response.ok)
+          throw new Error("Envio interrompido. Selecione o mesmo arquivo para retomar.");
+        await response.body?.cancel();
+        if (end === file.size) progress("Arquivo enviado. Processando sua aula automaticamente…");
+        const next = await call({ action: "video_upload_status", id });
+        if (next.received <= start)
+          throw new Error("O envio não avançou. Selecione o arquivo para retomar.");
+        job = remember(next);
+        continue;
+      }
       const { start, end } = mediaChunkRange(job.received, file.size);
       const form = new FormData();
       form.set("id", id);

@@ -47,7 +47,10 @@ it("recebe somente um vídeo e salva a aula automaticamente, sem pedir texto ao 
   expect((await repo.list("materials")).find((m) => m.name === "Aula")?.content).toContain(
     "Conteúdo reconhecido",
   );
-  expect(screen.queryByRole("button", { name: "Usar transcrição" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Opções avançadas/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("textbox", { name: "Transcrição ou legendas" }),
+  ).not.toBeInTheDocument();
 });
 it("não bloqueia upload por um status antigo e reutiliza o material persistido pelo servidor", async () => {
   status(false);

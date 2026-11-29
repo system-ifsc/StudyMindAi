@@ -44,6 +44,7 @@ const stateSchema = z.object({
     .string()
     .regex(/^files\/[a-z0-9-]{1,40}$/)
     .optional(),
+  chunkSize: z.number().int().positive().max(MAX_LESSON_BYTES).optional(),
   expires: z.number(),
 });
 type State = z.infer<typeof stateSchema>;
@@ -128,6 +129,9 @@ async function request(url: string, init: RequestInit = {}, signal?: AbortSignal
 function publicJob(state: State, status = "uploading", transcript?: string) {
   return {
     id: seal(state),
+    ...(!state.file
+      ? { uploadUrl: state.upload, chunkSize: state.chunkSize || 8 * 1024 * 1024 }
+      : {}),
     received: state.received,
     total: state.total,
     status,
@@ -299,6 +303,7 @@ export async function geminiVideoAction(
       name: body.name,
       total: body.size,
       received: 0,
+      chunkSize: Number(response.headers.get("x-goog-upload-chunk-granularity")) || 8 * 1024 * 1024,
       upload,
       expires: Date.now() + 4 * 3600000,
     });
@@ -309,20 +314,27 @@ export async function geminiVideoAction(
     return { cancelled: true };
   }
   if (!state.file) {
-    if (body.action === "video_upload_process")
-      throw new Error("Conclua o envio do vídeo antes de processar.");
     const response = await request(
       state.upload,
       { method: "POST", headers: { "X-Goog-Upload-Command": "query" } },
       signal,
     );
+    if (response.headers.get("x-goog-upload-status") === "final") {
+      // Obtain the file from this owner's sealed upload session, never from client input.
+      const result = (await response.json()) as { file?: { name?: string; sizeBytes?: string } };
+      const file = z
+        .string()
+        .regex(/^files\/[a-z0-9-]{1,40}$/)
+        .parse(result.file?.name);
+      if (Number(result.file?.sizeBytes) !== state.total)
+        throw new Error("O arquivo enviado está incompleto. Selecione o vídeo novamente.");
+      return processFile({ ...state, received: state.total, file }, repo, signal);
+    }
     const received = Number(response.headers.get("x-goog-upload-size-received"));
-    if (!Number.isSafeInteger(received) || received < 0 || received > state.total)
+    if (!Number.isSafeInteger(received) || received < 0 || received >= state.total)
       throw new Error("Não foi possível retomar o envio. Selecione o arquivo novamente.");
-    if (received === state.total)
-      throw new Error(
-        "A confirmação do envio se perdeu. Selecione o arquivo novamente para reenviar.",
-      );
+    if (body.action === "video_upload_process")
+      throw new Error("Conclua o envio do vídeo antes de processar.");
     return publicJob({ ...state, received });
   }
   return processFile(state, repo, signal);

@@ -1,12 +1,11 @@
 import { uploadLesson } from "@/lib/media-upload";
 import { useEffect, useRef, useState } from "react";
-import { Check, FileText, Film, Upload, ArrowRight } from "lucide-react";
+import { Check, FileText, Film, Upload } from "lucide-react";
 import { useSave, useTable, useRepo } from "@/hooks/use-data";
 import { PageHeader, Panel, NativeSelect, Spin } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   parseTranscript,
   transcriptText,
@@ -32,7 +31,6 @@ export function Videos() {
   );
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
-  const [text, setText] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [result, setResult] = useState<Material | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,7 +86,6 @@ export function Videos() {
           throw new Error("A legenda ultrapassa o limite de 200 mil caracteres.");
         const raw = await file.text();
         parseTranscript(raw);
-        setText(raw);
         const title = name.trim() || file.name.replace(/\.[^.]+$/, "");
         setName(title);
         await save(raw, title);
@@ -110,7 +107,6 @@ export function Videos() {
     try {
       const { transcript, materialId } = await uploadLesson(file, controller.signal, setStage);
       const title = name.trim() || file.name.replace(/\.[^.]+$/, "");
-      setText(transcript);
       setName(title);
       await save(transcript, title, materialId);
     } catch (e) {
@@ -125,7 +121,7 @@ export function Videos() {
     }
   }
 
-  async function save(raw = text, title = name, materialId?: string) {
+  async function save(raw: string, title: string, materialId?: string) {
     setError("");
     setStage("Conferindo a transcrição…");
     try {
@@ -267,33 +263,6 @@ export function Videos() {
                 </p>
               )}
             </div>
-            <details className="rounded-xl border p-3">
-              <summary className="cursor-pointer text-sm">
-                Opções avançadas: conferir texto ou importar legendas
-              </summary>
-              <div className="mt-3">
-                <Label htmlFor="video-transcript">Transcrição ou legendas</Label>
-                <Textarea
-                  id="video-transcript"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  rows={8}
-                  maxLength={MAX_TRANSCRIPT_CHARS}
-                  placeholder="Cole o texto ou as legendas SRT/VTT da aula…"
-                />
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {text.length.toLocaleString("pt-BR")} / 200.000 caracteres. Revise as legendas.
-                </p>
-              </div>
-              <Button
-                className="mt-3"
-                disabled={!text.trim() || insert.isPending || busy}
-                onClick={() => void save()}
-              >
-                {insert.isPending ? <Spin /> : <ArrowRight className="size-4" />}Salvar texto
-                revisado
-              </Button>
-            </details>
             {busy ? (
               <Button variant="outline" onClick={() => abort.current?.abort()}>
                 <Spin /> Interromper transcrição

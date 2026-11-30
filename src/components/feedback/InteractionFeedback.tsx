@@ -1,7 +1,5 @@
-import { readPreferences, savePreferences } from "@/hooks/use-preferences";
+import { readPreferences } from "@/hooks/use-preferences";
 import { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 const CONTROLS =
   'button, a[href], [role="button"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], input[type="checkbox"], input[type="radio"], select';
@@ -96,29 +94,5 @@ export function InteractionFeedback() {
     return () => window.removeEventListener("studymind-preferences", sync);
   }, []);
 
-  function toggle() {
-    const next = !enabled;
-    setEnabled(next);
-    try {
-      savePreferences({ ...readPreferences(), sound: next });
-    } catch {
-      /* Storage is optional. */
-    }
-  }
-
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
-      data-sound-toggle
-      className="glass-floating fixed bottom-24 right-3 z-40 h-11 w-11 rounded-full border shadow-card md:bottom-3"
-      aria-label={enabled ? "Silenciar sons de clique" : "Ativar sons de clique"}
-      aria-pressed={enabled}
-      title={enabled ? "Silenciar sons de clique" : "Ativar sons de clique"}
-      onClick={toggle}
-    >
-      {enabled ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
-    </Button>
-  );
+  return null;
 }

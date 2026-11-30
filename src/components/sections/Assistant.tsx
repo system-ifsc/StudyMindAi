@@ -5,7 +5,7 @@ import { CameraCapture } from "@/components/app/CameraCapture";
 import { SourcePreview } from "./SourcePreview";
 import { MarkdownContent, CopyText } from "@/components/app/MarkdownContent";
 import {
-  Send,
+  ArrowUp,
   Info,
   Plus,
   Square,
@@ -96,6 +96,10 @@ export function Assistant() {
     setUploadUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [uploadPreview]);
+
+  const imageAttachment = Boolean(
+    uploadPreview || (activeMaterial && detectKind(activeMaterial.name) === "image"),
+  );
 
   function openConversation(id: string) {
     const conversation = conversations.data?.find((item) => item.id === id);
@@ -249,14 +253,20 @@ export function Assistant() {
                       )}
                       {m.role === "assistant" &&
                         Array.isArray(m.sources) &&
-                        m.sources.length > 0 && (
+                        m.sources.some((source) => detectKind(source.name) !== "image") && (
                           <div className="mt-3 border-t pt-2 text-xs text-muted-foreground">
                             Material fornecido como contexto:{" "}
-                            {m.sources.map((s, index) => `[${index + 1}] ${s.name}`).join(", ")}.
-                            Confira a resposta no original.
+                            {m.sources
+                              .map((s, index) =>
+                                detectKind(s.name) !== "image" ? `[${index + 1}] ${s.name}` : null,
+                              )
+                              .filter(Boolean)
+                              .join(", ")}
+                            . Confira a resposta no original.
                             {m.sources.map(
                               (source, index) =>
-                                source.id && (
+                                source.id &&
+                                detectKind(source.name) !== "image" && (
                                   <SourcePreview
                                     key={`${source.id}-${index}`}
                                     materialId={source.id}
@@ -339,41 +349,77 @@ export function Assistant() {
                 {(attaching || activeMaterial) && (
                   <div
                     role="status"
-                    className="mx-auto mt-3 flex w-full max-w-3xl items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+                    className={
+                      imageAttachment
+                        ? "mx-auto mt-3 w-full max-w-3xl"
+                        : "mx-auto mt-3 flex w-full max-w-3xl items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+                    }
                   >
-                    {uploadUrl ? (
-                      <img
-                        src={uploadUrl}
-                        alt="Imagem sendo anexada"
-                        className="size-20 shrink-0 rounded-xl object-cover"
-                      />
-                    ) : activeMaterial && detectKind(activeMaterial.name) === "image" ? (
-                      <div className="w-20 shrink-0 overflow-hidden rounded-xl">
-                        <MaterialImage materialId={activeMaterial.id} name={activeMaterial.name} />
-                      </div>
-                    ) : null}
-                    {attaching ? <Spin /> : <Paperclip className="size-4 shrink-0" aria-hidden />}
-                    <span className="min-w-0 break-words">
-                      {attaching ? attachmentStatus : activeMaterial?.name}
-                    </span>
-                    {!attaching && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="ml-auto size-7 shrink-0"
-                        aria-label="Remover anexo da conversa"
-                        disabled={busy || !!unsaved || context.isPending}
-                        onClick={() => void changeContext({ material: "" })}
-                      >
-                        <X className="size-3" aria-hidden />
-                      </Button>
-                    )}
+                    <div
+                      className={
+                        imageAttachment
+                          ? "relative w-fit rounded-2xl border border-border/60 bg-muted/20 p-1.5"
+                          : "contents"
+                      }
+                    >
+                      {uploadUrl ? (
+                        <img
+                          src={uploadUrl}
+                          alt="Imagem sendo anexada"
+                          className="size-20 shrink-0 rounded-xl object-cover"
+                        />
+                      ) : activeMaterial && detectKind(activeMaterial.name) === "image" ? (
+                        <div className="w-20 shrink-0 overflow-hidden rounded-xl">
+                          <MaterialImage
+                            materialId={activeMaterial.id}
+                            name={activeMaterial.name}
+                          />
+                        </div>
+                      ) : null}
+                      {imageAttachment ? (
+                        attaching && (
+                          <span
+                            className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/30 text-white"
+                            aria-label="Anexando imagem"
+                          >
+                            <Spin />
+                          </span>
+                        )
+                      ) : (
+                        <>
+                          {attaching ? (
+                            <Spin />
+                          ) : (
+                            <Paperclip className="size-4 shrink-0" aria-hidden />
+                          )}
+                          <span className="min-w-0 break-words">
+                            {attaching ? attachmentStatus : activeMaterial?.name}
+                          </span>
+                        </>
+                      )}
+                      {!attaching && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className={
+                            imageAttachment
+                              ? "absolute -right-2 -top-2 size-6 rounded-full border bg-background p-0 shadow-sm hover:bg-muted"
+                              : "ml-auto size-7 shrink-0"
+                          }
+                          aria-label="Remover anexo da conversa"
+                          disabled={busy || !!unsaved || context.isPending}
+                          onClick={() => void changeContext({ material: "" })}
+                        >
+                          <X className="size-3" aria-hidden />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 )}
                 <form
                   onSubmit={(e) => void send(e)}
-                  className="mx-auto mt-5 flex w-full max-w-3xl shrink-0 items-end gap-2 rounded-3xl border bg-muted/50 p-2 shadow-sm focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10"
+                  className="mx-auto mt-5 flex w-full max-w-3xl shrink-0 items-end gap-2 rounded-[28px] border border-border/70 bg-muted/35 p-2.5 shadow-[0_4px_24px_-12px_rgba(0,0,0,0.25)] transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_hsl(var(--primary)/0.08)] sm:gap-3 sm:p-3"
                 >
                   <input
                     ref={attachmentInput}
@@ -405,7 +451,7 @@ export function Assistant() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="mb-1 shrink-0 rounded-full"
+                        className="!size-10 shrink-0 rounded-full border border-border/50 bg-background/60 text-muted-foreground hover:bg-accent hover:text-foreground"
                         aria-label="Anexar arquivo de estudo"
                         disabled={
                           attaching ||
@@ -415,7 +461,7 @@ export function Assistant() {
                           repo.mode === "demo"
                         }
                       >
-                        {attaching ? <Spin /> : <Paperclip className="size-4" aria-hidden />}
+                        {attaching ? <Spin /> : <Plus className="!size-5" aria-hidden />}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
@@ -473,7 +519,7 @@ export function Assistant() {
                     placeholder="Envie uma mensagem…"
                     aria-label="Pergunta"
                     maxLength={4000}
-                    className="min-h-10 max-h-40 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:border-transparent"
+                    className="!min-h-10 max-h-40 resize-none !rounded-none !border-0 !bg-transparent !bg-none px-1 py-2.5 !font-sans text-sm leading-5 !shadow-none !backdrop-blur-none placeholder:text-muted-foreground/75 focus-visible:!border-transparent focus-visible:!ring-0 sm:text-[15px]"
                     disabled={status === "checking"}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -486,7 +532,7 @@ export function Assistant() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="mb-1 shrink-0"
+                      className="h-10 shrink-0 rounded-full border-border/60 bg-background/60 px-3"
                       onClick={() => abort.current?.abort()}
                     >
                       <Square className="size-3" aria-hidden /> Parar
@@ -495,7 +541,7 @@ export function Assistant() {
                     <Button
                       type="submit"
                       aria-label="Enviar"
-                      className="mb-1 h-10 shrink-0 rounded-xl bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+                      className="!size-10 shrink-0 rounded-full bg-foreground p-0 text-background shadow-none transition-[background-color,transform,opacity] hover:bg-foreground/85 active:scale-95 disabled:bg-foreground/10 disabled:text-muted-foreground disabled:opacity-100"
                       disabled={
                         status !== "ready" ||
                         attaching ||
@@ -507,7 +553,7 @@ export function Assistant() {
                         !!conversations.error
                       }
                     >
-                      <Send className="size-4" aria-hidden />
+                      <ArrowUp className="!size-5" strokeWidth={2.25} aria-hidden />
                     </Button>
                   )}
                 </form>

@@ -135,7 +135,7 @@ it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", asy
   expect(
     files.some((row) => row.material_id === material?.id && row.original_name === file.name),
   ).toBe(true);
-  expect(screen.getByText(file.name)).toBeInTheDocument();
+  expect(screen.queryByText(file.name)).not.toBeInTheDocument();
   expect(await screen.findByAltText(file.name)).toHaveAttribute("src", "blob:photo");
   fireEvent.change(screen.getByPlaceholderText("Envie uma mensagem…"), {
     target: { value: "Explique a foto" },

@@ -326,6 +326,42 @@ describe("API autenticada de estudos", () => {
     expect(mocks.get).toHaveBeenCalledTimes(2);
     expect(mocks.list).toHaveBeenCalledWith("material_files", expect.any(Object));
   });
+  it("gera podcast com múltiplas fontes autorizadas, formato e foco", async () => {
+    const second = "22222222-2222-4222-8222-222222222222";
+    mocks.profile.mockResolvedValue({ course: "Informática para Internet" });
+    mocks.get.mockImplementation(async (_table, key) => ({
+      id: key,
+      name: key === id ? "HTML" : "CSS",
+      content: key === id ? "HTML organiza a estrutura." : "CSS define a apresentação.",
+    }));
+    const response = await handleAssistant(
+      request({
+        action: "generate",
+        tool: "podcast",
+        material_ids: [id, second, id],
+        podcast_format: "debate",
+        podcast_focus: "Compare estrutura e apresentação",
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.get).toHaveBeenCalledTimes(2);
+    const call = mocks.stream.mock.calls[0]![0];
+    expect(call.instructions).toContain("exclusivamente os materiais selecionados");
+    expect(JSON.stringify(call.messages)).toContain("HTML organiza a estrutura.");
+    expect(JSON.stringify(call.messages)).toContain("CSS define a apresentação.");
+    expect(JSON.stringify(call.messages)).toContain("não crie falsa equivalência");
+    expect(JSON.stringify(call.messages)).toContain("Compare estrutura e apresentação");
+  });
+  it("recusa fontes de podcast inacessíveis antes de chamar ou cobrar o provedor", async () => {
+    mocks.profile.mockResolvedValue({ course: "Informática para Internet" });
+    mocks.get.mockResolvedValue(null);
+    const response = await handleAssistant(
+      request({ action: "generate", tool: "podcast", material_ids: [id] }),
+    );
+    expect(response.status).toBe(404);
+    expect(mocks.stream).not.toHaveBeenCalled();
+    expect(mocks.reserve).not.toHaveBeenCalled();
+  });
   it("recusa documento adicional inacessível e limite conjunto antes do provedor", async () => {
     mocks.get.mockResolvedValueOnce(null);
     const body = { messages: [{ role: "user", content: "Compare" }], material_ids: [id] };

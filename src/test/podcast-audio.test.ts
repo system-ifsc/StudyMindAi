@@ -1,0 +1,156 @@
+// @vitest-environment node
+import { afterEach, expect, it, vi } from "vitest";
+import { podcastAudio } from "@/lib/ai/podcast-audio.server";
+import { createMemoryRepo } from "@/lib/repo/memory";
+import { demoSeed } from "@/lib/repo/demo-seed";
+const usage = vi.hoisted(() => ({ reserve: vi.fn(), finalize: vi.fn() }));
+vi.mock("@/lib/ai/usage.server", () => ({
+  usageConfigured: () => true,
+  reserveUsage: usage.reserve,
+}));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+it("gera WAV real pelo servidor e reutiliza áudio privado sem nova cobrança", async () => {
+  vi.stubEnv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai");
+  vi.stubEnv("AI_API_KEY", "server-only-key");
+  vi.stubEnv("AI_MODEL", "gemini-test");
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [], material_files: [] }));
+  const id = crypto.randomUUID();
+  await repo.insert("materials", {
+    id,
+    kind: "md",
+    name: "HTML",
+    content: "Apresentador: O que é HTML? Tutor: HTML estrutura uma página.",
+    folder: "Podcasts",
+  });
+  const network = vi.fn().mockResolvedValue(
+    Response.json({
+      candidates: [
+        {
+          finishReason: "STOP",
+          content: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "audio/L16;codec=pcm;rate=24000",
+                  data: Buffer.alloc(24000).toString("base64"),
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  vi.stubGlobal("fetch", network);
+  usage.reserve.mockResolvedValue(usage.finalize);
+  const audio = await podcastAudio(
+    { material_id: id, part: 0 },
+    "owner",
+    repo,
+    new AbortController().signal,
+  );
+  expect(audio.type).toBe("audio/wav");
+  const bytes = Buffer.from(await audio.arrayBuffer());
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF");
+  expect(bytes.readUInt32LE(24)).toBe(24000);
+  expect(bytes.readUInt32LE(40)).toBe(24000);
+  const replay = await podcastAudio(
+    { material_id: id, part: 0 },
+    "owner",
+    repo,
+    new AbortController().signal,
+  );
+  expect(replay.size).toBe(audio.size);
+  expect(network).toHaveBeenCalledTimes(1);
+  const requestBody = JSON.parse(network.mock.calls[0]![1].body);
+  expect(
+    requestBody.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs,
+  ).toEqual([
+    { speaker: "Apresentador", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
+    { speaker: "Tutor", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } },
+  ]);
+  expect(usage.reserve).toHaveBeenCalledTimes(1);
+  expect(usage.finalize).toHaveBeenCalledTimes(1);
+});
+it("não envia conteúdo de podcast inexistente nem aceita texto arbitrário do cliente", async () => {
+  const repo = createMemoryRepo(demoSeed);
+  const network = vi.fn();
+  vi.stubGlobal("fetch", network);
+  await expect(
+    podcastAudio(
+      { material_id: crypto.randomUUID(), part: 0, text: "texto externo" },
+      "other",
+      repo,
+      new AbortController().signal,
+    ),
+  ).rejects.toThrow("Podcast não encontrado");
+  expect(network).not.toHaveBeenCalled();
+  expect(usage.reserve).not.toHaveBeenCalled();
+});
+it("recusa áudio truncado e finaliza a cota sem salvar um arquivo incompleto", async () => {
+  vi.stubEnv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai");
+  vi.stubEnv("AI_API_KEY", "private-key");
+  vi.stubEnv("AI_MODEL", "gemini-test");
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [], material_files: [] }));
+  const id = crypto.randomUUID();
+  await repo.insert("materials", {
+    id,
+    kind: "md",
+    name: "HTML",
+    content: "HTML estrutura páginas.",
+    folder: "Podcasts",
+  });
+  usage.reserve.mockResolvedValue(usage.finalize);
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [] } }] }),
+      ),
+  );
+  await expect(
+    podcastAudio(
+      { material_id: id, part: 0 },
+      "truncated-owner",
+      repo,
+      new AbortController().signal,
+    ),
+  ).rejects.toThrow("áudio completo");
+  expect(await repo.list("material_files")).toHaveLength(0);
+  expect(usage.finalize).toHaveBeenCalledTimes(1);
+});
+it("informa a espera sugerida pelo provedor sem repetir uma requisição limitada", async () => {
+  vi.stubEnv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai");
+  vi.stubEnv("AI_API_KEY", "private-key");
+  vi.stubEnv("AI_MODEL", "gemini-test");
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [], material_files: [] }));
+  const id = crypto.randomUUID();
+  await repo.insert("materials", {
+    id,
+    kind: "md",
+    name: "HTML",
+    content: "Tutor: HTML estrutura páginas.",
+    folder: "Podcasts",
+  });
+  usage.reserve.mockResolvedValue(usage.finalize);
+  const network = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json({ error: { details: [{ retryDelay: "32.5s" }] } }, { status: 429 }),
+    );
+  vi.stubGlobal("fetch", network);
+  await expect(
+    podcastAudio({ material_id: id, part: 0 }, "limited-owner", repo, new AbortController().signal),
+  ).rejects.toMatchObject({
+    status: 429,
+    retryAfter: 33,
+    message: expect.stringContaining("33 segundos"),
+  });
+  expect(network).toHaveBeenCalledTimes(1);
+  expect(await repo.list("material_files")).toHaveLength(0);
+});

@@ -10,15 +10,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-primary/25 plasma-action text-primary-foreground shadow-soft hover:bg-primary/90 hover:-translate-y-0.5",
-        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+          "border border-primary/25 plasma-action text-primary-foreground hover:bg-primary/90 hover:-translate-y-0.5",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "glass-control border border-input bg-card shadow-sm hover:bg-accent hover:text-accent-foreground hover:-translate-y-0.5",
+          "glass-control border border-input bg-card hover:bg-accent hover:text-accent-foreground hover:-translate-y-0.5",
         secondary:
-          "glass-control border border-border bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+          "glass-control border border-border bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        hero: "plasma-action text-primary-foreground shadow-elevated hover:opacity-95 hover:-translate-y-0.5 rounded-full",
+        hero: "plasma-action text-primary-foreground hover:opacity-95 hover:-translate-y-0.5 rounded-full",
       },
       size: {
         default: "min-h-11 px-4 py-2 md:min-h-9",

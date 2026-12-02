@@ -1,7 +1,7 @@
 import { useSceneMotion } from "@/hooks/use-scene-motion";
 import { useReveal } from "@/hooks/use-reveal";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowRight, Brain, BookOpen, Check, Timer, Sparkles } from "lucide-react";
+import { ArrowRight, Brain, BookOpen, Check, Timer, Sparkles, CreditCard } from "lucide-react";
 import { auth } from "@/lib/auth/client";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { Button } from "@/components/ui/button";
@@ -126,6 +126,11 @@ function Welcome() {
             </Button>
             <Button asChild variant="ghost" className="welcome-secondary">
               <Link to="/login">Já tenho uma conta</Link>
+            </Button>
+            <Button asChild variant="ghost" className="welcome-secondary">
+              <Link to="/planos">
+                <CreditCard aria-hidden /> Ver planos
+              </Link>
             </Button>
           </div>
         </section>

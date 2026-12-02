@@ -700,3 +700,34 @@ rollback. A comparação preservou os dados originais de 26 tabelas e as políti
 de acesso. O procedimento restrito fica em `scripts/migrate-video-workspace.mjs`;
 os backups e instruções de recuperação permanecem privados em `backups/`.
 Isso não aplica as demais migrações pendentes.
+
+### Áudio dos podcasts
+
+O estúdio de podcast gera o roteiro pelo provedor de IA configurado. Quando há uma
+chave Gemini no servidor, o botão **Ouvir podcast** gera áudio WAV em português pelo
+servidor, sem depender de vozes instaladas no dispositivo. `PODCAST_TTS_MODEL` permite
+configurar o modelo de fala; o padrão é `gemini-2.5-flash-preview-tts`.
+
+O episódio é salvo antes de preparar o áudio. Cada trecho gerado fica nos arquivos
+privados do material pelo contrato Repo e é reutilizado nas próximas reproduções.
+Cada trecho novo consome uma unidade da cota de IA existente; áudio já salvo não
+faz outra chamada ao provedor. As chaves nunca são enviadas ao navegador. Sem esse
+provedor de áudio, a narração local só fica disponível se o dispositivo tiver vozes.
+
+Teste real de geração, salvamento, áudio WAV, pausa e continuação no navegador:
+
+```bash
+PODCAST_REAL_TEST=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/caminho/chrome node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --maxWorkers=1 src/test/podcast-real.test.ts
+```
+
+O episódio criado no estúdio é salvo automaticamente. O reprodutor permite pausar,
+continuar, voltar e avançar entre trechos, além de navegar pelo roteiro segmentado.
+**Baixar áudio completo** prepara os trechos restantes e reúne o WAV no navegador;
+o download pode ser cancelado e os trechos já salvos são reaproveitados. A biblioteca
+permite buscar episódios pelo título. O roteiro também pode ser copiado e impresso
+ou salvo em PDF pelo diálogo de impressão do dispositivo.
+
+Se o provedor estiver limitado ou indisponível e o dispositivo tiver uma voz instalada,
+o estúdio oferece **Ouvir com voz do dispositivo**. Essa alternativa não faz novas
+chamadas de IA. A velocidade pode ser ajustada durante a reprodução; a navegação por
+vozes locais aplica a nova velocidade às falas seguintes.

@@ -41,6 +41,25 @@ import {
 import { useAssistantSession } from "@/hooks/use-assistant-session";
 
 export function Assistant() {
+  const workspace = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const shell = workspace.current?.closest<HTMLElement>(".assistant-shell");
+    if (!shell) return;
+    const viewport = window.visualViewport;
+    const fitViewport = () =>
+      shell.style.setProperty(
+        "--assistant-viewport-height",
+        `${viewport?.height ?? window.innerHeight}px`,
+      );
+    fitViewport();
+    viewport?.addEventListener("resize", fitViewport);
+    window.addEventListener("resize", fitViewport);
+    return () => {
+      viewport?.removeEventListener("resize", fitViewport);
+      window.removeEventListener("resize", fitViewport);
+      shell.style.removeProperty("--assistant-viewport-height");
+    };
+  }, []);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const photosInput = useRef<HTMLInputElement>(null);
@@ -132,10 +151,13 @@ export function Assistant() {
           onCapture={(file) => void attach(file)}
         />
       )}
-      <div className="assistant-workspace flex min-h-0 min-w-0 flex-1">
+      <div ref={workspace} className="assistant-workspace flex min-h-0 min-w-0 flex-1">
         <div className="assistant-main flex min-h-0 min-w-0 flex-1 flex-col">
           {status === "off" ? (
-            <div role="status" className="flex gap-3 rounded-2xl border bg-surface p-5 text-sm">
+            <div
+              role="status"
+              className="flex max-h-[16dvh] shrink-0 gap-3 overflow-y-auto rounded-2xl border bg-surface p-3 text-sm"
+            >
               <Info className="mt-0.5 size-4 text-primary" aria-hidden />
               <p>
                 {repo.mode === "demo"
@@ -163,134 +185,131 @@ export function Assistant() {
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col px-4 pb-3 pt-3 sm:px-6">
-                <div
-                  className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain pr-1 [&>div]:max-w-3xl"
-                  ref={transcript}
-                  onScroll={(event) => {
-                    const el = event.currentTarget;
-                    followMessages.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-                  }}
-                  role="log"
-                  aria-label="Conversa de estudo"
-                  aria-live="polite"
-                  aria-busy={busy}
-                >
-                  {msgs.length === 0 && (
-                    <div className="flex h-full min-h-40 items-center justify-center px-4 text-center">
-                      <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                        Como posso ajudar?
-                      </h2>
-                    </div>
-                  )}
-                  {msgs.map((m) => (
-                    <div
-                      key={m.id}
-                      className={
-                        m.role === "user"
-                          ? "ml-auto max-w-[92%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-4 py-3 text-sm leading-relaxed text-foreground sm:max-w-[85%]"
-                          : "mx-auto w-full max-w-3xl break-words px-1 py-4 text-sm leading-relaxed sm:px-4"
-                      }
-                    >
-                      {m.role === "user" &&
-                        m.sources
-                          ?.filter((source) => source.id && detectKind(source.name) === "image")
-                          .map((source) => (
-                            <div key={source.id} className="mb-3">
-                              <MaterialImage materialId={source.id!} name={source.name} />
-                            </div>
-                          ))}
-                      {m.role === "assistant" ? <MarkdownContent content={m.content} /> : m.content}
-                      {m.role === "assistant" && (
-                        <div className="mt-3 flex flex-wrap gap-1 border-t pt-2">
-                          <CopyText text={m.content} />
-                          {m.id === msgs.at(-1)?.id && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={busy || !!unsaved || status !== "ready"}
-                              onClick={(e) => {
-                                const previous = msgs
-                                  .slice(
-                                    0,
-                                    msgs.findIndex((row) => row.id === m.id),
-                                  )
-                                  .filter((row) => row.role === "user")
-                                  .at(-1);
-                                if (previous) void send(e, previous.content);
-                              }}
-                            >
-                              <RotateCcw className="size-3" />
-                              Regenerar
-                            </Button>
+              <div
+                className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-6 [&>div]:mx-auto [&>div]:max-w-3xl"
+                ref={transcript}
+                onScroll={(event) => {
+                  const el = event.currentTarget;
+                  followMessages.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                }}
+                role="log"
+                aria-label="Conversa de estudo"
+                aria-live="polite"
+                aria-busy={busy}
+              >
+                {msgs.length === 0 && (
+                  <div className="flex h-full min-h-40 items-center justify-center px-4 text-center">
+                    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                      Como posso ajudar?
+                    </h2>
+                  </div>
+                )}
+                {msgs.map((m) => (
+                  <div
+                    key={m.id}
+                    className={
+                      m.role === "user"
+                        ? "ml-auto max-w-[92%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-4 py-3 text-sm leading-relaxed text-foreground sm:max-w-[85%]"
+                        : "mx-auto w-full max-w-3xl break-words px-1 py-4 text-sm leading-relaxed sm:px-4"
+                    }
+                  >
+                    {m.role === "user" &&
+                      m.sources
+                        ?.filter((source) => source.id && detectKind(source.name) === "image")
+                        .map((source) => (
+                          <div key={source.id} className="mb-3">
+                            <MaterialImage materialId={source.id!} name={source.name} />
+                          </div>
+                        ))}
+                    {m.role === "assistant" ? <MarkdownContent content={m.content} /> : m.content}
+                    {m.role === "assistant" && (
+                      <div className="mt-3 flex flex-wrap gap-1 border-t pt-2">
+                        <CopyText text={m.content} />
+                        {m.id === msgs.at(-1)?.id && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy || !!unsaved || status !== "ready"}
+                            onClick={(e) => {
+                              const previous = msgs
+                                .slice(
+                                  0,
+                                  msgs.findIndex((row) => row.id === m.id),
+                                )
+                                .filter((row) => row.role === "user")
+                                .at(-1);
+                              if (previous) void send(e, previous.content);
+                            }}
+                          >
+                            <RotateCcw className="size-3" />
+                            Regenerar
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={rate.isPending || feedback.isLoading || !!feedback.error}
+                          aria-pressed={
+                            feedback.data?.some((f) => f.message_id === m.id && f.rating === 1) ??
+                            false
+                          }
+                          onClick={() => rate.mutate({ messageId: m.id, rating: 1 })}
+                        >
+                          Útil
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={rate.isPending || feedback.isLoading || !!feedback.error}
+                          aria-pressed={
+                            feedback.data?.some((f) => f.message_id === m.id && f.rating === -1) ??
+                            false
+                          }
+                          onClick={() => rate.mutate({ messageId: m.id, rating: -1 })}
+                        >
+                          Precisa melhorar
+                        </Button>
+                      </div>
+                    )}
+                    {m.role === "assistant" &&
+                      Array.isArray(m.sources) &&
+                      m.sources.some((source) => detectKind(source.name) !== "image") && (
+                        <div className="mt-3 border-t pt-2 text-xs text-muted-foreground">
+                          Material fornecido como contexto:{" "}
+                          {m.sources
+                            .map((s, index) =>
+                              detectKind(s.name) !== "image" ? `[${index + 1}] ${s.name}` : null,
+                            )
+                            .filter(Boolean)
+                            .join(", ")}
+                          . Confira a resposta no original.
+                          {m.sources.map(
+                            (source, index) =>
+                              source.id &&
+                              detectKind(source.name) !== "image" && (
+                                <SourcePreview
+                                  key={`${source.id}-${index}`}
+                                  materialId={source.id}
+                                  title={`[${index + 1}] ${source.name}`}
+                                  excerpt={source.excerpt}
+                                />
+                              ),
                           )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={rate.isPending || feedback.isLoading || !!feedback.error}
-                            aria-pressed={
-                              feedback.data?.some((f) => f.message_id === m.id && f.rating === 1) ??
-                              false
-                            }
-                            onClick={() => rate.mutate({ messageId: m.id, rating: 1 })}
-                          >
-                            Útil
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={rate.isPending || feedback.isLoading || !!feedback.error}
-                            aria-pressed={
-                              feedback.data?.some(
-                                (f) => f.message_id === m.id && f.rating === -1,
-                              ) ?? false
-                            }
-                            onClick={() => rate.mutate({ messageId: m.id, rating: -1 })}
-                          >
-                            Precisa melhorar
-                          </Button>
                         </div>
                       )}
-                      {m.role === "assistant" &&
-                        Array.isArray(m.sources) &&
-                        m.sources.some((source) => detectKind(source.name) !== "image") && (
-                          <div className="mt-3 border-t pt-2 text-xs text-muted-foreground">
-                            Material fornecido como contexto:{" "}
-                            {m.sources
-                              .map((s, index) =>
-                                detectKind(s.name) !== "image" ? `[${index + 1}] ${s.name}` : null,
-                              )
-                              .filter(Boolean)
-                              .join(", ")}
-                            . Confira a resposta no original.
-                            {m.sources.map(
-                              (source, index) =>
-                                source.id &&
-                                detectKind(source.name) !== "image" && (
-                                  <SourcePreview
-                                    key={`${source.id}-${index}`}
-                                    materialId={source.id}
-                                    title={`[${index + 1}] ${source.name}`}
-                                    excerpt={source.excerpt}
-                                  />
-                                ),
-                            )}
-                          </div>
-                        )}
-                    </div>
-                  ))}
-                  {partial && (
-                    <div className="rounded-2xl bg-muted/20 p-4 text-sm">
-                      <MarkdownContent content={partial} />
-                    </div>
-                  )}
-                  {busy && (
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Spin />
-                      Pensando…
-                    </p>
-                  )}
-                </div>
+                  </div>
+                ))}
+                {partial && (
+                  <div className="rounded-2xl bg-muted/20 p-4 text-sm">
+                    <MarkdownContent content={partial} />
+                  </div>
+                )}
+                {busy && (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Spin />
+                    Pensando…
+                  </p>
+                )}
                 {!busy && !unsaved && msgs.at(-1)?.role === "user" && status === "ready" && (
                   <Button
                     className="mt-3 self-start"
@@ -346,13 +365,18 @@ export function Assistant() {
                     {error}
                   </p>
                 )}
+              </div>
+              <div
+                className="assistant-composer shrink-0 px-4 pb-3 pt-3 sm:px-6"
+                aria-label="Escrever mensagem"
+              >
                 {(attaching || activeMaterial) && (
                   <div
                     role="status"
                     className={
                       imageAttachment
-                        ? "mx-auto mt-3 w-full max-w-3xl"
-                        : "mx-auto mt-3 flex w-full max-w-3xl items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+                        ? "mx-auto mb-3 max-h-28 w-full max-w-3xl overflow-y-auto p-2"
+                        : "mx-auto mb-3 flex max-h-28 w-full max-w-3xl items-center gap-2 overflow-y-auto rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
                     }
                   >
                     <div
@@ -419,7 +443,7 @@ export function Assistant() {
                 )}
                 <form
                   onSubmit={(e) => void send(e)}
-                  className="mx-auto mt-5 flex w-full max-w-3xl shrink-0 items-end gap-2 rounded-[28px] border border-border/70 bg-muted/35 p-2.5 shadow-[0_4px_24px_-12px_rgba(0,0,0,0.25)] transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_hsl(var(--primary)/0.08)] sm:gap-3 sm:p-3"
+                  className="mx-auto flex w-full max-w-3xl shrink-0 items-end gap-2 rounded-[28px] border border-border/70 bg-muted/35 p-2.5 shadow-[0_4px_24px_-12px_rgba(0,0,0,0.25)] transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_hsl(var(--primary)/0.08)] sm:gap-3 sm:p-3"
                 >
                   <input
                     ref={attachmentInput}

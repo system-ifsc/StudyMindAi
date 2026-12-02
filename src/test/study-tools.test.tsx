@@ -401,3 +401,41 @@ it("abre a citação literal no contexto do documento salvo", async () => {
   await screen.findByRole("dialog");
   await waitFor(() => expect(document.querySelector("mark")?.textContent).toBe(material.content));
 });
+
+it("gera por tema sem upload ou material e inicia com os cartões salvos", async () => {
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), flashcards: [], materials: [] }));
+  const saved = vi.fn();
+  ai.request.mockResolvedValue({
+    output: {
+      type: "flashcards",
+      cards: [
+        {
+          front: "O que é fotossíntese?",
+          back: "Conversão de energia luminosa em energia química.",
+        },
+      ],
+    },
+  });
+  mount(
+    <StudyTools
+      topicOnly
+      initialAction="flashcards"
+      allowed={["flashcards"]}
+      onCardsSaved={saved}
+    />,
+    repo,
+  );
+  expect(screen.queryByLabelText("Material de origem")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Envie seu material")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("O que você quer aprender?"), {
+    target: { value: "Fotossíntese" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Gerar com IA" }));
+  await screen.findByLabelText("Pergunta do cartão 1");
+  expect(ai.request).toHaveBeenCalledWith(expect.objectContaining({ topic: "Fotossíntese" }));
+  expect(ai.request.mock.calls[0]?.[0]).not.toHaveProperty("material");
+  fireEvent.click(screen.getByRole("button", { name: "Salvar e começar a estudar" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledWith([expect.any(String)]));
+  expect(await repo.list("materials")).toHaveLength(0);
+  expect(await repo.list("flashcards")).toHaveLength(1);
+});

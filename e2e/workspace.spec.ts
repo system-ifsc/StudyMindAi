@@ -43,6 +43,7 @@ test("registra dificuldade, revisita erros e mantém histórico após recarregar
     },
   });
   await open(page, "flashcards");
+  await page.getByRole("button", { name: "Revisar", exact: true }).click();
   await page.getByRole("button", { name: "Mostrar resposta", exact: true }).first().click();
   await page.getByRole("button", { name: "Errei", exact: true }).click();
   await expect(page.getByText("Tudo revisado por hoje")).toBeVisible();

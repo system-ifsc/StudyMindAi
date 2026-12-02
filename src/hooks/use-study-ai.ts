@@ -6,6 +6,7 @@ import { useRepo } from "./use-data";
 export function useStudyAI() {
   const repo = useRepo();
   const [status, setStatus] = useState<"checking" | "ready" | "off">("checking");
+  const [podcastAudio, setPodcastAudio] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -17,8 +18,11 @@ export function useStudyAI() {
     }
     fetch("/api/assistant")
       .then((r) => r.json())
-      .then((j: { configured?: boolean }) => {
-        if (active) setStatus(j.configured ? "ready" : "off");
+      .then((j: { configured?: boolean; podcastAudio?: boolean }) => {
+        if (active) {
+          setStatus(j.configured ? "ready" : "off");
+          setPodcastAudio(Boolean(j.podcastAudio));
+        }
       })
       .catch(() => {
         if (active) setStatus("off");
@@ -65,6 +69,7 @@ export function useStudyAI() {
   }
   return {
     status,
+    podcastAudio,
     busy,
     error,
     request,

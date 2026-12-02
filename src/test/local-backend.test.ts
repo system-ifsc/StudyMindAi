@@ -555,3 +555,32 @@ it("persiste ano escolar no SQLite e rejeita semestre inválido sem alterar o pe
   expect((await createLocalRepo(ownerB).getProfile()).education).toEqual(education);
   await createLocalRepo(ownerB).updateProfile({ education: previous.education ?? null });
 });
+
+it("salva organização dos cartões apenas no Repo do proprietário", async () => {
+  const repo = createLocalRepo(ownerA),
+    other = createLocalRepo(ownerB);
+  const id = crypto.randomUUID();
+  await repo.insert("flashcards", {
+    id,
+    front: "Pergunta",
+    back: "Resposta",
+    subject_id: null,
+    due_date: "2026-11-30",
+    interval_days: 0,
+    ease: 2.5,
+    reps: 0,
+    collection: "Biologia",
+    folder: "Revisão",
+    favorite: true,
+    position: 2,
+  });
+  expect(await repo.get("flashcards", id)).toMatchObject({
+    collection: "Biologia",
+    favorite: true,
+    position: 2,
+  });
+  expect(await other.get("flashcards", id)).toBeNull();
+  await expect(other.update("flashcards", id, { collection: "Outra conta" })).rejects.toThrow();
+  await expect(repo.update("flashcards", id, { position: -1 })).rejects.toThrow();
+  await repo.remove("flashcards", id);
+});

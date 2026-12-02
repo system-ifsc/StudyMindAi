@@ -1,6 +1,7 @@
 import { academicProfileSchema } from "./academic";
 import { educationSchema } from "./education";
 import { z } from "zod";
+import { cardOrganizationSchema } from "./flashcards";
 
 const uuid = z.string().uuid();
 const date = z.iso.date();
@@ -66,6 +67,7 @@ export const backupSchema = z
         z.object({
           id: uuid,
           subject_id: uuid.nullable(),
+          ...cardOrganizationSchema.shape,
           front: z.string().min(1).max(1000),
           back: z.string().min(1).max(3000),
           due_date: date,

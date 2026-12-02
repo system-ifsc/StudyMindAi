@@ -169,6 +169,62 @@ import {
 import { generationRequestSchema, gradeRequestSchema } from "@/lib/core/assistant";
 import { assistantRequestSchema } from "@/lib/core/assistant";
 import { COURSES, findCourse, requireCourse, questionsForCourse } from "@/lib/core/courses";
+import {
+  COMMERCIAL_CONFIG,
+  canUseStorage,
+  individualPrice,
+  institutionalQuote,
+  institutionalMonthlyPrice,
+  pilotStatus,
+} from "@/lib/core/commercial";
+
+describe("regras comerciais determinísticas", () => {
+  it("calcula os preços individuais anuais e preserva o total das parcelas", () => {
+    expect(individualPrice("premium", "annual_installments")).toMatchObject({
+      totalCents: 29_900,
+      discountCents: 5_980,
+    });
+    expect(individualPrice("premium", "annual_upfront")).toMatchObject({
+      totalCents: 28_405,
+      discountCents: 7_475,
+    });
+    expect(individualPrice("premium_plus", "annual_upfront").totalCents).toBe(47_405);
+    for (const plan of ["premium", "premium_plus"] as const)
+      for (const period of ["annual_installments", "annual_upfront"] as const) {
+        const quote = individualPrice(plan, period);
+        expect(quote.installments.reduce((sum, value) => sum + value, 0)).toBe(quote.totalCents);
+      }
+  });
+
+  it("aplica as faixas B2B e o desconto adicional somente quando elegível", () => {
+    expect(institutionalMonthlyPrice("premium", 30)).toBe(2_490);
+    expect(institutionalQuote("premium", 30, true)).toMatchObject({
+      totalCents: 747_000,
+      additionalDiscountCents: 0,
+    });
+    expect(institutionalQuote("premium", 40, true)).toMatchObject({
+      totalCents: 946_200,
+      additionalDiscountCents: 49_800,
+    });
+    expect(institutionalQuote("premium", 40, false)).toMatchObject({
+      totalCents: 996_000,
+      additionalDiscountCents: 0,
+    });
+    const quote = institutionalQuote("premium", 40, true);
+    expect(quote.eligible && quote.installments.reduce((sum, value) => sum + value, 0)).toBe(
+      946_200,
+    );
+    expect(institutionalQuote("premium", 24, true).eligible).toBe(false);
+  });
+
+  it("mantém limites de piloto, créditos e armazenamento no núcleo", () => {
+    expect(COMMERCIAL_CONFIG.pilot.maxStudents).toBe(30);
+    expect(pilotStatus("2026-01-01", new Date("2026-01-30T12:00:00Z")).active).toBe(true);
+    expect(pilotStatus("2026-01-01", new Date("2026-02-01T00:00:00Z")).expired).toBe(true);
+    expect(canUseStorage(900, 100, 1_000)).toBe(true);
+    expect(canUseStorage(900, 101, 1_000)).toBe(false);
+  });
+});
 
 describe("catálogo de cursos", () => {
   it("oferece exercícios específicos para cada curso sem misturar áreas", () => {
@@ -1741,4 +1797,415 @@ describe("isolamento do curso escolhido", () => {
     ).toEqual([]);
     expect(visibleEducationSubjects([row], profile)).toEqual([]);
   });
+});
+
+// Flashcard rules stay deterministic and independent from React or the provider.
+import {
+  importCards,
+  exportCards,
+  shuffled,
+  sameAnswer,
+  cardOptions,
+  filterFlashcards,
+  flashcardStats,
+  practiceQueue,
+} from "@/lib/core/flashcards";
+import type { Flashcard as PracticeCard } from "@/lib/core/types";
+const practiceCard = (id: string, back = "Resposta"): PracticeCard => ({
+  id,
+  front: `Pergunta ${id}`,
+  back,
+  subject_id: null,
+  due_date: "2026-11-30",
+  interval_days: 0,
+  ease: 2.5,
+  reps: 0,
+});
+describe("flashcard collection and practice rules", () => {
+  it("parses multiline quoted CSV and validates every row before saving", () => {
+    expect(
+      importCards(
+        'front,back,collection,folder\n"Por quê?","Uma frase,\ncom detalhe",Biologia,Células',
+        "csv",
+      ),
+    ).toEqual([
+      {
+        front: "Por quê?",
+        back: "Uma frase,\ncom detalhe",
+        collection: "Biologia",
+        folder: "Células",
+      },
+    ]);
+    expect(() => importCards('"unclosed,test', "csv")).toThrow();
+    expect(() => importCards("Pergunta\t", "txt")).toThrow();
+    expect(() =>
+      importCards(JSON.stringify([{ front: "a", back: "b", favorite: "yes" }]), "json"),
+    ).toThrow();
+  });
+  it("exports portable content without IDs, ownership, or study history", () => {
+    const card = {
+      ...practiceCard("private-id", '=HYPERLINK("url")'),
+      collection: "Coleção",
+      reviews: [{ grade: 2 as const, on: "2026-11-30" }],
+    };
+    expect(JSON.parse(exportCards([card], "json"))[0]).not.toHaveProperty("id");
+    expect(exportCards([card], "json")).not.toContain("reviews");
+    expect(exportCards([card], "csv")).toContain("'=HYPERLINK");
+    expect(importCards(exportCards([card], "json"), "json")[0]?.collection).toBe("Coleção");
+  });
+  it("shuffles without mutation or lost cards and is reproducible", () => {
+    const original = [1, 2, 3, 4, 5];
+    expect(shuffled(original, 42)).toEqual(shuffled(original, 42));
+    expect(shuffled(original, 42).sort()).toEqual(original);
+    expect(original).toEqual([1, 2, 3, 4, 5]);
+  });
+  it("compares lexical answers without claiming semantic understanding", () => {
+    expect(sameAnswer("  CÉLULA! ", "célula")).toBe(true);
+    expect(sameAnswer("não", "sim")).toBe(false);
+    expect(sameAnswer("!!!", "???")).toBe(false);
+    expect(sameAnswer("cem", "100")).toBe(false);
+  });
+  it("deduplicates alternatives and keeps the correct answer exactly once", () => {
+    const card = practiceCard("a");
+    const options = cardOptions(card, [card, practiceCard("b"), practiceCard("c", "Outra")], 42);
+    expect(options).toHaveLength(2);
+    expect(options.filter((v) => v === card.back)).toHaveLength(1);
+    expect(cardOptions(card, [card], 1)).toEqual([card.back]);
+  });
+  it("prioritizes mistakes and computes mastery from latest actual reviews", () => {
+    const right = { ...practiceCard("a"), reviews: [{ grade: 2 as const, on: "2026-11-29" }] };
+    const wrong = {
+      ...practiceCard("b"),
+      favorite: true,
+      collection: "Ciências",
+      reviews: [{ grade: 0 as const, on: "2026-11-30" }],
+    };
+    expect(practiceQueue([right, wrong])[0]?.id).toBe("b");
+    expect(filterFlashcards([right, wrong], "ciencias", "Ciências", true)).toEqual([wrong]);
+    expect(flashcardStats([right, wrong])).toMatchObject({
+      mastery: 50,
+      studied: 2,
+      correct: 1,
+      errors: 1,
+    });
+    expect(flashcardStats([]).mastery).toBe(0);
+  });
+});
+
+import { swapPuzzle, adaptiveRetry } from "@/lib/core/flashcards";
+it("preserva sinais e decimais na correção matemática local", () => {
+  expect(sameAnswer("-1", "1")).toBe(false);
+  expect(sameAnswer("1,5", "15")).toBe(false);
+  expect(sameAnswer("1,5", "1.5")).toBe(true);
+});
+it("permite mover apenas peças liberadas e limita repetição adaptativa", () => {
+  const pieces = [2, 0, 1];
+  expect(swapPuzzle(pieces, 0, 1, 1)).toEqual(pieces);
+  expect(swapPuzzle(pieces, 1, 2, 2)).toEqual([2, 1, 0]);
+  expect(pieces).toEqual([2, 0, 1]);
+  const card = practiceCard("a");
+  expect(adaptiveRetry([card], card, true)).toHaveLength(1);
+  expect(adaptiveRetry([card], card, false)).toHaveLength(2);
+  expect(adaptiveRetry([card, card, card], card, false)).toHaveLength(3);
+});
+
+import { flashcardCollections } from "@/lib/core/flashcards";
+it("agrupa coleções reais sem misturar disciplinas nem cartões sem coleção", () => {
+  const cards = [
+    { ...practiceCard("a"), subject_id: "subject-a", collection: "Revisão" },
+    { ...practiceCard("b"), subject_id: "subject-b", collection: "Revisão" },
+    { ...practiceCard("c"), subject_id: "subject-a", collection: "" },
+  ];
+  const sets = flashcardCollections(
+    cards,
+    [
+      { id: "subject-a", name: "Biologia" },
+      { id: "subject-b", name: "Química" },
+    ],
+    "2026-11-30",
+  );
+  expect(sets).toHaveLength(3);
+  expect(sets.find((set) => set.name === "Biologia")?.cards.map((c) => c.id)).toEqual(["c"]);
+  expect(filterFlashcards(cards, "", "", false, true).map((c) => c.id)).toEqual(["c"]);
+  expect(filterFlashcards(cards, "", "", false)).toHaveLength(3);
+});
+
+import { flashcardHome } from "@/lib/core/flashcards";
+it("a central de flashcards usa revisões reais e não inventa atividades recentes", () => {
+  expect(flashcardHome([], [], "2026-11-30")).toEqual({ recent: null, due: 0 });
+  const card = {
+    id: "home-card",
+    subject_id: null,
+    collection: "Biologia",
+    front: "Q",
+    back: "A",
+    due_date: "2026-11-30",
+    interval_days: 1,
+    ease: 2.5,
+    reps: 1,
+    reviews: [{ grade: 2 as const, on: "2026-11-29" }],
+  };
+  const result = flashcardHome([card], [], "2026-11-30");
+  expect(result.due).toBe(1);
+  expect(result.recent?.name).toBe("Biologia");
+  expect(result.recent?.mastery).toBe(100);
+  expect(flashcardHome([{ ...card, reviews: [] }], [], "2026-11-30").recent).toBeNull();
+});
+
+import { practiceSelection, trueFalsePrompt, flashcardSessionMinutes } from "@/lib/core/flashcards";
+it("a revisão inteligente seleciona apenas cartões vencidos sem alterar a biblioteca", () => {
+  const due = { ...practiceCard("due"), due_date: "2026-11-29" };
+  const later = { ...practiceCard("later"), due_date: "2026-12-01" };
+  const cards = [later, due];
+  expect(practiceSelection(cards, "review", "2026-11-30", 42)).toEqual([due]);
+  expect(cards).toEqual([later, due]);
+  expect(practiceSelection([later], "review", "2026-11-30", 42)).toEqual([]);
+  expect(practiceSelection(cards, "cards", "2026-11-30", 42)).toHaveLength(2);
+});
+it("verdadeiro ou falso usa alternativas distintas e funciona com um único cartão", () => {
+  const first = practiceCard("a", "Primeira resposta");
+  const second = practiceCard("b", "Outra resposta");
+  expect(trueFalsePrompt(first, [first, second], 1)).toEqual({
+    answer: second.back,
+    correct: false,
+  });
+  expect(trueFalsePrompt(first, [first, second], 2)).toEqual({ answer: first.back, correct: true });
+  expect(trueFalsePrompt(first, [first], 1)).toEqual({ answer: first.back, correct: true });
+  expect(trueFalsePrompt(first, [first, { ...second, back: first.back }], 1).correct).toBe(true);
+});
+it("a sessão arredonda minutos e limita duração sem produzir valores negativos", () => {
+  expect(flashcardSessionMinutes(1000, 2000)).toBe(1);
+  expect(flashcardSessionMinutes(1000, 62000)).toBe(2);
+  expect(flashcardSessionMinutes(1000, 0)).toBe(1);
+  expect(flashcardSessionMinutes(0, 999999999)).toBe(480);
+});
+
+it("gera estudo por tema sem material e mantém o modo baseado em fonte", async () => {
+  const { studyPrompt } = await import("@/lib/core/study-tools");
+  expect(
+    generationRequestSchema.safeParse({
+      action: "generate",
+      tool: "flashcards",
+      topic: "Fotossíntese",
+    }).success,
+  ).toBe(true);
+  expect(
+    generationRequestSchema.safeParse({ action: "generate", tool: "flashcards", topic: " " })
+      .success,
+  ).toBe(false);
+  expect(studyPrompt("flashcards", 5, 3, "standard", "Fotossíntese")).toContain(
+    "conhecimento geral consolidado",
+  );
+  expect(studyPrompt("flashcards", 5)).toContain("Use exclusivamente o material fornecido");
+});
+
+it("prepara roteiro de podcast sem marcações e sem perder texto entre trechos", async () => {
+  const { podcastSegments } = await import("@/lib/core/podcast");
+  expect(podcastSegments("  ")).toEqual([]);
+  expect(podcastSegments("## Introdução\n**Tutor:** Veja [o Sol](https://example.com).")).toEqual([
+    "Introdução Tutor: Veja o Sol.",
+  ]);
+  const text = "Uma explicação clara sobre o sistema solar. ".repeat(40).trim();
+  const segments = podcastSegments(text);
+  expect(segments.length).toBeGreaterThan(1);
+  expect(segments.every((s) => s.length <= 220)).toBe(true);
+  expect(segments.join(" ")).toBe(text);
+});
+
+it("podcast usa apenas conteúdos do curso e semestre ativos e separa a biblioteca", async () => {
+  const { podcastStudyContext, currentPodcasts } = await import("@/lib/core/podcast");
+  const { academicProfileSchema } = await import("@/lib/core/academic");
+  const { demoSeed } = await import("@/lib/repo/demo-seed");
+  const seed = demoSeed();
+  const identity = {
+    institution: "Instituto",
+    campus: "Centro",
+    course: "Informática para Internet",
+    modality: "Subsequente",
+    phase: 1,
+  };
+  const subject = {
+    code: "WEB1",
+    name: "Desenvolvimento Web",
+    phase: 1,
+    hours: 60,
+    syllabus: "Fundamentos de páginas web",
+    contents: ["HTML", "CSS"],
+    objectives: [],
+    competencies: [],
+    bibliography: [],
+    prerequisites: [],
+    evidence: "Disciplina do primeiro semestre",
+  };
+  const academic = academicProfileSchema.parse({
+    identity,
+    document: {
+      id: "ppc",
+      identity_key: "curso",
+      source_url: null,
+      checked_at: "2026-11-30",
+      expires_at: "2026-12-30",
+      official: true,
+      curriculum: {
+        ...identity,
+        version: "2026",
+        effective_from: 2026,
+        subjects: [
+          subject,
+          { ...subject, code: "WEB2", name: "Programação Web", phase: 2, contents: ["JavaScript"] },
+        ],
+      },
+    },
+  });
+  const profile = {
+    ...seed.profile,
+    education: {
+      level: "technical" as const,
+      year: 1,
+      course_name: identity.course,
+      extra_subjects: [],
+    },
+    academic,
+  };
+  const first = podcastStudyContext(profile);
+  expect(first.subjects).toEqual([{ name: "Desenvolvimento Web", topics: ["HTML", "CSS"] }]);
+  const next = { ...profile, education: { ...profile.education, year: 2 } };
+  expect(podcastStudyContext(next).subjects).toEqual([
+    { name: "Programação Web", topics: ["JavaScript"] },
+  ]);
+  expect(
+    podcastStudyContext({
+      ...profile,
+      education: { ...profile.education, course_name: "Administração" },
+    }).subjects,
+  ).toEqual([]);
+  expect(podcastStudyContext({ ...profile, academic: null }).subjects).toEqual([]);
+  const episode = {
+    id: "episode",
+    name: "HTML",
+    kind: "md" as const,
+    content: "Introdução",
+    folder: "Podcasts",
+    academic_key: `${first.scope}podcast`,
+    subject_id: null,
+    user_id: "demo",
+    created_at: "2026-11-30",
+  };
+  expect(currentPodcasts([episode], profile)).toEqual([episode]);
+  expect(currentPodcasts([episode], next)).toEqual([]);
+  expect(currentPodcasts([{ ...episode, academic_key: null }], profile)).toEqual([]);
+});
+
+it("divide o áudio do podcast sem perder texto e com trechos menores que 661 caracteres", async () => {
+  const { podcastAudioSegments, podcastSegments } = await import("@/lib/core/podcast");
+  const text = "**Tutor:** HTML organiza o conteúdo de uma página. ".repeat(70);
+  const parts = podcastAudioSegments(text);
+  expect(parts.length).toBeGreaterThan(1);
+  expect(parts.every((p) => p.length <= 660)).toBe(true);
+  expect(parts.join(" ")).toBe(podcastSegments(text).join(" "));
+});
+
+it("combina trechos WAV preservando cada amostra e corrigindo o tamanho do arquivo", async () => {
+  const { mergePodcastWav } = await import("@/lib/core/podcast");
+  const part = (samples: number[]) => {
+    const bytes = new Uint8Array(44 + samples.length * 2);
+    const view = new DataView(bytes.buffer);
+    const tag = (offset: number, text: string) =>
+      [...text].forEach((char, index) => {
+        bytes[offset + index] = char.charCodeAt(0);
+      });
+    tag(0, "RIFF");
+    tag(8, "WAVEfmt ");
+    tag(36, "data");
+    view.setUint32(4, bytes.length - 8, true);
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 24000, true);
+    view.setUint32(28, 48000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    view.setUint32(40, samples.length * 2, true);
+    samples.forEach((sample, index) => view.setInt16(44 + index * 2, sample, true));
+    return bytes;
+  };
+  const merged = mergePodcastWav([part([10, -20]), part([30, -40])]);
+  const view = new DataView(merged.buffer);
+  expect(view.getUint32(40, true)).toBe(8);
+  expect(view.getUint32(4, true)).toBe(44);
+  expect(merged.length).toBe(52);
+  expect([0, 1, 2, 3].map((index) => view.getInt16(44 + index * 2, true))).toEqual([
+    10, -20, 30, -40,
+  ]);
+  expect(() => mergePodcastWav([])).toThrow();
+  expect(() => mergePodcastWav([new Uint8Array(10)])).toThrow();
+  const invalid = part([1]);
+  new DataView(invalid.buffer).setUint32(24, 48000, true);
+  expect(() => mergePodcastWav([invalid])).toThrow("compatível");
+});
+
+it("usa duração e dificuldade nas instruções de geração do podcast", async () => {
+  const { studyPrompt } = await import("@/lib/core/study-tools");
+  for (const minutes of [3, 5, 8]) {
+    const prompt = studyPrompt("podcast", 5, minutes, "advanced", "HTML");
+    expect(prompt).toContain(`Duração aproximada solicitada: ${minutes} minuto(s)`);
+    expect(prompt).toContain(`${minutes * 140} palavras de diálogo falado`);
+    expect(prompt).toContain("Dificuldade solicitada: avançada");
+  }
+  expect(studyPrompt("podcast", 5, 3, "simple", "HTML")).toContain(
+    "Dificuldade solicitada: iniciante",
+  );
+  expect(studyPrompt("podcast", 5, 5, "standard", "HTML")).toContain(
+    "Dificuldade solicitada: intermediária",
+  );
+});
+
+it("valida formatos e múltiplas fontes do podcast com limites", async () => {
+  const { generationRequestSchema } = await import("@/lib/core/assistant");
+  const source = crypto.randomUUID();
+  const request = {
+    action: "generate",
+    tool: "podcast",
+    material_ids: [source],
+    podcast_format: "debate",
+    podcast_focus: "Comparar os argumentos",
+  };
+  expect(generationRequestSchema.safeParse(request).success).toBe(true);
+  expect(generationRequestSchema.safeParse({ ...request, material_ids: [] }).success).toBe(false);
+  expect(
+    generationRequestSchema.safeParse({ ...request, material_ids: Array(6).fill(source) }).success,
+  ).toBe(false);
+  expect(generationRequestSchema.safeParse({ ...request, podcast_format: "fake" }).success).toBe(
+    false,
+  );
+  expect(
+    generationRequestSchema.safeParse({ ...request, podcast_focus: "x".repeat(1001) }).success,
+  ).toBe(false);
+});
+it("adapta formatos e mantém podcasts com fontes restritos ao material", async () => {
+  const { podcastFormats, podcastFormatInstructions } = await import("@/lib/core/podcast");
+  const { studyPrompt } = await import("@/lib/core/study-tools");
+  expect(Object.keys(podcastFormats)).toHaveLength(4);
+  expect(podcastFormatInstructions("brief")).toContain("única voz");
+  expect(podcastFormatInstructions("debate", "comparar", true)).toContain(
+    "não crie falsa equivalência",
+  );
+  expect(podcastFormatInstructions("critique", "revisar", true)).toContain(
+    "Use exclusivamente as fontes selecionadas",
+  );
+  expect(podcastFormatInstructions("deep_dive", "meus exemplos")).toContain('"meus exemplos"');
+  const prompt = studyPrompt("podcast", 5, 3, "standard", "HTML", true);
+  expect(prompt).toContain("Use exclusivamente o material fornecido");
+  expect(prompt).not.toContain("usando conhecimento geral");
+});
+it("restaura o apresentador de trechos que começam no meio de uma fala", async () => {
+  const { podcastSpeechPart, podcastAudioSegments } = await import("@/lib/core/podcast");
+  const text =
+    "Apresentador: Bem-vindos. Tutor: " + "HTML organiza páginas com elementos. ".repeat(60);
+  expect(podcastSpeechPart(text, 0)?.dialogue).toBe(true);
+  const parts = podcastAudioSegments(text);
+  expect(parts.length).toBeGreaterThan(2);
+  expect(podcastSpeechPart(text, 2)?.text).toMatch(/^Tutor:/);
+  expect(podcastSpeechPart("Aula sem diálogo", 0)?.dialogue).toBe(false);
+  expect(podcastSpeechPart(text, 999)).toBeNull();
 });

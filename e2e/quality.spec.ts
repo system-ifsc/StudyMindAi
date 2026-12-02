@@ -69,8 +69,10 @@ test("auditoria WCAG das telas principais nos temas claro e escuro", async ({ pa
       });
       if (await toggle.isVisible()) await toggle.click();
       await expect(page.locator("html")).toHaveClass(dark ? /dark/ : /^(?!.*\bdark\b)/);
-      if (section === "flashcards")
+      if (section === "flashcards") {
+        await page.getByRole("button", { name: "Revisar", exact: true }).click();
         await page.getByRole("button", { name: "Mostrar resposta", exact: true }).first().click();
+      }
       if (section === "materiais")
         await page
           .getByRole("button", { name: "Material de acessibilidade md", exact: true })

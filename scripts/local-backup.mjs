@@ -11,7 +11,7 @@ function checkDatabase(path) {
     const result = db.prepare("PRAGMA integrity_check").all();
     if (result.length !== 1 || Object.values(result[0])[0] !== "ok")
       throw new Error("A integridade SQLite falhou.");
-    if (![1, 2, 3, 4, 5, 6, 7].includes(db.prepare("PRAGMA user_version").get().user_version))
+    if (![1, 2, 3, 4, 5, 6, 7, 8].includes(db.prepare("PRAGMA user_version").get().user_version))
       throw new Error("Versão SQLite incompatível.");
     for (const table of ["users", "records", "files", "settings"])
       db.prepare(`SELECT count(*) FROM ${table}`).get();

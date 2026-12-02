@@ -1,0 +1,508 @@
+import {
+  Play,
+  Clock,
+  Target,
+  ChevronRight,
+  ChevronLeft,
+  RotateCcw,
+  X,
+  Check,
+  Minus,
+} from "lucide-react";
+import { MatchingGame } from "./MatchingGame";
+import { FlashcardMedia } from "./FlashcardMedia";
+import { useEffect, useRef, useState } from "react";
+import { useRepo, useSave } from "@/hooks/use-data";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Panel } from "@/components/app/ui";
+import { MarkdownContent } from "@/components/app/MarkdownContent";
+import {
+  cardOptions,
+  practiceSelection,
+  trueFalsePrompt,
+  flashcardSessionMinutes,
+  sameAnswer,
+  shuffled,
+  swapPuzzle,
+  adaptiveRetry,
+} from "@/lib/core/flashcards";
+import { reviewWithHistory } from "@/lib/core/study-workspace";
+import { gradingSchema } from "@/lib/core/study-tools";
+import type { Grade } from "@/lib/core/srs";
+import { today } from "@/lib/core/dates";
+import type { Flashcard } from "@/lib/core/types";
+import { useStudyAI } from "@/hooks/use-study-ai";
+
+import { modes, modeDetails, type Mode } from "./flashcard-modes";
+export function FlashcardPractice({
+  cards,
+  onActiveChange,
+  initialMode = "cards",
+}: {
+  cards: Flashcard[];
+  initialMode?: Mode;
+  onActiveChange?: (active: boolean) => void;
+}) {
+  const ai = useStudyAI();
+  const repo = useRepo();
+  const marked = useRef(new Map<number, { right: boolean; feedback: string }>());
+  const marking = useRef(false);
+  const mode = initialMode;
+  const [queue, setQueue] = useState<Flashcard[]>([]);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [flipped, setFlipped] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [result, setResult] = useState<boolean | null>(null);
+  const [correct, setCorrect] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [error, setError] = useState("");
+  const [puzzle, setPuzzle] = useState<number[]>([]);
+  const [selectedPiece, setSelectedPiece] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const run = useRef({ id: "", start: 0, attempts: 0 });
+  const card = queue[index];
+  const active = !!queue.length && !finished;
+  useEffect(() => {
+    onActiveChange?.(active);
+    return () => onActiveChange?.(false);
+  }, [active, onActiveChange]);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(
+      () => setElapsed(Math.floor((Date.now() - run.current.start) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [active]);
+  useEffect(
+    () => () => {
+      if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    },
+    [],
+  );
+  const save = useSave<{ card: Flashcard; right: boolean; grade?: Grade }>(
+    async (repo, value) => {
+      const latest = await repo.get("flashcards", value.card.id);
+      if (!latest) throw new Error("Cartão excluído. Reinicie com os cartões atuais.");
+      await repo.update(
+        "flashcards",
+        latest.id,
+        reviewWithHistory(latest, value.grade ?? (value.right ? 2 : 0), today()),
+      );
+    },
+    { invalidate: ["flashcards"] },
+  );
+  const complete = useSave<void>(
+    async (repo) => {
+      const end = Date.now();
+      await repo.recordSession({
+        client_id: run.current.id,
+        subject_id: queue[0]?.subject_id ?? null,
+        task_id: null,
+        title: `Flashcards · ${modes[mode]}`,
+        started_at: new Date(run.current.start).toISOString(),
+        ended_at: new Date(end).toISOString(),
+        minutes: flashcardSessionMinutes(run.current.start, end),
+      });
+    },
+    { invalidate: ["study_sessions"], success: "Sessão registrada" },
+  );
+  function start() {
+    run.current = { id: crypto.randomUUID(), start: Date.now(), attempts: 0 };
+    marked.current.clear();
+    marking.current = false;
+    setQueue(practiceSelection(cards, mode, today(), Date.now()));
+    setPuzzle(
+      shuffled(
+        Array.from({ length: Math.min(9, cards.length) }, (_, i) => i),
+        42,
+      ),
+    );
+    setSelectedPiece(null);
+    setIndex(0);
+    setCorrect(0);
+    setAnswer("");
+    setFeedback("");
+    setResult(null);
+    setFlipped(false);
+    setFinished(false);
+    setError("");
+    setElapsed(0);
+  }
+  async function mark(right: boolean, explanation = "", grade?: Grade) {
+    if (!card || result !== null || marking.current || marked.current.has(index)) return;
+    marking.current = true;
+    try {
+      setError("");
+      await save.mutateAsync({ card, right, grade: grade ?? (right ? 2 : 0) });
+      setResult(right);
+      const message =
+        explanation || (right ? "Resposta correta!" : "Compare sua resposta com a referência.");
+      marked.current.set(index, { right, feedback: message });
+      setFeedback(message);
+      if (right) setCorrect((n) => n + 1);
+      // Adaptive queue retries missed cards at most twice, preventing an endless session.
+      if (mode === "learn") setQueue((q) => adaptiveRetry(q, card, right));
+      run.current.attempts++;
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      marking.current = false;
+    }
+  }
+  function visit(next: number) {
+    if (marking.current || ai.busy || complete.isPending) return;
+    const previous = marked.current.get(next);
+    setIndex(next);
+    setAnswer("");
+    setFlipped(false);
+    setResult(previous?.right ?? null);
+    setFeedback(previous?.feedback ?? "");
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+  }
+  async function semantic() {
+    if (!card || !answer.trim()) return;
+    if (sameAnswer(answer, card.back)) {
+      await mark(true);
+      return;
+    }
+    try {
+      const payload = (await ai.request({
+        action: "grade",
+        answer,
+        question: {
+          type: "open",
+          topic: "Flashcards",
+          question: card.front,
+          options: [],
+          correct: null,
+          answer: card.back,
+          explanation: card.back,
+        },
+        material: {
+          name: "Coleção de flashcards",
+          content: `Pergunta: ${card.front}\nResposta de referência: ${card.back}`,
+        },
+      })) as { evaluation: unknown };
+      const grade = gradingSchema.parse(payload.evaluation);
+      await mark(grade.correct, grade.feedback);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  function speak() {
+    if (!card || !("speechSynthesis" in window)) {
+      setError("Síntese de voz indisponível neste navegador.");
+      return;
+    }
+    speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(card.back);
+    speech.lang = "pt-BR";
+    speech.onerror = () =>
+      setError("A reprodução de voz falhou. Verifique as vozes do dispositivo.");
+    speechSynthesis.speak(speech);
+  }
+  const options = card ? cardOptions(card, queue, index + 31) : [];
+  const examKind = index % 3;
+  const statement = card ? trueFalsePrompt(card, queue, index + 31) : null;
+  const reviewMode = mode === "cards" || mode === "review";
+  const available = practiceSelection(cards, mode, today(), 1);
+  return (
+    <Panel
+      className={`fc-practice ${active ? "fc-practice-active" : ""}`}
+      title={active ? "" : modes[mode]}
+    >
+      <div className="space-y-5">
+        {!active && (
+          <>
+            <p className="text-sm text-muted-foreground">{modeDetails[mode].description}</p>
+            {mode !== "match" && (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary/5 p-4">
+                <div>
+                  <p className="text-sm font-semibold">{modes[mode]}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {mode === "review" && !available.length
+                      ? "Revisões em dia! Nenhum cartão pendente para hoje."
+                      : cards.length
+                        ? "Seu progresso é salvo a cada resposta."
+                        : "Adicione cartões ou troque a seleção para começar."}
+                  </p>
+                </div>
+                <Button
+                  className="rounded-xl"
+                  disabled={!available.length || complete.isPending}
+                  onClick={start}
+                >
+                  <Play className="size-4" aria-hidden />
+                  {finished ? "Nova sessão" : "Iniciar sessão"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+        {mode === "match" && <MatchingGame cards={cards} />}
+        {mode === "blocks" && puzzle.length > 0 && (
+          <section className="space-y-2" aria-label="Quebra-cabeça">
+            <p className="text-sm">
+              Cada acerto libera uma peça. Selecione duas peças liberadas para trocar suas posições
+              e ordenar os números.
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {puzzle.map((piece, position) => (
+                <Button
+                  key={position}
+                  variant={selectedPiece === position ? "default" : "outline"}
+                  className={`min-h-16 ${piece === position ? "border-primary bg-primary/10" : ""}`}
+                  disabled={piece >= correct}
+                  aria-label={`Peça ${piece + 1}, posição ${position + 1}`}
+                  aria-pressed={selectedPiece === position}
+                  onClick={() => {
+                    if (selectedPiece === null) setSelectedPiece(position);
+                    else {
+                      setPuzzle((p) => swapPuzzle(p, selectedPiece, position, correct));
+                      setSelectedPiece(null);
+                    }
+                  }}
+                >
+                  {piece < correct ? piece + 1 : "Bloqueada"}
+                </Button>
+              ))}
+            </div>
+            <p role="status" className="text-sm">
+              {puzzle.every((piece, position) => piece === position) && correct >= puzzle.length
+                ? "Quebra-cabeça resolvido!"
+                : `${Math.min(correct, puzzle.length)}/${puzzle.length} peças liberadas`}
+            </p>
+          </section>
+        )}
+        {active && card && (
+          <>
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 text-sm"
+              role="status"
+            >
+              <span className="font-medium">
+                Cartão {index + 1} de {queue.length}
+              </span>
+              <span className="flex items-center gap-4 text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <Target className="size-4" aria-hidden />
+                  {correct} acertos
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="size-4" aria-hidden />
+                  {elapsed}s
+                </span>
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none"
+                style={{ width: `${(index / queue.length) * 100}%` }}
+              />
+            </div>
+            <Button
+              variant="ghost"
+              disabled={!run.current.attempts || save.isPending || ai.busy || complete.isPending}
+              onClick={async () => {
+                try {
+                  await complete.mutateAsync();
+                  setFinished(true);
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            >
+              Encerrar e salvar sessão
+            </Button>
+            {!reviewMode && <FlashcardMedia card={card} audioOnly={mode === "spell"} />}
+            {mode === "spell" ? (
+              <Button onClick={speak}>Ouvir palavra ou resposta</Button>
+            ) : (
+              <div className="fc-study-card flex items-center justify-center p-8 text-center">
+                <span className="fc-card-side">{reviewMode && flipped ? "Verso" : "Frente"}</span>
+                <div className="fc-card-body">
+                  {reviewMode && <FlashcardMedia card={card} />}
+                  <MarkdownContent content={reviewMode && flipped ? card.back : card.front} />
+                </div>
+              </div>
+            )}
+            {reviewMode ? (
+              <>
+                <div className="fc-flip-action">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Cartão anterior"
+                    disabled={index === 0 || save.isPending}
+                    onClick={() => visit(index - 1)}
+                  >
+                    <ChevronLeft aria-hidden />
+                  </Button>
+                  <Button onClick={() => setFlipped((v) => !v)} aria-pressed={flipped}>
+                    <RotateCcw aria-hidden />
+                    Virar cartão
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Próximo cartão sem avaliar"
+                    disabled={index + 1 >= queue.length || save.isPending}
+                    onClick={() => visit(index + 1)}
+                  >
+                    <ChevronRight aria-hidden />
+                  </Button>
+                </div>
+                {result === null && (
+                  <div className="fc-rating-actions">
+                    <Button
+                      variant="outline"
+                      disabled={!flipped || save.isPending}
+                      onClick={() => mark(false)}
+                    >
+                      <X aria-hidden />
+                      <span>Não sei</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={!flipped || save.isPending}
+                      onClick={() => mark(false, "Continue praticando este cartão.", 1)}
+                    >
+                      <Minus aria-hidden />
+                      <span>Quase</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={!flipped || save.isPending}
+                      onClick={() => mark(true)}
+                    >
+                      <Check aria-hidden />
+                      <span>Sei</span>
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (mode === "learn" || mode === "blast" || (mode === "exam" && examKind === 0)) &&
+              options.length > 1 ? (
+              <div
+                className={`grid gap-3 sm:grid-cols-2 ${mode === "blast" ? "rounded-3xl bg-muted p-5" : ""}`}
+              >
+                {options.map((option, i) => (
+                  <Button
+                    key={option}
+                    variant="outline"
+                    className={`h-auto min-h-16 justify-start whitespace-normal rounded-xl text-left ${mode === "blast" ? "rounded-full border-primary/50 bg-card text-card-foreground hover:bg-accent hover:text-accent-foreground" : ""}`}
+                    disabled={result !== null || save.isPending}
+                    onClick={() => mark(option === card.back)}
+                  >
+                    {mode === "blast" && <span aria-hidden>✦ {i + 1} </span>}
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            ) : mode === "truth" || (mode === "exam" && examKind === 1) ? (
+              <>
+                <MarkdownContent content={`A resposta é: ${statement?.answer}`} />
+                <div className="flex gap-2">
+                  {[true, false].map((v) => (
+                    <Button
+                      key={String(v)}
+                      disabled={result !== null || save.isPending}
+                      onClick={() => mark(v === statement?.correct)}
+                    >
+                      {v ? "Verdadeiro" : "Falso"}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (answer.trim()) void mark(sameAnswer(answer, card.back));
+                }}
+              >
+                <label htmlFor="practice-answer" className="text-sm">
+                  Sua resposta
+                </label>
+                <Input
+                  id="practice-answer"
+                  autoComplete="off"
+                  value={answer}
+                  maxLength={3000}
+                  disabled={result !== null || save.isPending || ai.busy}
+                  onChange={(e) => setAnswer(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Conferir compara sua escrita com a resposta do cartão. Para avaliar uma resposta
+                  com outras palavras, use a IA quando disponível.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={!answer.trim() || result !== null || save.isPending || ai.busy}>
+                    Conferir localmente
+                  </Button>
+                  {mode !== "spell" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={
+                        ai.status !== "ready" ||
+                        ai.busy ||
+                        save.isPending ||
+                        !answer.trim() ||
+                        result !== null
+                      }
+                      onClick={semantic}
+                    >
+                      Avaliar significado com IA
+                    </Button>
+                  )}
+                </div>
+              </form>
+            )}
+            {result !== null && (
+              <div
+                role="status"
+                className={`space-y-3 rounded-2xl border p-5 ${result ? "border-primary/20 bg-primary/5" : "border-amber-500/20 bg-amber-500/5"}`}
+              >
+                <p>{feedback}</p>
+                <MarkdownContent content={card.back} />
+                <Button
+                  disabled={complete.isPending}
+                  onClick={async () => {
+                    if (index + 1 >= queue.length) {
+                      try {
+                        await complete.mutateAsync();
+                        setFinished(true);
+                      } catch (e) {
+                        setError((e as Error).message);
+                      }
+                    } else visit(index + 1);
+                  }}
+                >
+                  {index + 1 >= queue.length ? "Concluir e salvar sessão" : "Próximo cartão"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+        {finished && (
+          <p role="status">
+            Sessão concluída: {correct}/{run.current.attempts} acertos · {elapsed}s. O progresso
+            {repo.mode === "demo"
+              ? "está disponível nesta demonstração até recarregar a página."
+              : "está salvo na sua conta."}
+          </p>
+        )}
+        {(error || ai.error) && (
+          <p role="alert" className="text-sm text-destructive">
+            {error || ai.error}
+          </p>
+        )}
+      </div>
+    </Panel>
+  );
+}

@@ -1,3 +1,4 @@
+import { extractFlashcardSource } from "@/lib/extract-flashcard-source";
 import { sourceWindows, type StudySource } from "@/lib/core/source-window";
 import { academicDefaultMaterial } from "@/lib/core/academic-import";
 import { estimatedReadingMinutes } from "@/lib/core/tutoring";
@@ -27,11 +28,15 @@ export function StudyTools({
   initialAction = "summary",
   allowed,
   initialCount = 10,
+  onCardsSaved,
+  topicOnly = false,
 }: {
   material?: Material;
   initialAction?: StudyAction;
   allowed?: StudyAction[];
   initialCount?: number;
+  topicOnly?: boolean;
+  onCardsSaved?: (ids: string[]) => void;
 }) {
   const ai = useStudyAI();
   const profile = useProfile();
@@ -47,6 +52,20 @@ export function StudyTools({
   const [result, setResult] = useState<StudyOutput | null>(null);
   const [source, setSource] = useState<StudySource | null>(null);
   const [sourceName, setSourceName] = useState("");
+  const [readingFile, setReadingFile] = useState(false);
+  const [fileStatus, setFileStatus] = useState("");
+  const [cardCollection, setCardCollection] = useState("");
+  const sourceFileSave = useSave<{ id: string; name: string; content: string }>(
+    async (repo, row) => {
+      await repo.insert("materials", {
+        ...row,
+        kind: "txt",
+        subject_id: subject,
+        folder: "Fontes de flashcards",
+      });
+    },
+    { invalidate: ["materials"] },
+  );
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
   const documentId = useRef(crypto.randomUUID());
@@ -76,6 +95,7 @@ export function StudyTools({
               ...row,
               ...cardDraftSchema.parse(row),
               subject_id: (subject ?? selected?.subject_id) || null,
+              collection: cardCollection,
               due_date: today(),
               interval_days: 0,
               ease: 2.5,
@@ -92,27 +112,31 @@ export function StudyTools({
     { invalidate: ["flashcards"], success: "Cartões disponíveis na revisão espaçada" },
   );
   const academicDefault =
-    !text.trim() && !materialId
+    !topicOnly && !text.trim() && !materialId
       ? academicDefaultMaterial(materials.data ?? [], profile.data?.academic)
       : undefined;
-  const selected = material ?? materials.data?.find((m) => m.id === materialId) ?? academicDefault;
+  const selected = topicOnly
+    ? undefined
+    : (material ?? materials.data?.find((m) => m.id === materialId) ?? academicDefault);
   const [sourcePart, setSourcePart] = useState(0);
   useEffect(() => setSourcePart(0), [selected?.id]);
   const windows =
     selected && selected.content.length > 60000 ? sourceWindows(selected.content) : [];
   const selectedWindow = windows[sourcePart] ?? windows[0];
-  const saving = doc.isPending || saveCards.isPending;
+  const saving = doc.isPending || saveCards.isPending || readingFile;
 
   async function generate() {
-    const currentSource = selected
-      ? {
-          material_id: selected.id,
-          ...(selectedWindow
-            ? { material_range: { start: selectedWindow.start, end: selectedWindow.end } }
-            : {}),
-        }
-      : { material: { name: "Texto para estudo", content: text.trim() } };
-    const sourceLabel = `${selected?.name ?? "Texto para estudo"}${selectedWindow ? ` — ${selectedWindow.label}` : ""}`;
+    const currentSource = topicOnly
+      ? { material: { name: "Tema de estudo", content: text.trim() } }
+      : selected
+        ? {
+            material_id: selected.id,
+            ...(selectedWindow
+              ? { material_range: { start: selectedWindow.start, end: selectedWindow.end } }
+              : {}),
+          }
+        : { material: { name: "Texto para estudo", content: text.trim() } };
+    const sourceLabel = `${topicOnly ? text.trim() : (selected?.name ?? "Texto para estudo")}${selectedWindow ? ` — ${selectedWindow.label}` : ""}`;
     try {
       const payload = (await ai.request({
         action: "generate",
@@ -120,7 +144,7 @@ export function StudyTools({
         count: Number(count),
         reading_minutes: Number(readingMinutes),
         difficulty,
-        ...currentSource,
+        ...(topicOnly ? { topic: text.trim() } : currentSource),
       })) as { output: unknown };
       const output = studyOutputSchema.parse(payload.output);
       setResult(output);
@@ -164,12 +188,19 @@ export function StudyTools({
         });
       else if (result?.type === "flashcards") await saveCards.mutateAsync();
       setSaved(true);
+      if (result?.type === "flashcards") onCardsSaved?.(cardRows.current.map((row) => row.id));
     } catch (e) {
       setSaveError((e as Error).message);
     }
   }
   return (
-    <Panel title="Estudar com IA">
+    <Panel
+      title={
+        allowed?.length === 1 && initialAction === "flashcards"
+          ? "Criar cartões com IA"
+          : "Estudar com IA"
+      }
+    >
       <div className="space-y-4">
         {ai.status !== "ready" && (
           <p role="status" className="text-sm text-muted-foreground">
@@ -180,7 +211,59 @@ export function StudyTools({
                 : "IA não configurada ou indisponível. Configure as variáveis do servidor e o acesso ao provedor de IA. Nenhum conteúdo será simulado."}
           </p>
         )}
-        {!material && (
+        {!topicOnly && !material && action === "flashcards" && (
+          <div className="fc-source-upload space-y-2">
+            <Label htmlFor="flashcard-source-file">Envie seu material</Label>
+            <input
+              id="flashcard-source-file"
+              type="file"
+              className="block w-full min-w-0 max-w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:font-medium file:text-primary-foreground"
+              accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
+              disabled={ai.busy || saving}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setReadingFile(true);
+                setFileStatus("Extraindo texto no dispositivo…");
+                try {
+                  const content = await extractFlashcardSource(file, setFileStatus);
+                  const id = crypto.randomUUID();
+                  await sourceFileSave.mutateAsync({ id, name: file.name.slice(0, 150), content });
+                  setMaterialId(id);
+                  setText("");
+                  setFileStatus("Fonte salva em Materiais. Confira e gere os cartões.");
+                } catch (error) {
+                  setFileStatus((error as Error).message);
+                } finally {
+                  setReadingFile(false);
+                }
+              }}
+            />
+            <p role="status" className="text-xs text-muted-foreground">
+              {fileStatus ||
+                "PDF, Word, texto ou imagem. A IA cria as perguntas e respostas a partir do seu material."}
+            </p>
+          </div>
+        )}
+        {topicOnly && (
+          <div className="space-y-2">
+            <Label htmlFor="study-topic">O que você quer aprender?</Label>
+            <Textarea
+              id="study-topic"
+              placeholder="Ex.: fotossíntese, equações do segundo grau, Revolução Francesa…"
+              value={text}
+              maxLength={1000}
+              onChange={(e) => setText(e.target.value)}
+              disabled={ai.busy || saving}
+            />
+            <p className="text-xs text-muted-foreground">
+              {action === "podcast"
+                ? "Diga o tema e a IA cria o roteiro. Depois, use Ouvir texto para escutar no navegador."
+                : "Diga o tema e a IA cria as perguntas e respostas. Nenhum arquivo é necessário."}
+            </p>
+          </div>
+        )}
+        {!topicOnly && !material && (
           <div className="space-y-1.5">
             <Label htmlFor={`study-source-${initialAction}`}>Material de origem</Label>
             <NativeSelect
@@ -241,23 +324,25 @@ export function StudyTools({
           </div>
         )}
         <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={`study-action-${initialAction}`}>Gerar</Label>
-            <NativeSelect
-              id={`study-action-${initialAction}`}
-              value={action}
-              onChange={(e) => setAction(e.target.value as StudyAction)}
-              disabled={ai.busy || saving}
-            >
-              {(Object.entries(studyActions) as [StudyAction, string][])
-                .filter(([key]) => !allowed || allowed.includes(key))
-                .map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-            </NativeSelect>
-          </div>
+          {allowed?.length !== 1 && (
+            <div className="space-y-1.5">
+              <Label htmlFor={`study-action-${initialAction}`}>Gerar</Label>
+              <NativeSelect
+                id={`study-action-${initialAction}`}
+                value={action}
+                onChange={(e) => setAction(e.target.value as StudyAction)}
+                disabled={ai.busy || saving}
+              >
+                {(Object.entries(studyActions) as [StudyAction, string][])
+                  .filter(([key]) => !allowed || allowed.includes(key))
+                  .map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+              </NativeSelect>
+            </div>
+          )}
           {["flashcards", "quiz", "exam", "enem"].includes(action) && (
             <div className="space-y-1.5">
               <Label htmlFor={`study-count-${initialAction}`}>Quantidade</Label>
@@ -273,7 +358,20 @@ export function StudyTools({
               </NativeSelect>
             </div>
           )}
-          {action === "flashcards" && (
+          {!topicOnly && action === "flashcards" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-card-collection">Coleção dos cartões</Label>
+              <input
+                id="ai-card-collection"
+                className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
+                value={cardCollection}
+                maxLength={80}
+                disabled={saving || saved || savedCards.current.size > 0}
+                onChange={(e) => setCardCollection(e.target.value)}
+              />
+            </div>
+          )}
+          {!topicOnly && action === "flashcards" && (
             <div className="space-y-1.5">
               <Label htmlFor={`generated-subject-${initialAction}`}>Disciplina dos cartões</Label>
               <NativeSelect
@@ -325,7 +423,12 @@ export function StudyTools({
           )}
           <Button
             onClick={generate}
-            disabled={ai.status !== "ready" || ai.busy || saving || (!selected && !text.trim())}
+            disabled={
+              ai.status !== "ready" ||
+              ai.busy ||
+              saving ||
+              (!selected && (topicOnly ? text.trim().length < 2 : !text.trim()))
+            }
           >
             {ai.busy && <Spin />}Gerar com IA
           </Button>
@@ -346,8 +449,9 @@ export function StudyTools({
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Materiais: até 60 mil caracteres. Texto colado: até 15 mil, salvo automaticamente. Revise
-          os cartões antes de salvar.
+          {topicOnly
+            ? "Confira o conteúdo gerado antes de começar a estudar."
+            : "Materiais: até 60 mil caracteres. Texto colado: até 15 mil, salvo automaticamente. Revise os cartões antes de salvar."}
         </p>
         {ai.error && (
           <p role="alert" className="text-sm text-destructive">
@@ -357,7 +461,7 @@ export function StudyTools({
         {result && (
           <div className="space-y-4 border-t pt-4">
             <p className="text-xs text-muted-foreground">
-              Fonte: {sourceName}. Conteúdo gerado por IA, sujeito a erros.
+              {topicOnly ? "Tema" : "Fonte"}: {sourceName}. Conteúdo gerado por IA, sujeito a erros.
             </p>
             {result.type === "text" && (
               <>
@@ -453,7 +557,9 @@ export function StudyTools({
                 {saved
                   ? "Salvo"
                   : result.type === "flashcards"
-                    ? "Salvar cartões para revisão"
+                    ? onCardsSaved
+                      ? "Salvar e começar a estudar"
+                      : "Salvar cartões para revisão"
                     : "Salvar em Materiais"}
               </Button>
             )}

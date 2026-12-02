@@ -1,5 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 
+async function flashcardNavigate(page: Page, name: string) {
+  await page.locator(".fc-options > summary").click();
+  await page.locator(".fc-options-menu").getByRole("button", { name, exact: true }).click();
+}
+
 async function register(page: Page) {
   const health = await page.request.get("/api/health");
   expect(
@@ -115,11 +120,12 @@ test("organiza estudos, revisa cartão e restaura backup completo", async ({ pag
   await page.reload();
   await expect(page.getByText("Estudar SELECT", { exact: true })).toBeVisible();
   await page.goto("/app/flashcards");
-  await page.getByRole("button", { name: "Novo cartão", exact: true }).click();
+  await flashcardNavigate(page, "Novo cartão");
   await page.getByLabel("Frente (pergunta)").fill("Como consultar dados?");
   await page.getByLabel("Verso (resposta)").fill("SELECT");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
+  await flashcardNavigate(page, "Revisar");
   await page.getByRole("button", { name: "Mostrar resposta", exact: true }).first().click();
   await page.getByRole("button", { name: "Bom", exact: true }).click();
   await expect(page.getByText("Tudo revisado por hoje")).toBeVisible();
@@ -312,7 +318,9 @@ test("material agenda revisões persistentes e cartões alimentam associação",
     });
   }
   await page.goto("/app/flashcards");
-  await page.getByRole("button", { name: "Meus conjuntos", exact: true }).click();
+  await flashcardNavigate(page, "Meus conjuntos");
+  await flashcardNavigate(page, "Modos de estudo");
+  await page.getByRole("button", { name: "Estudar: Associar", exact: true }).click();
   await page.getByRole("button", { name: "Começar associação" }).click();
   await page.getByRole("button", { name: "DNA?", exact: true }).click();
   await page.getByRole("button", { name: "Material genético", exact: true }).click();

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { matchingPairs } from "@/lib/core/engagement";
 import type { Flashcard } from "@/lib/core/types";
 import { Panel } from "@/components/app/ui";
@@ -10,6 +10,17 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
   const [matched, setMatched] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const pairs = matchingPairs(cards);
+  const started = useRef(0);
+  const [seconds, setSeconds] = useState(0);
+  const running = round.length > 0 && matched.length < round.length;
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(
+      () => setSeconds(Math.floor((Date.now() - started.current) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [running]);
   return (
     <Panel title="Jogo de associação">
       <p className="mb-3 text-sm text-muted-foreground">
@@ -19,6 +30,8 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
         variant="outline"
         disabled={pairs.length < 2}
         onClick={() => {
+          started.current = Date.now();
+          setSeconds(0);
           setRound(pairs);
           setMatched([]);
           setSelected("");
@@ -75,8 +88,8 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
             </div>
           </div>
           <p role="status" className="mt-3 text-sm">
-            {matched.length === round.length ? "Rodada concluída!" : feedback} {matched.length}/
-            {round.length} pares.
+            {seconds}s · {matched.length === round.length ? "Rodada concluída!" : feedback}{" "}
+            {matched.length}/{round.length} pares.
           </p>
         </>
       )}

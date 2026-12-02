@@ -23,7 +23,8 @@
     "test:local-media": "LOCAL_MEDIA_TEST=1 vitest run --maxWorkers=1 src/test/local-media-real.test.ts",
     "test:quality-browser": "playwright test e2e/quality.spec.ts",
     "transcription:setup": "node --env-file-if-exists=.env scripts/transcription.mjs --setup",
-    "transcription:start": "node --env-file-if-exists=.env scripts/transcription.mjs"
+    "transcription:start": "node --env-file-if-exists=.env scripts/transcription.mjs",
+    "test:flashcards": "playwright test --config playwright.flashcards.config.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",

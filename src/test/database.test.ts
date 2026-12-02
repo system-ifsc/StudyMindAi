@@ -464,3 +464,32 @@ it("reabre o PostgreSQL local com campos novos e políticas preservados", async 
     (await asUser(b, (tx) => tx.query("SELECT id FROM materials WHERE id=$1", [id]))).rows,
   ).toEqual([]);
 });
+
+it("preserva organização de flashcards e impede leitura e alteração por outra conta", async () => {
+  const id = "30000000-0000-4000-8000-000000000123";
+  await asUser(a, (tx) =>
+    tx.query(
+      `INSERT INTO flashcards(id,user_id,front,back,collection,folder,favorite,position) VALUES($1,$2,'Frente','Verso','Biologia','Unidade 1',true,3)`,
+      [id, a],
+    ),
+  );
+  expect(
+    (
+      await asUser(a, (tx) =>
+        tx.query("SELECT collection,folder,favorite,position FROM flashcards WHERE id=$1", [id]),
+      )
+    ).rows,
+  ).toEqual([{ collection: "Biologia", folder: "Unidade 1", favorite: true, position: 3 }]);
+  expect(
+    (await asUser(b, (tx) => tx.query("SELECT id FROM flashcards WHERE id=$1", [id]))).rows,
+  ).toEqual([]);
+  await asUser(b, (tx) =>
+    tx.query("UPDATE flashcards SET collection='Invadida' WHERE id=$1", [id]),
+  );
+  expect(
+    (await asUser(a, (tx) => tx.query("SELECT collection FROM flashcards WHERE id=$1", [id]))).rows,
+  ).toEqual([{ collection: "Biologia" }]);
+  await expect(
+    asUser(a, (tx) => tx.query("UPDATE flashcards SET position=-1 WHERE id=$1", [id])),
+  ).rejects.toThrow();
+});

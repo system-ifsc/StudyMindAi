@@ -47,6 +47,12 @@ export interface StudySession {
   minutes: number;
 }
 export interface Flashcard {
+  image_url?: string | null | undefined;
+  audio_url?: string | null | undefined;
+  collection?: string | undefined;
+  folder?: string | undefined;
+  favorite?: boolean | undefined;
+  position?: number | undefined;
   reviews?: { grade: 0 | 1 | 2 | 3; on: string }[] | undefined;
   id: string;
   subject_id: string | null;

@@ -88,13 +88,18 @@ export const generationRequestSchema = z
   .object({
     action: z.literal("generate"),
     tool: studyActionSchema,
+    topic: z.string().trim().min(2).max(1000).optional(),
+    podcast_format: z.enum(["deep_dive", "brief", "critique", "debate"]).default("deep_dive"),
+    podcast_focus: z.string().trim().max(1000).optional(),
+    material_ids: z.array(z.string().uuid()).max(5).optional(),
+    study_subject: z.string().trim().min(1).max(100).optional(),
     difficulty: explanationLevelSchema.default("standard"),
     reading_minutes: z.number().int().min(1).max(10).default(3),
     count: z.number().int().min(1).max(20).default(10),
     ...source,
   })
-  .refine((b) => !!b.material_id || !!b.material, {
-    message: "Selecione um material ou forneça um texto.",
+  .refine((b) => !!b.topic || !!b.material_id || !!b.material || !!b.material_ids?.length, {
+    message: "Informe um tema para estudar.",
   });
 export const gradeRequestSchema = z
   .object({

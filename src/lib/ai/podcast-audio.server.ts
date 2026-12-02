@@ -1,0 +1,173 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { aiProviderConfig } from "./config.server";
+import { assistantRate } from "./assistant-http.server";
+import { reserveUsage, usageConfigured } from "./usage.server";
+import { podcastSpeechPart } from "@/lib/core/podcast";
+import type { Repo } from "@/lib/repo/types";
+
+export function podcastAudioConfig() {
+  const ai = aiProviderConfig();
+  const key =
+    process.env["GEMINI_API_KEY"]?.trim() ||
+    (ai && new URL(ai.baseURL).origin === "https://generativelanguage.googleapis.com"
+      ? ai.apiKey
+      : "");
+  const model = process.env["PODCAST_TTS_MODEL"]?.trim() || "gemini-2.5-flash-preview-tts";
+  return key && /^[a-zA-Z0-9_.-]+$/.test(model) && usageConfigured() ? { key, model } : null;
+}
+export class PodcastAudioError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public retryAfter = 0,
+  ) {
+    super(message);
+  }
+}
+const pending = new Map<string, Promise<Blob>>();
+export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _signal: AbortSignal) {
+  const body = z
+    .object({ material_id: z.string().uuid(), part: z.number().int().min(0).max(200) })
+    .parse(raw);
+  const material = await repo.get("materials", body.material_id);
+  if (!material || material.folder !== "Podcasts")
+    throw new Error("Podcast não encontrado nesta conta.");
+  const part = podcastSpeechPart(material.content, body.part);
+  const text = part?.text;
+  if (!text || text.length > 675)
+    throw new Error("Trecho de áudio inválido ou longo demais para a narração.");
+  const config = podcastAudioConfig();
+  if (!config) throw new Error("A geração de áudio não está configurada no servidor.");
+  const hash = createHash("sha256")
+    .update(
+      JSON.stringify({
+        text,
+        model: config.model,
+        voices: part?.dialogue ? ["Kore", "Puck"] : ["Kore"],
+        version: 2,
+      }),
+    )
+    .digest("hex");
+  const name = `podcast-${hash}.wav`;
+  const files = await repo.list("material_files", { field: "material_id", values: [material.id] });
+  const cached = files.find(
+    (file) => file.material_id === material.id && file.original_name === name,
+  );
+  if (cached) return repo.downloadMaterialFile(cached.id);
+  const cacheKey = `${owner}:${material.id}:${hash}`;
+  const existing = pending.get(cacheKey);
+  if (existing) return existing;
+  if (!assistantRate(owner, "chat"))
+    throw new Error("Muitas solicitações de áudio. Aguarde um minuto.");
+  const work = (async () => {
+    const finalize = await reserveUsage(owner);
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent`,
+        {
+          method: "POST",
+          redirect: "error",
+          // A dispatched speech request is still billable after a browser cancellation.
+          // Finish and privately cache that one part so the next listener can reuse it.
+          signal: AbortSignal.timeout(55000),
+          headers: { "Content-Type": "application/json", "x-goog-api-key": config.key },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Leia exatamente o texto abaixo em português brasileiro, com clareza e tom de podcast educacional. Não acrescente falas nem leia os nomes dos apresentadores nem esta instrução. ${part?.dialogue ? "Apresentador e Tutor têm vozes distintas e conversam naturalmente." : "Use apenas uma voz."}\n\n${text}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: part?.dialogue
+                ? {
+                    multiSpeakerVoiceConfig: {
+                      speakerVoiceConfigs: [
+                        {
+                          speaker: "Apresentador",
+                          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+                        },
+                        {
+                          speaker: "Tutor",
+                          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } },
+                        },
+                      ],
+                    },
+                  }
+                : { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
+            },
+          }),
+        },
+      );
+      if (!response.ok) {
+        if (response.status === 429) {
+          const detail = (await response.json().catch(() => ({}))) as {
+            error?: { details?: { retryDelay?: string }[] };
+          };
+          const delay = detail.error?.details?.find((item) =>
+            /^\d+(\.\d+)?s$/.test(item.retryDelay || ""),
+          )?.retryDelay;
+          const seconds = Math.ceil(
+            Number(response.headers.get("Retry-After")) || Number(delay?.replace(/s$/, "")) || 0,
+          );
+          const retry = Math.max(0, Math.min(86400, seconds));
+          throw new PodcastAudioError(
+            `O provedor de áudio atingiu o limite de solicitações. ${retry ? `Tente novamente em ${retry} segundos.` : "Aguarde a liberação da cota para tentar novamente."}`,
+            429,
+            retry,
+          );
+        }
+        throw new PodcastAudioError(
+          "Não foi possível gerar o áudio agora. Tente ouvir novamente.",
+          502,
+        );
+      }
+      const payload = (await response.json()) as {
+        candidates?: {
+          finishReason?: string;
+          content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
+        }[];
+      };
+      const candidate = payload.candidates?.[0];
+      const audio = candidate?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+      if (
+        candidate?.finishReason !== "STOP" ||
+        !audio?.data ||
+        !/^audio\/L16;codec=pcm;rate=24000$/i.test(audio.mimeType || "")
+      )
+        throw new Error("O provedor não retornou áudio completo. Tente ouvir novamente.");
+      const pcm = Buffer.from(audio.data, "base64");
+      if (pcm.length < 4800 || pcm.length > 3_500_000 || pcm.length % 2)
+        throw new Error("O áudio retornado é inválido ou excede o limite do trecho.");
+      const header = Buffer.alloc(44);
+      header.write("RIFF", 0);
+      header.writeUInt32LE(pcm.length + 36, 4);
+      header.write("WAVEfmt ", 8);
+      header.writeUInt32LE(16, 16);
+      header.writeUInt16LE(1, 20);
+      header.writeUInt16LE(1, 22);
+      header.writeUInt32LE(24000, 24);
+      header.writeUInt32LE(48000, 28);
+      header.writeUInt16LE(2, 32);
+      header.writeUInt16LE(16, 34);
+      header.write("data", 36);
+      header.writeUInt32LE(pcm.length, 40);
+      const file = new File([header, pcm], name, { type: "audio/wav" });
+      await repo.uploadMaterialFile(material.id, file);
+      return file;
+    } finally {
+      await finalize();
+    }
+  })();
+  pending.set(cacheKey, work);
+  try {
+    return await work;
+  } finally {
+    pending.delete(cacheKey);
+  }
+}

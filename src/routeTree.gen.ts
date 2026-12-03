@@ -17,6 +17,7 @@ import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -64,6 +65,11 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiAdminRoute = ApiAdminRouteImport.update({
+  id: '/api/admin',
+  path: '/api/admin',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantRoute = ApiAssistantRouteImport.update({
   id: '/api/assistant',
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/api/admin': typeof ApiAdminRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/health': typeof ApiHealthRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/api/admin': typeof ApiAdminRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/health': typeof ApiHealthRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/api/admin': typeof ApiAdminRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/health': typeof ApiHealthRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/onboarding'
+    | '/api/admin'
     | '/api/assistant'
     | '/api/feedback'
     | '/api/health'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/onboarding'
+    | '/api/admin'
     | '/api/assistant'
     | '/api/feedback'
     | '/api/health'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/_authenticated/onboarding'
+    | '/api/admin'
     | '/api/assistant'
     | '/api/feedback'
     | '/api/health'
@@ -222,6 +234,7 @@ export interface RootRouteChildren {
   PlanosRoute: typeof PlanosRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiAdminRoute: typeof ApiAdminRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
   ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -288,6 +301,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/admin': {
+      id: '/api/admin'
+      path: '/api/admin'
+      fullPath: '/api/admin'
+      preLoaderRoute: typeof ApiAdminRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/assistant': {
       id: '/api/assistant'
@@ -369,6 +389,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanosRoute: PlanosRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiAdminRoute: ApiAdminRoute,
   ApiAssistantRoute: ApiAssistantRoute,
   ApiFeedbackRoute: ApiFeedbackRoute,
   ApiHealthRoute: ApiHealthRoute,

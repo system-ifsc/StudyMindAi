@@ -13,7 +13,7 @@ const getDemo = () => (demoRepo ??= createMemoryRepo(demoSeed));
 export const Route = createFileRoute("/demo/$section")({
   ssr: false,
   beforeLoad: ({ params }) => {
-    if (!findSection(params.section))
+    if (params.section === "admin" || !findSection(params.section))
       throw redirect({ to: "/demo/$section", params: { section: "painel" } });
   },
   head: () => ({

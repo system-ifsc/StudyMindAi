@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Sparkles,
   Settings as SettingsIcon,
+  ShieldCheck,
 } from "lucide-react";
 const Overview = lazy(() => import("./Overview").then((m) => ({ default: m.Overview })));
 const Subjects = lazy(() => import("./Subjects").then((m) => ({ default: m.Subjects })));
@@ -29,6 +30,8 @@ const Videos = lazy(() => import("./Videos").then((m) => ({ default: m.Videos })
 const Materials = lazy(() => import("./Materials").then((m) => ({ default: m.Materials })));
 const Assistant = lazy(() => import("./Assistant").then((m) => ({ default: m.Assistant })));
 const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
+
+const Admin = lazy(() => import("./Admin").then((m) => ({ default: m.Admin })));
 
 const Feedback = lazy(() => import("./Feedback").then((m) => ({ default: m.Feedback })));
 
@@ -85,6 +88,7 @@ export const SECTIONS: Section[] = [
     group: "Prática",
     Component: Videos,
   },
+  { key: "admin", label: "Administração", icon: ShieldCheck, group: "Conta", Component: Admin },
   { key: "feedback", label: "Feedback", icon: MessageSquare, group: "Conta", Component: Feedback },
   { key: "metas", label: "Metas", icon: Target, group: "Conta", Component: Goals },
   {

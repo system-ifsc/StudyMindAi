@@ -1,18 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   BookOpen,
-  Building2,
   Check,
   ChevronDown,
   Cloud,
   Compass,
   Crown,
+  CreditCard,
+  LockKeyhole,
   GraduationCap,
   Layers,
   Moon,
+  BadgePercent,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -33,7 +35,6 @@ import {
   COMMERCIAL_CONFIG,
   formatBRL,
   individualPrice,
-  institutionalQuote,
   type BillingPeriod,
   type IndividualPlan,
 } from "@/lib/core/commercial";
@@ -45,8 +46,7 @@ export const Route = createFileRoute("/planos")({
       { title: "Planos — StudyMind AI" },
       {
         name: "description",
-        content:
-          "Um plano para cada jeito de aprender. Conheça o StudyMind AI e simule licenças para sua instituição.",
+        content: "Um plano para cada jeito de aprender. Conheça os planos do StudyMind AI.",
       },
     ],
   }),
@@ -64,29 +64,43 @@ const presentation = {
     icon: Zap,
     label: "Seu próximo nível",
     description: "Mais espaço para suas ideias irem mais longe.",
-    action: "Conhecer Premium",
+    action: "Assinar Premium",
   },
   premium_plus: {
     icon: Crown,
     label: "Novas possibilidades",
     description: "Para quem quer ampliar seus horizontes.",
-    action: "Conhecer Premium Plus",
+    action: "Assinar Premium Plus",
   },
 };
 
 function Plans() {
   const { dark, toggle } = useTheme();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!pageRef.current || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("plans-in-view");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12 },
+    );
+    pageRef.current
+      .querySelectorAll(".plans-reassurance, .plans-faq, .plans-footer")
+      .forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
-  const [licenses, setLicenses] = useState(30);
-  const [plan, setPlan] = useState<"premium" | "premium_plus">("premium");
-  const [upfront, setUpfront] = useState(true);
-  const [selected, setSelected] = useState<IndividualPlan | "institution" | null>(null);
-  const quote = institutionalQuote(plan, licenses, upfront);
-  const selectedPrice =
-    selected && selected !== "institution" ? individualPrice(selected, period) : null;
+  const [selected, setSelected] = useState<IndividualPlan | null>(null);
+  const selectedPrice = selected ? individualPrice(selected, period) : null;
 
   return (
-    <div className="plans-page">
+    <div className="plans-page" ref={pageRef}>
       <div className="plans-ambient" aria-hidden="true">
         <i />
         <i />
@@ -95,9 +109,6 @@ function Plans() {
       <header className="plans-nav">
         <Logo />
         <nav aria-label="Navegação de planos">
-          <a className="plans-institution-link" href="#instituicoes">
-            Para instituições <ArrowRight size={14} />
-          </a>
           <button
             className="plans-theme"
             onClick={toggle}
@@ -179,7 +190,13 @@ function Plans() {
                   className={`plans-card plans-card-${key}`}
                   style={{ animationDelay: `${index * 110}ms` }}
                 >
-                  {key === "premium" && (
+                  {period === "monthly" && key !== "free" && (
+                    <div className="plans-monthly-offer" title="Desconto já incluído no preço">
+                      <BadgePercent size={25} aria-hidden="true" />
+                      <strong>{COMMERCIAL_CONFIG.monthlyDiscountPercent}% DE DESCONTO</strong>
+                    </div>
+                  )}
+                  {key === "premium" && period !== "monthly" && (
                     <div className="plans-featured">
                       <Sparkles size={12} /> MAIS ESPAÇO PARA EVOLUIR
                     </div>
@@ -210,7 +227,7 @@ function Plans() {
                             : "Compromisso anual · dividido em 12 vezes"
                           : key === "free"
                             ? "Grátis para começar. Sem cartão."
-                            : "Contratação mensal, sem desconto anual."}
+                            : "Contratação mensal com 12% de desconto."}
                       </p>
                       <div className="plans-price-detail">
                         {annual && (
@@ -300,135 +317,6 @@ function Plans() {
           </p>
         </section>
 
-        <section
-          id="instituicoes"
-          className="plans-institution"
-          aria-labelledby="institutional-title"
-        >
-          <div className="plans-institution-copy">
-            <span className="plans-section-label">
-              <Building2 size={15} /> STUDYMIND PARA INSTITUIÇÕES
-            </span>
-            <h2 id="institutional-title">
-              Grandes ideias.
-              <br />
-              <span>Construídas em conjunto.</span>
-            </h2>
-            <p>
-              Um espaço de aprendizado para cada estudante. Explore as possibilidades para sua
-              escola, curso ou universidade.
-            </p>
-            <ul>
-              <li>
-                <Check /> Contas individuais para os estudantes
-              </li>
-              <li>
-                <Check /> Valores por faixa de licenças
-              </li>
-              <li>
-                <Check /> 12 meses de acesso, pelo preço de 10
-              </li>
-            </ul>
-            <div className="plans-campus" aria-hidden="true">
-              <span>
-                <Building2 />
-              </span>
-              <i />
-              <i />
-              <i />
-              <i />
-              <GraduationCap />
-            </div>
-          </div>
-          <div className="plans-calculator">
-            <div className="plans-calculator-heading">
-              <span className="plans-icon">
-                <Building2 size={21} />
-              </span>
-              <div>
-                <h3>Uma simulação, muitas possibilidades.</h3>
-                <p>Personalize para sua instituição.</p>
-              </div>
-            </div>
-            <div className="plans-fields">
-              <label>
-                Quantidade de estudantes
-                <input
-                  type="number"
-                  min="1"
-                  max="100000"
-                  step="1"
-                  value={licenses || ""}
-                  onChange={(event) => setLicenses(Number(event.target.value))}
-                />
-              </label>
-              <label>
-                Plano institucional
-                <select
-                  value={plan}
-                  onChange={(event) => setPlan(event.target.value as typeof plan)}
-                >
-                  <option value="premium">Premium</option>
-                  <option value="premium_plus">Premium Plus</option>
-                </select>
-              </label>
-            </div>
-            <div className="plans-payment" role="group" aria-label="Pagamento institucional">
-              <button aria-pressed={upfront} onClick={() => setUpfront(true)}>
-                À vista
-              </button>
-              <button aria-pressed={!upfront} onClick={() => setUpfront(false)}>
-                12 parcelas
-              </button>
-            </div>
-            <div className="plans-quote" aria-live="polite" aria-atomic="true">
-              {quote.eligible ? (
-                <>
-                  <div className="plans-quote-label">
-                    <span>INVESTIMENTO ANUAL ESTIMADO</span>
-                    <Sparkles size={17} />
-                  </div>
-                  <strong key={`${licenses}-${plan}-${upfront}`}>
-                    {formatBRL(quote.totalCents)}
-                  </strong>
-                  <p>{formatBRL(quote.monthlyCents)} por estudante/mês na tabela comercial</p>
-                  <hr />
-                  <div className="plans-quote-line">
-                    <span>Dois meses gratuitos</span>
-                    <b>− {formatBRL(quote.freeMonthsValueCents)}</b>
-                  </div>
-                  {quote.additionalDiscountCents > 0 && (
-                    <div className="plans-quote-line">
-                      <span>Desconto de 5% à vista</span>
-                      <b>− {formatBRL(quote.additionalDiscountCents)}</b>
-                    </div>
-                  )}
-                  {!upfront && (
-                    <div className="plans-quote-line">
-                      <span>12 parcelas de</span>
-                      <b>{formatBRL(quote.installments[0] ?? 0)}</b>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p>{quote.reason} Para outras quantidades, consulte condições comerciais.</p>
-              )}
-            </div>
-            <button
-              className="plans-cta"
-              disabled={!quote.eligible}
-              onClick={() => setSelected("institution")}
-            >
-              Ver resumo da simulação <ArrowRight size={17} />
-            </button>
-            <p className="plans-calculator-note">
-              Simular não gera cobrança nem contratação. O desconto adicional de 5% vale para
-              pagamento integral antecipado de contratos a partir de R$ 8.000, após os dois meses
-              gratuitos.
-            </p>
-          </div>
-        </section>
-
         <section className="plans-faq" aria-labelledby="faq-title">
           <div>
             <span className="plans-section-label">TUDO MAIS CLARO</span>
@@ -482,44 +370,133 @@ function Plans() {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {selected === "institution"
-                ? "Sua simulação institucional"
-                : selected
-                  ? COMMERCIAL_CONFIG.individual[selected].name
-                  : "Plano"}
-            </DialogTitle>
-            <DialogDescription>
-              {selected === "institution"
-                ? "Uma estimativa para planejar o próximo passo. Não constitui proposta formal ou contratação."
-                : "Este plano ainda não está disponível para contratação. Nenhuma assinatura ou cobrança será criada."}
-            </DialogDescription>
-          </DialogHeader>
-          {selected === "institution" && quote.eligible ? (
-            <div className="plans-dialog-summary">
-              <p>
-                {licenses} estudantes · {COMMERCIAL_CONFIG.individual[plan].name}
-              </p>
-              <strong>{formatBRL(quote.totalCents)}</strong>
-              <p>12 meses · {upfront ? "pagamento à vista" : "12 parcelas"}</p>
+        <DialogContent className="plans-checkout">
+          {selected && selectedPrice ? (
+            <div className="checkout-layout">
+              <aside className="checkout-summary">
+                <span className="checkout-eyebrow">
+                  <Sparkles size={15} /> SEU PRÓXIMO PASSO
+                </span>
+                <span className="checkout-plan-icon">
+                  {selected === "premium_plus" ? <Crown size={29} /> : <Zap size={29} />}
+                </span>
+                <h2>
+                  Mais espaço para
+                  <br />o seu futuro.
+                </h2>
+                <p>Organize suas ideias e dê um novo ritmo aos seus estudos.</p>
+                <div className="checkout-plan-name">
+                  StudyMind <strong>{COMMERCIAL_CONFIG.individual[selected].name}</strong>
+                </div>
+                <ul className="checkout-benefits">
+                  <li>
+                    <Check size={16} />
+                    {COMMERCIAL_CONFIG.individual[selected].subjects === null
+                      ? "Disciplinas ilimitadas"
+                      : `${COMMERCIAL_CONFIG.individual[selected].subjects} disciplinas para organizar`}
+                  </li>
+                  <li>
+                    <Check size={16} />
+                    {COMMERCIAL_CONFIG.individual[selected].storageBytes / 1_000_000_000} GB para
+                    seus materiais
+                  </li>
+                  <li>
+                    <Check size={16} />
+                    {COMMERCIAL_CONFIG.individual[selected].aiCredits.toLocaleString("pt-BR")}{" "}
+                    créditos de IA por mês
+                  </li>
+                  <li>
+                    <Check size={16} />
+                    Calendário, Pomodoro e caderno de erros
+                  </li>
+                </ul>
+                <div className="checkout-summary-footer">
+                  <BookOpen size={18} />
+                  <span>
+                    Seu aprendizado.
+                    <br />
+                    <strong>No seu ritmo.</strong>
+                  </span>
+                </div>
+              </aside>
+              <section className="checkout-details">
+                <DialogHeader>
+                  <span className="checkout-eyebrow">ASSINATURA · PRÉVIA</span>
+                  <DialogTitle>Seu plano, do seu jeito</DialogTitle>
+                  <DialogDescription>
+                    Confira os detalhes do {COMMERCIAL_CONFIG.individual[selected].name}.
+                  </DialogDescription>
+                </DialogHeader>
+                <fieldset className="checkout-periods">
+                  <legend>1. Escolha o período</legend>
+                  {(
+                    [
+                      ["monthly", "Mensal"],
+                      ["annual_installments", "Anual parcelado"],
+                      ["annual_upfront", "Anual à vista"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label key={value} className={period === value ? "is-selected" : ""}>
+                      <input
+                        type="radio"
+                        name="checkout-period"
+                        value={value}
+                        checked={period === value}
+                        onChange={() => setPeriod(value)}
+                      />
+                      <span>{label}</span>
+                      {value === "annual_upfront" && <small>Maior economia</small>}
+                    </label>
+                  ))}
+                </fieldset>
+                <div className="checkout-payment">
+                  <h3>2. Pagamento</h3>
+                  <div className="checkout-payment-preview">
+                    <CreditCard size={21} />
+                    <span>
+                      Forma de pagamento<small>Disponível no lançamento</small>
+                    </span>
+                    <LockKeyhole size={16} />
+                  </div>
+                </div>
+                <div className="checkout-total">
+                  <div>
+                    <span>
+                      {period === "monthly" ? "Total mensal previsto" : "Total anual previsto"}
+                    </span>
+                    <strong>{formatBRL(selectedPrice.totalCents)}</strong>
+                  </div>
+                  {selectedPrice.discountCents > 0 && (
+                    <p>
+                      Economia de {formatBRL(selectedPrice.discountCents)} por{" "}
+                      {period === "monthly" ? "mês · 12% de desconto" : "ano"}
+                    </p>
+                  )}
+                  <small>
+                    {period === "monthly"
+                      ? "Cobrança mensal"
+                      : period === "annual_upfront"
+                        ? "Pagamento único · 12 meses de acesso"
+                        : `12 parcelas de ${formatBRL(Math.min(...selectedPrice.installments))} a ${formatBRL(Math.max(...selectedPrice.installments))}`}
+                  </small>
+                </div>
+                <div className="checkout-notice">
+                  <ShieldCheck size={18} />
+                  <p>
+                    Estamos preparando tudo por aqui. Esta é uma prévia: nenhuma assinatura ou
+                    cobrança será criada.
+                  </p>
+                </div>
+                <Button className="checkout-submit" disabled>
+                  <LockKeyhole size={16} />
+                  Assinaturas em breve
+                </Button>
+                <button className="checkout-back" onClick={() => setSelected(null)}>
+                  Voltar aos planos
+                </button>
+              </section>
             </div>
-          ) : (
-            selectedPrice && (
-              <div className="plans-dialog-summary">
-                <strong>{formatBRL(selectedPrice.totalCents)}</strong>
-                <p>
-                  {period === "monthly"
-                    ? "Valor mensal previsto"
-                    : "Valor total previsto para 12 meses"}
-                </p>
-              </div>
-            )
-          )}
-          <Button variant="outline" onClick={() => setSelected(null)}>
-            Entendi
-          </Button>
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

@@ -52,6 +52,8 @@ export interface MediaRepo {
 /** Contrato único usado pela interface. Implementações: SQLite local ou Supabase (dados reais) e memória (modo demonstração). */
 export interface Repo {
   mode: "real" | "demo";
+  /** Deletes only the authenticated account. Absent in demo mode. */
+  deleteAccount?(confirmation: string): Promise<void>;
   /** Owner-scoped temporary video bytes; never available in demo mode. */
   videoParts?: {
     put(job: string, offset: number, bytes: Uint8Array): Promise<void>;

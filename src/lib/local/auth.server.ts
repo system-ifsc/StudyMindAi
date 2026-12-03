@@ -46,6 +46,7 @@ type User = {
   password: string;
   recovery: string;
   email_confirmed: number;
+  banned_until: string | null;
   profile: string;
 };
 export class LocalError extends Error {
@@ -112,7 +113,9 @@ function sessionById(id: string) {
     .get(id, Date.now()) as { owner: string } | undefined;
   if (!session) return null;
   const user = db.prepare("SELECT * FROM users WHERE id=?").get(session.owner) as User | undefined;
-  return user ? { user: publicUser(user), access_token: accessToken(id) } : null;
+  return user && (!user.banned_until || Date.parse(user.banned_until) <= Date.now())
+    ? { user: publicUser(user), access_token: accessToken(id) }
+    : null;
 }
 export function cookieSessionId(request: Request) {
   const raw = request.headers
@@ -194,6 +197,15 @@ export async function handleLocalAuth(
 ) {
   const db = localDatabase();
   if (action === "session") return { data: { session: localSession(request) } };
+  if (action === "delete-account") {
+    const session = localSession(request);
+    if (!session) throw new LocalError("Entre na sua conta.", 401);
+    const { createLocalRepo } = await import("@/lib/repo/local.server");
+    await createLocalRepo(session.user.id).deleteAccount!(
+      z.literal("APAGAR").parse(body["confirmation"]),
+    );
+    return { data: {}, cookie: sessionCookie("", request, 0) };
+  }
   if (action === "logout") {
     db.prepare("DELETE FROM sessions WHERE id=?").run(cookieSessionId(request) ?? "");
     return { data: {}, cookie: sessionCookie("", request, 0) };
@@ -224,6 +236,7 @@ export async function handleLocalAuth(
         db.prepare(
           "INSERT INTO users(id,email,name,password,recovery,profile,email_confirmed) VALUES(?,?,?,?,?,?,0)",
         ).run(id, parsed.email, name, encoded, hash(recovery), JSON.stringify(profile));
+        db.prepare("UPDATE users SET created_at=? WHERE id=?").run(new Date().toISOString(), id);
         db.prepare(
           "INSERT INTO auth_email_tokens(token_hash,owner,purpose,expires_at) VALUES(?,?,'confirm',?)",
         ).run(hash(token), id, Date.now() + 86400000);
@@ -247,6 +260,8 @@ export async function handleLocalAuth(
       user?.password ?? "00000000000000000000000000000000:" + "00".repeat(64),
     );
     if (!user || !valid) throw new LocalError("E-mail ou senha incorretos.", 401);
+    if (user.banned_until && Date.parse(user.banned_until) > Date.now())
+      throw new LocalError("Esta conta está bloqueada. Entre em contato com o suporte.", 403);
     if (!user.email_confirmed) throw new LocalError("Confirme seu e-mail antes de entrar.", 403);
     clearAccountAttempts(parsed.email, sourceAttempt);
     return newSession(user, request);

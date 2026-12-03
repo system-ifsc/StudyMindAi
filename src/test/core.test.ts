@@ -179,6 +179,23 @@ import {
 } from "@/lib/core/commercial";
 
 describe("regras comerciais determinísticas", () => {
+  it("preserva os valores mensais que já incluem o desconto", () => {
+    expect(individualPrice("premium", "monthly")).toEqual({
+      totalCents: 2990,
+      installments: [2990],
+      discountCents: 0,
+    });
+    expect(individualPrice("premium_plus", "monthly")).toEqual({
+      totalCents: 4990,
+      installments: [4990],
+      discountCents: 0,
+    });
+    expect(individualPrice("free", "monthly")).toEqual({
+      totalCents: 0,
+      installments: [0],
+      discountCents: 0,
+    });
+  });
   it("calcula os preços individuais anuais e preserva o total das parcelas", () => {
     expect(individualPrice("premium", "annual_installments")).toMatchObject({
       totalCents: 29_900,
@@ -2208,4 +2225,67 @@ it("restaura o apresentador de trechos que começam no meio de uma fala", async 
   expect(podcastSpeechPart(text, 2)?.text).toMatch(/^Tutor:/);
   expect(podcastSpeechPart("Aula sem diálogo", 0)?.dialogue).toBe(false);
   expect(podcastSpeechPart(text, 999)).toBeNull();
+});
+
+import {
+  accountOnline,
+  accountBanned,
+  adminEmails,
+  isAdminEmail,
+  adminTargetError,
+  adminRequestSchema,
+  ONLINE_WINDOW_MS,
+} from "@/lib/core/admin";
+describe("regras de administração", () => {
+  it("autoriza somente e-mails da configuração, com normalização e sem curingas", () => {
+    expect(adminEmails(" Owner@Example.com, ,owner@example.com")).toEqual(["owner@example.com"]);
+    expect(isAdminEmail("OWNER@example.com", "owner@example.com")).toBe(true);
+    expect(isAdminEmail("other@example.com", "owner@example.com")).toBe(false);
+    expect(isAdminEmail("owner@example.com.attacker.test", "owner@example.com")).toBe(false);
+    expect(isAdminEmail("owner@example.com", "")).toBe(false);
+  });
+  it("calcula presença com janela de 90 segundos e rejeita datas futuras", () => {
+    const now = Date.parse("2026-12-03T12:00:00Z");
+    expect(accountOnline(new Date(now - ONLINE_WINDOW_MS + 1).toISOString(), now)).toBe(true);
+    expect(accountOnline(new Date(now - ONLINE_WINDOW_MS).toISOString(), now)).toBe(false);
+    expect(accountOnline(new Date(now + 1).toISOString(), now)).toBe(false);
+    expect(accountOnline(null, now)).toBe(false);
+    expect(accountOnline("invalid", now)).toBe(false);
+  });
+  it("expira banimentos somente na data definida", () => {
+    const now = Date.parse("2026-12-03T12:00:00Z");
+    expect(accountBanned(new Date(now + 1).toISOString(), now)).toBe(true);
+    expect(accountBanned(new Date(now).toISOString(), now)).toBe(false);
+    expect(accountBanned(null, now)).toBe(false);
+  });
+  it("protege a própria conta e os outros administradores", () => {
+    expect(adminTargetError("owner", { id: "owner", admin: true })).toBeTruthy();
+    expect(adminTargetError("owner", { id: "other", admin: true })).toBeTruthy();
+    expect(adminTargetError("owner", { id: "student", admin: false })).toBeNull();
+  });
+  it("exige motivo, duração permitida e confirmação para excluir", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(
+      adminRequestSchema.safeParse({ action: "ban", id, days: -1, reason: "teste" }).success,
+    ).toBe(false);
+    expect(adminRequestSchema.safeParse({ action: "ban", id, days: 7, reason: " " }).success).toBe(
+      false,
+    );
+    expect(
+      adminRequestSchema.safeParse({
+        action: "delete",
+        id,
+        reason: "teste",
+        confirmation: "apagar",
+      }).success,
+    ).toBe(false);
+    expect(
+      adminRequestSchema.safeParse({
+        action: "delete",
+        id,
+        reason: "teste",
+        confirmation: "APAGAR",
+      }).success,
+    ).toBe(true);
+  });
 });

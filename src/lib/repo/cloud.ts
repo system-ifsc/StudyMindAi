@@ -16,6 +16,44 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
   const from = (t: string) => (client as any).from(t);
   return {
     mode: "real",
+    async deleteAccount(confirmation) {
+      if (confirmation !== "APAGAR") throw new Error("Digite APAGAR para confirmar.");
+      const { data: identity, error: identityError } = await client.auth.getUser();
+      if (identityError || identity.user?.id !== userId)
+        throw new Error("Entre novamente na sua conta.");
+      // Ensure the account-deletion migration is installed before removing any files.
+      const rpc = (client as SupabaseClient).rpc.bind(client);
+      const ready = await rpc("delete_own_account", { confirmation, dry_run: true });
+      fail(ready.error, "preparar a exclusão da conta");
+      const bucket = client.storage.from("study-materials");
+      // Collect each page before removal so pagination cannot skip objects.
+      const paths: string[] = [];
+      async function collect(prefix: string) {
+        for (let offset = 0; ; offset += 100) {
+          const { data, error } = await bucket.list(prefix, {
+            limit: 100,
+            offset,
+            sortBy: { column: "name", order: "asc" },
+          });
+          fail(error, "listar os arquivos da conta");
+          if (!data) throw new Error("Não foi possível listar os arquivos da conta.");
+          for (const entry of data) {
+            const path = `${prefix}/${entry.name}`;
+            if (entry.id) paths.push(path);
+            else await collect(path);
+          }
+          if (data.length < 100) break;
+        }
+      }
+      await collect(userId);
+      for (let offset = 0; offset < paths.length; offset += 100) {
+        const { error } = await bucket.remove(paths.slice(offset, offset + 100));
+        fail(error, "apagar os arquivos da conta. Tente novamente para concluir");
+      }
+      // This security-definer RPC derives the owner from auth.uid(), never from a supplied ID.
+      const { error } = await rpc("delete_own_account", { confirmation, dry_run: false });
+      fail(error, "concluir a exclusão da conta");
+    },
     videoParts: {
       async put(job, offset, bytes) {
         const path = `${userId}/video-parts/${job}/${offset}`;

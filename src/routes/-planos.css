@@ -280,7 +280,7 @@
   border-radius: 25px;
   background: var(--card);
   box-shadow: 0 6px 24px oklch(0.15 0.03 150 / 3%);
-  animation: plans-enter 0.85s both;
+  animation: plans-enter 0.85s backwards;
   transition:
     transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1),
     box-shadow 0.35s,
@@ -1143,5 +1143,461 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+.plans-checkout {
+  width: min(900px, calc(100% - 2rem));
+  max-width: 900px;
+  padding: 0;
+  gap: 0;
+  overflow: auto;
+  background: var(--background);
+}
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+}
+.checkout-summary {
+  display: flex;
+  flex-direction: column;
+  padding: 40px 32px;
+  color: #e6f8ee;
+  background: radial-gradient(ellipse at top left, #285f4a, transparent 70%), #102d24;
+}
+.checkout-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.checkout-summary .checkout-eyebrow {
+  color: #b1dfc5;
+}
+.checkout-plan-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 32px 0 20px;
+  border: 1px solid #b7f4d332;
+  border-radius: 19px;
+  background: #b7f4d312;
+  color: #bbf7d0;
+}
+.checkout-summary h2 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.checkout-summary > p {
+  margin: 16px 0 28px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #b6cfc1;
+}
+.checkout-plan-name {
+  font-size: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #ffffff1a;
+}
+.checkout-benefits {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0;
+  display: grid;
+  gap: 17px;
+  font-size: 12px;
+}
+.checkout-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.checkout-benefits svg {
+  flex-shrink: 0;
+  color: #a9ecc2;
+}
+.checkout-summary-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 30px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #b6cfc1;
+}
+.checkout-details {
+  padding: 40px 32px 24px;
+  min-width: 0;
+}
+.checkout-details .checkout-eyebrow {
+  color: var(--muted-foreground);
+  margin-bottom: 12px;
+}
+.checkout-details h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.checkout-periods {
+  border: 0;
+  margin: 27px 0 23px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.checkout-periods legend,
+.checkout-payment h3 {
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.checkout-periods label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.checkout-periods label.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+.checkout-periods input {
+  accent-color: var(--primary);
+}
+.checkout-periods small {
+  margin-left: auto;
+  font-size: 9px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  padding: 4px 6px;
+  border-radius: 5px;
+}
+.checkout-payment-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.checkout-payment-preview span {
+  flex: 1;
+}
+.checkout-payment-preview small {
+  display: block;
+  font-size: 10px;
+  margin-top: 4px;
+}
+.checkout-total {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 18px;
+}
+.checkout-total > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.checkout-total strong {
+  font-size: 25px;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.checkout-total p {
+  margin: 8px 0;
+  font-size: 11px;
+  color: var(--primary);
+}
+.checkout-total > small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.checkout-notice {
+  display: flex;
+  gap: 9px;
+  margin: 20px 0 16px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.checkout-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.checkout-notice p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.checkout-submit {
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+}
+.checkout-back {
+  display: block;
+  margin: 14px auto 0;
+  padding: 5px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+  .checkout-summary {
+    padding: 26px 24px;
+  }
+  .checkout-plan-icon {
+    margin: 20px 0 14px;
+    width: 48px;
+    height: 48px;
+  }
+  .checkout-summary h2 {
+    font-size: 26px;
+  }
+  .checkout-summary > p {
+    margin-bottom: 18px;
+  }
+  .checkout-benefits {
+    gap: 12px;
+    margin-bottom: 0;
+  }
+  .checkout-summary-footer {
+    display: none;
+  }
+  .checkout-details {
+    padding: 28px 24px 20px;
+  }
+}
+
+.plans-monthly-offer {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  z-index: 2;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px;
+  border: 2px solid #bbf7d0;
+  border-radius: 10px;
+  background: #166534;
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgb(22 101 52 / 35%);
+}
+.plans-monthly-offer svg {
+  flex-shrink: 0;
+}
+.plans-monthly-offer strong {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0.025em;
+}
+
+/* Shared polish for the pricing page and its plan preview. */
+.plans-nav {
+  position: relative;
+  z-index: 3;
+}
+.plans-billing {
+  padding: 6px;
+  box-shadow:
+    inset 0 1px 4px rgb(0 0 0 / 4%),
+    0 8px 24px rgb(0 0 0 / 3%);
+}
+.plans-billing button {
+  transition:
+    background 240ms,
+    color 240ms,
+    box-shadow 240ms,
+    transform 240ms;
+}
+.plans-billing button[aria-pressed="true"] {
+  box-shadow: 0 3px 12px rgb(0 0 0 / 10%);
+}
+.plans-card:not(.plans-card-premium) {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--primary) 5%, transparent),
+    transparent 55%
+  );
+}
+.plans-card-content {
+  padding-top: 38px;
+}
+.plans-icon {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+  transition:
+    transform 350ms,
+    box-shadow 350ms;
+}
+.plans-price-block {
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+}
+.plans-cta {
+  position: relative;
+  overflow: hidden;
+  min-height: 49px;
+  border-radius: 14px;
+}
+.plans-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 20%) 50%, transparent 75%);
+  transform: translateX(-120%);
+}
+.plans-monthly-offer {
+  background: linear-gradient(120deg, #14532d, #15803d);
+}
+.plans-features li {
+  transition:
+    transform 220ms,
+    color 220ms;
+}
+.plans-faq-items {
+  padding: 8px 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--card) 85%, transparent);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 3%);
+}
+.plans-faq details:last-child {
+  border-bottom: 0;
+}
+.plans-faq summary {
+  transition:
+    color 220ms,
+    padding 220ms;
+}
+.plans-faq details[open] summary {
+  color: var(--primary);
+}
+.plans-theme svg,
+.plans-hero-link svg,
+.plans-login svg {
+  transition: transform 300ms;
+}
+.checkout-periods label {
+  transition:
+    border-color 220ms,
+    background 220ms,
+    box-shadow 220ms;
+}
+.checkout-periods label.is-selected {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 10%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plans-nav {
+    animation: plans-enter 650ms both;
+  }
+  .plans-billing-row {
+    animation: plans-enter 800ms 180ms both;
+  }
+  .plans-in-view {
+    animation: plans-enter 800ms both;
+  }
+  .plans-saving svg {
+    animation: plans-sparkle 4s ease-in-out infinite;
+  }
+  .plans-faq details[open] p {
+    animation: plans-price-in 300ms both;
+  }
+  .checkout-summary > *,
+  .checkout-details > * {
+    animation: plans-enter 500ms both;
+  }
+  .checkout-details > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .checkout-details > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .checkout-details > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+  .checkout-details > :nth-child(5) {
+    animation-delay: 280ms;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .plans-card:hover .plans-icon {
+    transform: translateY(-3px) rotate(-6deg);
+    box-shadow: 0 8px 18px rgb(0 0 0 / 10%);
+  }
+  .plans-cta:hover::after {
+    animation: plans-sheen 650ms ease-out;
+  }
+  .plans-cta:active:not(:disabled),
+  .plans-billing button:active {
+    transform: scale(0.97);
+  }
+  .plans-features li:hover {
+    transform: translateX(4px);
+  }
+  .plans-faq summary:hover {
+    color: var(--primary);
+    padding-left: 5px;
+  }
+  .plans-theme:hover svg {
+    transform: rotate(25deg);
+  }
+  .plans-login:hover svg {
+    transform: translateX(3px);
+  }
+  .plans-hero-link:hover svg {
+    transform: translateY(4px);
+  }
+}
+@keyframes plans-sheen {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes plans-sparkle {
+  0%,
+  75%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  85% {
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+@media (max-width: 760px) {
+  .plans-faq-items {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plans-checkout *,
+  .plans-checkout *::before,
+  .plans-checkout *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

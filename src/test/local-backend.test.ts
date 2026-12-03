@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, it, expect, vi } from "vitest";
 import { handleFeedback } from "@/lib/feedback.server";
@@ -583,4 +583,88 @@ it("salva organização dos cartões apenas no Repo do proprietário", async () 
   await expect(other.update("flashcards", id, { collection: "Outra conta" })).rejects.toThrow();
   await expect(repo.update("flashcards", id, { position: -1 })).rejects.toThrow();
   await repo.remove("flashcards", id);
+});
+
+it("apaga somente a conta autenticada, seus arquivos e sessões após confirmação explícita", async () => {
+  const email = "delete-account@test.example";
+  await call({ op: "auth:signup", email, password, name: "Excluir" });
+  const confirmationToken = mail.send.mock.calls.at(-1)![2];
+  await call({ op: "auth:confirm-email", token: confirmationToken });
+  const login = await call({ op: "auth:login", email, password });
+  const cookie = login.headers.get("set-cookie")!.split(";")[0]!;
+  const { data } = await login.json();
+  const owner = data.user.id as string;
+  const bearer = data.session.access_token as string;
+  const db = localDatabase();
+  const id = crypto.randomUUID();
+  db.prepare("INSERT INTO records(owner,table_name,id,data) VALUES(?,?,?,?)").run(
+    owner,
+    "materials",
+    id,
+    "{}",
+  );
+  db.prepare("INSERT INTO files(owner,id,bytes) VALUES(?,?,?)").run(
+    owner,
+    id,
+    Buffer.from("private"),
+  );
+  db.prepare("INSERT INTO ai_usage(owner,at) VALUES(?,?)").run(owner, Date.now());
+  db.prepare(
+    "INSERT INTO transcription_cache(owner,fingerprint,transcript,expires) VALUES(?,?,?,?)",
+  ).run(owner, "private", "transcript", Date.now() + 10000);
+  const parts = resolve(directory, "video-parts", owner, id);
+  mkdirSync(parts, { recursive: true });
+  writeFileSync(resolve(parts, "0"), "private video");
+  const mediaId = crypto.randomUUID();
+  const media = resolve(directory, "media", mediaId);
+  mkdirSync(media, { recursive: true });
+  writeFileSync(resolve(media, "lesson.mp4"), "private video");
+  db.prepare(
+    "INSERT INTO media_uploads(id,owner,name,total,expires,status) VALUES(?,?,?,?,?,?)",
+  ).run(mediaId, owner, "lesson.mp4", 13, Date.now() + 10000, "processing");
+  expect((await call({ op: "auth:delete-account", confirmation: "APAGAR" }, cookie)).status).toBe(
+    409,
+  );
+  expect(existsSync(media)).toBe(true);
+  db.prepare("UPDATE media_uploads SET status='failed' WHERE id=?").run(mediaId);
+  const otherBefore = await createLocalRepo(ownerB).getProfile();
+  expect((await call({ op: "auth:delete-account", confirmation: "APAGAR" })).status).toBe(401);
+  expect((await call({ op: "auth:delete-account", confirmation: "apagar" }, cookie)).status).toBe(
+    400,
+  );
+  expect(
+    (
+      await call(
+        { op: "auth:delete-account", confirmation: "APAGAR" },
+        cookie,
+        "https://other.example",
+      )
+    ).status,
+  ).toBe(403);
+  expect(db.prepare("SELECT id FROM users WHERE id=?").get(owner)).toBeTruthy();
+  const response = await call(
+    { op: "auth:delete-account", confirmation: "APAGAR", user_id: ownerB },
+    cookie,
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
+  expect(db.prepare("SELECT id FROM users WHERE id=?").get(owner)).toBeUndefined();
+  for (const table of [
+    "records",
+    "files",
+    "sessions",
+    "auth_email_tokens",
+    "ai_usage",
+    "transcription_cache",
+  ]) {
+    expect(db.prepare(`SELECT count(*) n FROM ${table} WHERE owner=?`).get(owner)).toEqual({
+      n: 0,
+    });
+  }
+  expect(existsSync(media)).toBe(false);
+  expect(existsSync(resolve(directory, "video-parts", owner))).toBe(false);
+  expect(verifyLocalBearer(bearer)).toBeNull();
+  expect((await call({ op: "profile" }, cookie)).status).toBe(401);
+  expect((await call({ op: "auth:login", email, password })).status).toBe(401);
+  expect(await createLocalRepo(ownerB).getProfile()).toEqual(otherBefore);
 });

@@ -1,8 +1,9 @@
+import { auth } from "@/lib/auth/client";
 import { AcademicProfile } from "./AcademicProfile";
 import { useTutorial } from "@/hooks/use-tutorial";
 import { availabilityError } from "@/lib/core/profile";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Download, Upload, UserRound, GraduationCap, Database } from "lucide-react";
+import { Download, Upload, UserRound, GraduationCap, Database, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useProfile, useRepo, useSave } from "@/hooks/use-data";
@@ -45,6 +46,37 @@ export function Settings() {
     [importing, setImporting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  async function deleteAccount() {
+    if (deleting || confirmation !== "APAGAR" || repo.mode !== "real" || !repo.deleteAccount)
+      return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await repo.deleteAccount(confirmation);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível apagar a conta. Tente novamente.",
+      );
+      setDeleting(false);
+      return;
+    }
+    await qc.cancelQueries();
+    qc.clear();
+    try {
+      await auth.signOut();
+    } catch {
+      // The server already revoked this account; always leave its cached UI.
+    } finally {
+      window.location.replace("/login");
+    }
+  }
   useEffect(() => {
     if (profile.data) setP(profile.data);
   }, [profile.data]);
@@ -207,6 +239,36 @@ export function Settings() {
               </Panel>
             ),
           },
+          ...(repo.mode === "real" && repo.deleteAccount
+            ? [
+                {
+                  key: "delete-account",
+                  title: "Apagar conta",
+                  detail: "Exclua sua conta e os dados de estudo permanentemente",
+                  icon: <Trash2 className="size-4 text-destructive" />,
+                  content: (
+                    <Panel>
+                      <p className="mb-4 text-sm text-muted-foreground">
+                        A exclusão remove seu perfil, materiais, conversas e histórico de estudos.
+                        Você pode exportar um backup na seção Backup antes de continuar.
+                      </p>
+                      <Button
+                        variant="destructive"
+                        disabled={importing || exporting || save.isPending}
+                        onClick={() => {
+                          setConfirmation("");
+                          setDeleteError("");
+                          setDeleteOpen(true);
+                        }}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                        Apagar minha conta
+                      </Button>
+                    </Panel>
+                  ),
+                },
+              ]
+            : []),
           {
             key: "backup",
             title: "Backup",
@@ -246,6 +308,51 @@ export function Settings() {
           },
         ]}
       />
+      <AlertDialog open={deleteOpen} onOpenChange={(open) => !deleting && setDeleteOpen(open)}>
+        <AlertDialogContent aria-busy={deleting}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Apagar sua conta permanentemente?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Seu acesso e os dados de estudo desta conta serão excluídos. Esta ação não pode ser
+              desfeita. Backups que você exportou continuam nos seus dispositivos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="delete-confirmation">Digite APAGAR para confirmar</Label>
+            <Input
+              id="delete-confirmation"
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+              disabled={deleting}
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={deleteError ? "delete-error" : undefined}
+            />
+            {deleteError && (
+              <p id="delete-error" role="alert" className="text-sm text-destructive">
+                {deleteError}
+              </p>
+            )}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Manter minha conta</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleting || confirmation !== "APAGAR"}
+              onClick={deleteAccount}
+            >
+              {deleting ? (
+                <>
+                  <Spin />
+                  Apagando…
+                </>
+              ) : (
+                "Apagar conta definitivamente"
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

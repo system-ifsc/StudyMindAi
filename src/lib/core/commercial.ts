@@ -3,27 +3,28 @@ export type BillingPeriod = "monthly" | "annual_installments" | "annual_upfront"
 export type InstitutionalPlan = "premium" | "premium_plus";
 
 export const COMMERCIAL_CONFIG = {
+  monthlyDiscountPercent: 12,
   individual: {
     free: {
       name: "Free",
       monthlyCents: 0,
       subjects: 3,
       storageBytes: 1_000_000_000,
-      aiCredits: 30,
+      aiCredits: 15,
     },
     premium: {
       name: "Premium",
       monthlyCents: 2_990,
       subjects: 15,
       storageBytes: 10_000_000_000,
-      aiCredits: 400,
+      aiCredits: 200,
     },
     premium_plus: {
       name: "Premium Plus",
       monthlyCents: 4_990,
       subjects: null,
       storageBytes: 30_000_000_000,
-      aiCredits: 1_200,
+      aiCredits: 600,
     },
   },
   institutional: {

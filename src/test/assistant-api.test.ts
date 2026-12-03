@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   download: vi.fn(),
+  access: vi.fn(),
   getUser: vi.fn(),
   get: vi.fn(),
   list: vi.fn(),
@@ -47,7 +48,8 @@ describe("API autenticada de estudos", () => {
     vi.stubEnv("AI_MODEL", "test-model");
     vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "public-key");
-    mocks.client.mockReturnValue({ auth: { getUser: mocks.getUser } });
+    mocks.client.mockReturnValue({ auth: { getUser: mocks.getUser }, rpc: mocks.access });
+    mocks.access.mockResolvedValue({ data: true, error: null });
     mocks.getUser.mockResolvedValue({ data: { user: { id: crypto.randomUUID() } } });
     mocks.provider.mockReturnValue({ chat: () => "test-model" });
     mocks.stream.mockReturnValue({
@@ -64,6 +66,19 @@ describe("API autenticada de estudos", () => {
     mocks.reserve.mockResolvedValue(vi.fn().mockResolvedValue(undefined));
   });
   afterEach(() => vi.unstubAllEnvs());
+  it("recusa usuários banidos e sessões revogadas antes de chamar a IA", async () => {
+    mocks.getUser.mockResolvedValueOnce({
+      data: { user: { id, banned_until: new Date(Date.now() + 86400000).toISOString() } },
+    });
+    expect(
+      (await handleAssistant(request({ messages: [{ role: "user", content: "Olá" }] }))).status,
+    ).toBe(401);
+    mocks.access.mockResolvedValueOnce({ data: false, error: null });
+    expect(
+      (await handleAssistant(request({ messages: [{ role: "user", content: "Olá" }] }))).status,
+    ).toBe(401);
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
   it("reutiliza geração somente para o mesmo proprietário, modelo e conteúdo", async () => {
     const owner = crypto.randomUUID();
     mocks.getUser.mockResolvedValue({ data: { user: { id: owner } } });

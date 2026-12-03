@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { backendMode } from "@/lib/auth-config";
 import { verifyLocalBearer } from "@/lib/local/auth.server";
 import { createLocalRepo } from "@/lib/repo/local.server";
@@ -29,7 +29,12 @@ export async function assistantUser(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data } = await client.auth.getUser(token);
-  return data.user ? { user: data.user, repo: createCloudRepo(data.user.id, client) } : null;
+  if (!data.user || (data.user.banned_until && Date.parse(data.user.banned_until) > Date.now()))
+    return null;
+  const access = await (client as SupabaseClient).rpc("account_access_allowed");
+  // Older installations have no administrative revocations until this migration is applied.
+  if (access.error ? access.error.code !== "PGRST202" : access.data !== true) return null;
+  return { user: data.user, repo: createCloudRepo(data.user.id, client) };
 }
 export async function assistantBody(request: Request, maxBytes = 12_000_000): Promise<unknown> {
   const reader = request.body?.getReader();

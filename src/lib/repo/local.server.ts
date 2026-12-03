@@ -5,6 +5,7 @@ import type { RecordFilter } from "./types";
 import { academicRows } from "@/lib/core/academic-import";
 import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core/full-backup";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { requireCourse } from "@/lib/core/courses";
 import { localDatabase, transaction } from "@/lib/local/database.server";
 import { LocalError } from "@/lib/local/auth.server";
@@ -81,6 +82,53 @@ export function createLocalRepo(owner: string): Repo {
   };
   return {
     mode: "real",
+    async deleteAccount(confirmation) {
+      if (confirmation !== "APAGAR") throw new LocalError("Digite APAGAR para confirmar.");
+      profile();
+      if (
+        db
+          .prepare(
+            "SELECT id FROM media_uploads WHERE owner=? AND status IN ('processing','writing') LIMIT 1",
+          )
+          .get(owner)
+      ) {
+        throw new LocalError(
+          "Conclua ou cancele o processamento de vídeos antes de apagar a conta.",
+          409,
+        );
+      }
+      // Paths are constructed from server-owned UUIDs, never from request input.
+      const ownerId = z.string().uuid().parse(owner);
+      const jobs = db.prepare("SELECT id FROM media_uploads WHERE owner=?").all(owner) as {
+        id: string;
+      }[];
+      const mediaRoot = resolve(
+        process.env["LOCAL_MEDIA_DIR"] || join(process.env["LOCAL_DATA_DIR"] || "data", "media"),
+      );
+      for (const job of jobs) {
+        await rm(join(mediaRoot, z.string().uuid().parse(job.id)), {
+          recursive: true,
+          force: true,
+        });
+      }
+      await rm(join(resolve(process.env["LOCAL_DATA_DIR"] || "data"), "video-parts", ownerId), {
+        recursive: true,
+        force: true,
+      });
+      transaction(() => {
+        for (const table of [
+          "ai_usage",
+          "academic_candidates",
+          "media_uploads",
+          "transcription_cache",
+          "media_usage",
+        ]) {
+          db.prepare(`DELETE FROM ${table} WHERE owner=?`).run(owner);
+        }
+        // Foreign keys cascade to sessions, email tokens, records, files and feedback.
+        db.prepare("DELETE FROM users WHERE id=?").run(owner);
+      });
+    },
     videoParts: {
       async put(job, offset, bytes) {
         const path = partPath(job, offset);

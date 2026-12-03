@@ -320,6 +320,10 @@ O [workflow de qualidade](./.github/workflows/quality.yml) executa lint, tipagem
 
 **Backup pela interface:** em Configurações, exporte um JSON v2 com perfil, dados de estudo, conversas, simulados e arquivos originais. O limite total é **64 MB**. A importação valida estrutura, referências e hashes, cria novos IDs e adiciona os dados à conta atual. **Reimportar cria cópias.** Backups v1 continuam aceitos; contas, senhas e sessões de acesso não fazem parte do JSON.
 
+**Apagar conta:** em Configurações → Apagar conta, digite `APAGAR` para excluir a própria conta, seus arquivos e dados de estudo. As sessões são invalidadas e a demonstração não oferece essa ação. Exporte um backup antes, se quiser guardar seus estudos. Exportações e snapshots administrativos existentes não são alterados pela exclusão.
+
+No SQLite, os dados vinculados e os arquivos temporários são removidos; conclua ou cancele processamentos de vídeo antes de excluir. No Supabase, aplique a migração [202612030001_delete_own_account.sql](./supabase/migrations/202612030001_delete_own_account.sql) antes de disponibilizar a função. O Repo verifica a migração, remove os arquivos pelo Storage e chama uma função restrita ao usuário autenticado para excluir a conta. Se a limpeza dos arquivos falhar, a conta permanece e a operação pode ser repetida; arquivos já removidos não são restaurados.
+
 **Snapshot administrativo local:** inclui o backend SQLite completo, com contas, hashes de senhas, sessões e binários. Guarde-o como arquivo privado.
 
 ```bash
@@ -731,3 +735,15 @@ Se o provedor estiver limitado ou indisponível e o dispositivo tiver uma voz in
 o estúdio oferece **Ouvir com voz do dispositivo**. Essa alternativa não faz novas
 chamadas de IA. A velocidade pode ser ajustada durante a reprodução; a navegação por
 vozes locais aplica a nova velocidade às falas seguintes.
+
+## Administração
+
+O painel fica em **Administração** no menu da conta autorizada (`/app/admin`). Configure `ADMIN_EMAILS` no ambiente do servidor com os e-mails verificados autorizados, separados por vírgula, e reinicie o servidor. A configuração não deve usar prefixo `VITE_`. Não há administrador padrão; editar o perfil ou metadados de uma conta não concede acesso.
+
+O painel reúne contas com busca e filtros, presença recente, banimento por duração, desbloqueio, encerramento de sessões, edição de nome/objetivo, exclusão de contas, indicadores de uso, feedback, consulta dos registros de estudo e download dos arquivos originais. Exportações administrativas em JSON incluem perfil e registros; os arquivos binários podem ser baixados individualmente. Senhas, hashes de senha, códigos de recuperação, tokens e chaves do servidor não são retornados.
+
+“Online” significa uma atividade nos últimos 90 segundos, enviada a cada 30 segundos enquanto a aplicação está visível. O painel atualiza os indicadores a cada 15 segundos. Contas antigas do SQLite mantêm a data de criação desconhecida, porque ela não era registrada. A demonstração não consulta administração nem envia presença.
+
+SQLite aplica a migração aditiva [0009_admin.sql](./supabase/migrations/sqlite/0009_admin.sql) automaticamente. Para Supabase, configure também `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SERVICE_ROLE_KEY` **somente no servidor**, e aplique [202612030002_admin.sql](./supabase/migrations/202612030002_admin.sql) antes de habilitar o painel. As RPCs administrativas só podem ser chamadas pela service role; regras adicionais de RLS bloqueiam usuários banidos e sessões revogadas. Mudanças em `ADMIN_EMAILS` autorizam ou removem administradores sem alterar dados de contas.
+
+Ações sensíveis exigem motivo; exclusões exigem digitar `APAGAR`. A própria conta administrativa e os demais administradores são protegidos contra alterações e exclusão pelo painel. Consultas individuais, downloads, exportações e tentativas de alteração são auditadas. A auditoria mantém IDs de responsáveis/alvos e o motivo, mesmo após exclusão de uma conta. Ao excluir contas, arquivos já removidos não são recuperados se uma etapa posterior falhar; conclua ou cancele processamentos de vídeo antes de excluir no modo local.

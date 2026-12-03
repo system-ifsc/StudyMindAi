@@ -20,7 +20,7 @@ if (local) {
     try {
       db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
       const version = db.prepare("PRAGMA user_version").get().user_version;
-      if (version > 8) throw new Error("O banco local foi criado por uma versão mais nova.");
+      if (version > 9) throw new Error("O banco local foi criado por uma versão mais nova.");
       if (version === 0) {
         const schema = await readFile(
           new URL("../supabase/migrations/sqlite/0001_initial.sql", import.meta.url),
@@ -91,6 +91,13 @@ if (local) {
               "../supabase/migrations/sqlite/0008_flashcard_organization.sql",
               import.meta.url,
             ),
+            "utf8",
+          ),
+        );
+      if (version < 9)
+        db.exec(
+          await readFile(
+            new URL("../supabase/migrations/sqlite/0009_admin.sql", import.meta.url),
             "utf8",
           ),
         );

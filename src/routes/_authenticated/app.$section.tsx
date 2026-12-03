@@ -3,12 +3,20 @@ import { useMemo } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { DataProvider } from "@/hooks/use-data";
 import { createRepo } from "@/lib/repo";
+import { adminRequest } from "@/lib/repo/admin-client";
 import { findSection } from "@/components/sections/registry";
 
 export const Route = createFileRoute("/_authenticated/app/$section")({
   beforeLoad: async ({ context, params }) => {
     if (!findSection(params.section))
       throw redirect({ to: "/app/$section", params: { section: "painel" } });
+    if (params.section === "admin") {
+      const access = await adminRequest<{ admin: boolean }>({ action: "status" }).catch(() => ({
+        admin: false,
+      }));
+      if (!access.admin) throw redirect({ to: "/app/$section", params: { section: "painel" } });
+      return;
+    }
     const profile = await createRepo(context.user.id).getProfile();
     if (!profile.onboarded) throw redirect({ to: "/onboarding" });
   },

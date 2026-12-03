@@ -394,8 +394,12 @@
 .welcome-screen .welcome-primary {
   min-height: 52px;
   border-radius: 16px;
-  background: var(--gradient-brand);
+  background: var(--primary);
+  color: var(--primary-foreground);
   box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--primary) 65%, transparent);
+}
+.welcome-screen .welcome-primary:hover {
+  background: color-mix(in oklab, var(--primary) 88%, var(--foreground));
 }
 .welcome-explore {
   display: inline-flex;
@@ -872,5 +876,79 @@
   }
   .startup-track span {
     margin-inline: auto;
+  }
+}
+
+/* Keep illustration text at its native resolution, outside animated 3D layers. */
+.welcome-screen.welcome-start .welcome-scene-canvas {
+  width: min(400px, 100%);
+  height: 350px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  transform-style: flat;
+  transition: none;
+}
+.welcome-screen.welcome-start .scene-paper,
+.welcome-screen.welcome-start .scene-insight,
+.welcome-screen.welcome-start .scene-focus {
+  animation: none;
+  transform: none;
+  font-family: var(--app-font);
+}
+.welcome-screen.welcome-start .scene-paper {
+  padding: 24px;
+}
+.welcome-screen.welcome-start .scene-paper > strong {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.welcome-screen.welcome-start .scene-task {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.welcome-screen.welcome-start .scene-kicker {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+}
+.welcome-screen.welcome-start .scene-insight {
+  top: -24px;
+  left: 0;
+  padding: 14px;
+}
+.welcome-screen.welcome-start .scene-insight > span {
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  color: var(--foreground);
+}
+.welcome-screen.welcome-start .scene-insight > strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.welcome-screen.welcome-start .scene-insight small {
+  font-size: 10px;
+}
+.welcome-screen.welcome-start .scene-bars {
+  height: 24px;
+}
+.welcome-screen.welcome-start .scene-focus {
+  right: 0;
+  bottom: 0;
+  padding: 14px 20px;
+}
+.welcome-screen.welcome-start .scene-focus span {
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .welcome-screen.welcome-start .welcome-scene {
+    height: 380px;
+  }
+  .welcome-screen.welcome-start .scene-paper {
+    justify-self: end;
+  }
+  .welcome-screen.welcome-start .scene-insight {
+    top: -24px;
+    width: 175px;
   }
 }

@@ -3,6 +3,7 @@ import type { Repo } from "./types";
 export function createLocalHttpRepo(): Repo {
   return {
     mode: "real",
+    deleteAccount: (confirmation) => localRequest({ op: "auth:delete-account", confirmation }),
     getProfile: () => localRequest({ op: "profile" }),
     updateProfile: (patch) => localRequest({ op: "profile:update", patch }),
     list: (table, filter) => localRequest({ op: "list", table, filter }),

@@ -1,3 +1,4 @@
+import { useAccountPresence, useAdminAccess } from "@/hooks/use-admin";
 import { StartupPending } from "@/components/brand/StartupScreen";
 import { useReveal } from "@/hooks/use-reveal";
 import { BackLink } from "@/components/navigation/BackLink";
@@ -88,6 +89,8 @@ function MobileNavigation({ mode, current }: { mode: Mode; current: string }) {
 function Nav({ mode, current }: { mode: Mode; current: string }) {
   const { setOpenMobile } = useSidebar();
   const groups = ["Estudo", "Prática", "Conta"] as const;
+  const account = useProfile();
+  const access = useAdminAccess(mode === "real", account.data?.id);
   return (
     <>
       {groups.map((g) => (
@@ -96,7 +99,10 @@ function Nav({ mode, current }: { mode: Mode; current: string }) {
           <SidebarGroupContent>
             <SidebarMenu>
               {SECTIONS.filter(
-                (s) => s.group === g && !["atividades", "calendario"].includes(s.key),
+                (s) =>
+                  s.group === g &&
+                  !["atividades", "calendario"].includes(s.key) &&
+                  (s.key !== "admin" || (mode === "real" && access.data?.admin === true)),
               ).map((s) => (
                 <SidebarMenuItem key={s.key}>
                   <SidebarMenuButton
@@ -130,6 +136,7 @@ function Nav({ mode, current }: { mode: Mode; current: string }) {
 
 function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
   const [tutorialActive, setTutorialActive] = useState(false);
+  useAccountPresence(mode === "real");
   const revealRef = useReveal(section);
   const navigate = useNavigate();
   const { dark, toggle } = useTheme();

@@ -33,7 +33,7 @@ import type {
   AdminAudit,
   AdminFeedback,
 } from "@/lib/repo/admin";
-import { PageHeader, Panel, Spin } from "@/components/app/ui";
+import { Panel, Spin } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -274,27 +274,27 @@ export function Admin() {
   const protectedAccount = detail.data?.user.admin || selected === ownProfile.data?.id;
   return (
     <div className="admin-workspace space-y-6">
-      <PageHeader
-        title="Administração"
-        description="Contas, atividade e controle da plataforma."
-        actions={
-          <Button variant="outline" onClick={() => qc.invalidateQueries({ queryKey })}>
-            <RefreshCw className="size-4" />
-            Atualizar
-          </Button>
-        }
-      />
-      <div className="admin-banner">
-        <ShieldCheck size={21} />
-        <div>
-          <strong>Centro de controle</strong>
-          <p>Ações sensíveis exigem confirmação e ficam registradas na auditoria.</p>
+      <header className="admin-hero">
+        <div className="admin-hero-copy">
+          <span className="admin-eyebrow">
+            <ShieldCheck size={14} /> GESTÃO DA PLATAFORMA
+          </span>
+          <h1>Administração</h1>
+          <p>Uma visão clara de quem faz parte da StudyMind.</p>
+          <span className="admin-live">
+            <i /> Atualização automática a cada 15s
+          </span>
         </div>
-        <span>
-          <Radio size={14} />
-          Atualização a cada 15s
-        </span>
-      </div>
+        <Button
+          variant="outline"
+          className="admin-refresh"
+          disabled={accounts.isFetching}
+          onClick={() => qc.invalidateQueries({ queryKey })}
+        >
+          <RefreshCw className={`size-4 ${accounts.isFetching ? "animate-spin" : ""}`} />
+          {accounts.isFetching ? "Atualizando…" : "Atualizar dados"}
+        </Button>
+      </header>
       <div className="admin-metrics">
         {[
           ["Contas", overview?.total, Users],
@@ -306,7 +306,7 @@ export function Admin() {
         ].map(([label, value, Icon]) => {
           const MetricIcon = Icon as typeof Users;
           return (
-            <div className="admin-metric" key={String(label)}>
+            <div className="admin-metric" key={String(label)} data-metric={String(label)}>
               <MetricIcon size={19} />
               <span>{String(label)}</span>
               <strong>{value == null ? "—" : Number(value).toLocaleString("pt-BR")}</strong>
@@ -316,6 +316,7 @@ export function Admin() {
       </div>
       <div className="admin-tabs" role="group" aria-label="Área administrativa">
         <Button
+          aria-pressed={tab === "accounts"}
           variant={tab === "accounts" ? "default" : "ghost"}
           onClick={() => setTab("accounts")}
         >
@@ -323,19 +324,33 @@ export function Admin() {
           Contas
         </Button>
         <Button
+          aria-pressed={tab === "feedback"}
           variant={tab === "feedback" ? "default" : "ghost"}
           onClick={() => setTab("feedback")}
         >
           <MessageSquare size={16} />
           Feedback
         </Button>
-        <Button variant={tab === "audit" ? "default" : "ghost"} onClick={() => setTab("audit")}>
+        <Button
+          aria-pressed={tab === "audit"}
+          variant={tab === "audit" ? "default" : "ghost"}
+          onClick={() => setTab("audit")}
+        >
           <History size={16} />
           Auditoria
         </Button>
       </div>
       {tab === "accounts" ? (
-        <Panel>
+        <Panel className="admin-directory">
+          <div className="admin-section-heading">
+            <div>
+              <h2>
+                Contas da plataforma <span>{accounts.data?.total ?? "—"}</span>
+              </h2>
+              <p>Encontre uma conta para consultar o perfil e gerenciar o acesso.</p>
+            </div>
+            <ShieldCheck size={20} aria-hidden />
+          </div>
           <form
             className="admin-filters"
             onSubmit={(e) => {
@@ -388,7 +403,7 @@ export function Admin() {
           ) : (
             <>
               <div className="admin-table-wrap">
-                <table className="admin-table">
+                <table className="admin-table admin-accounts-table">
                   <thead>
                     <tr>
                       <th>Conta</th>
@@ -403,7 +418,7 @@ export function Admin() {
                   <tbody>
                     {accounts.data?.users.map((user) => (
                       <tr key={user.id}>
-                        <td>
+                        <td data-label="Conta" className="admin-identity-cell">
                           <div className="admin-user">
                             <span>{user.name.slice(0, 2).toUpperCase()}</span>
                             <div>
@@ -415,12 +430,12 @@ export function Admin() {
                             </div>
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <Status user={user} />
                         </td>
-                        <td>{date(user.last_seen)}</td>
-                        <td>{date(user.created_at)}</td>
-                        <td>
+                        <td data-label="Última atividade">{date(user.last_seen)}</td>
+                        <td data-label="Cadastro">{date(user.created_at)}</td>
+                        <td className="admin-manage-cell">
                           <Button
                             size="sm"
                             variant="outline"
@@ -532,13 +547,13 @@ export function Admin() {
                   <tbody>
                     {audit.data?.rows.map((entry) => (
                       <tr key={entry.id}>
-                        <td>{date(entry.created_at)}</td>
-                        <td>{entry.action}</td>
-                        <td>
+                        <td data-label="Quando">{date(entry.created_at)}</td>
+                        <td data-label="Ação">{entry.action}</td>
+                        <td data-label="Responsável / conta">
                           <code>{entry.actor}</code>
                           <small className="block">→ {entry.target || "—"}</small>
                         </td>
-                        <td>{entry.reason}</td>
+                        <td data-label="Motivo">{entry.reason}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -779,7 +794,7 @@ export function Admin() {
         }}
       >
         <DialogContent
-          className="max-w-lg"
+          className="admin-command max-w-lg"
           aria-busy={pending}
           onEscapeKeyDown={(event) => {
             if (pending) event.preventDefault();

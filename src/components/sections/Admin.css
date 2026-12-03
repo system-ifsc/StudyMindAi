@@ -1,38 +1,71 @@
 .admin-workspace {
-  max-width: 1280px;
+  width: 100%;
+  max-width: 1360px;
+  min-width: 0;
   margin-inline: auto;
+  --admin-tint: color-mix(in oklab, var(--primary) 9%, var(--card));
 }
-.admin-banner {
+.admin-hero {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 20px 24px;
-  border: 1px solid color-mix(in oklab, var(--primary) 24%, var(--border));
-  border-radius: 20px;
-  background: linear-gradient(
-    120deg,
-    color-mix(in oklab, var(--primary) 10%, var(--card)),
-    var(--card)
-  );
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid color-mix(in oklab, var(--primary) 22%, var(--border));
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      ellipse at top right,
+      color-mix(in oklab, var(--primary) 15%, transparent),
+      transparent 65%
+    ),
+    var(--card);
 }
-.admin-banner > svg {
+.admin-hero-copy {
+  min-width: 0;
+}
+.admin-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
   color: var(--primary);
-  flex-shrink: 0;
 }
-.admin-banner p,
-.admin-hint {
-  font-size: 12px;
-  line-height: 1.6;
+.admin-hero h1 {
+  margin-top: 14px;
+  font-size: clamp(27px, 3.5vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.admin-hero p {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.7;
   color: var(--muted-foreground);
 }
-.admin-banner > span {
-  display: flex;
+.admin-live {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: auto;
+  gap: 7px;
+  margin-top: 20px;
   font-size: 11px;
   color: var(--muted-foreground);
-  white-space: nowrap;
+}
+.admin-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 10%, transparent);
+}
+.admin-refresh {
+  flex-shrink: 0;
+  min-height: 42px;
+  border-radius: 12px;
+  background: var(--card);
 }
 .admin-metrics {
   display: grid;
@@ -41,35 +74,104 @@
 }
 .admin-metric {
   position: relative;
-  padding: 20px;
-  border-radius: 18px;
+  min-width: 0;
+  padding: 22px;
   border: 1px solid var(--border);
+  border-radius: 18px;
   background: var(--card);
+  transition:
+    border-color 180ms,
+    transform 180ms;
 }
 .admin-metric svg {
   position: absolute;
   right: 18px;
-  top: 20px;
+  top: 18px;
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--admin-tint);
   color: var(--primary);
 }
 .admin-metric > span {
   display: block;
-  font-size: 12px;
+  padding-right: 36px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--muted-foreground);
-  padding-right: 25px;
+  line-height: 1.6;
+  min-height: 28px;
 }
 .admin-metric strong {
   display: block;
-  margin-top: 10px;
-  font-size: 30px;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  margin-top: 14px;
+  font-size: clamp(27px, 3vw, 34px);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+.admin-metric[data-metric="Online agora"] {
+  border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
+  background: var(--admin-tint);
 }
 .admin-tabs {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  padding: 5px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+}
+.admin-tabs > button {
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.admin-tabs > button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 2px 6px color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.admin-directory {
+  border-radius: 20px;
+}
+.admin-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.admin-section-heading h2 {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.admin-section-heading h2 span {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--admin-tint);
+  color: var(--primary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-section-heading p {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.admin-section-heading > svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
 }
 .admin-filters {
   display: flex;
@@ -79,36 +181,49 @@
 .admin-search {
   position: relative;
   flex: 1;
-  min-width: 160px;
+  min-width: 0;
 }
 .admin-search > svg {
   position: absolute;
-  left: 12px;
+  left: 13px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--muted-foreground);
+  pointer-events: none;
 }
 .admin-search input {
-  padding-left: 38px;
+  min-height: 44px;
+  padding-left: 40px;
+  border-radius: 11px;
 }
 .admin-select {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
   padding: 9px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--background);
   color: var(--foreground);
-  font-size: 13px;
-  max-width: 100%;
+  font-size: 12px;
 }
 .admin-select:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
+.admin-filters > button {
+  min-height: 44px;
+  border-radius: 11px;
+}
 .admin-hint {
   margin-bottom: 16px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.7;
 }
 .admin-table-wrap {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
 }
 .admin-table {
@@ -118,16 +233,24 @@
   text-align: left;
 }
 .admin-table th {
-  padding: 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 13px 12px;
+  border-block: 1px solid var(--border);
   color: var(--muted-foreground);
-  font-weight: 600;
+  background: color-mix(in oklab, var(--muted) 65%, transparent);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 .admin-table td {
-  padding: 14px 12px;
-  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+  padding: 18px 12px;
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
+  line-height: 1.6;
+}
+.admin-table td[data-label="Última atividade"],
+.admin-table td[data-label="Cadastro"] {
+  color: var(--muted-foreground);
 }
 .admin-table tbody tr:hover {
   background: color-mix(in oklab, var(--primary) 3%, transparent);
@@ -139,76 +262,99 @@
 .admin-user {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 200px;
+  gap: 11px;
+  min-width: 180px;
 }
 .admin-user > span {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
-  background: var(--accent);
+  border: 1px solid color-mix(in oklab, var(--primary) 15%, var(--border));
+  background: var(--admin-tint, var(--accent));
   color: var(--primary);
-  border-radius: 12px;
+  border-radius: 13px;
   font-size: 11px;
   font-weight: 700;
+}
+.admin-user > div {
+  min-width: 0;
 }
 .admin-user strong {
   display: flex;
   align-items: center;
   gap: 5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-user strong svg {
+  color: var(--primary);
+  flex-shrink: 0;
 }
 .admin-user small {
   display: block;
-  color: var(--muted-foreground);
   margin-top: 3px;
+  color: var(--muted-foreground);
+  font-size: 11px;
   overflow-wrap: anywhere;
 }
 .admin-status {
   display: inline-flex;
-  gap: 6px;
   align-items: center;
-  padding: 5px 9px;
-  border-radius: 30px;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
   background: var(--muted);
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 10px;
   white-space: nowrap;
 }
 .admin-status i {
-  width: 6px;
-  height: 6px;
-  background: currentColor;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
+  background: currentColor;
 }
 .admin-status.is-online {
-  background: #dcfce7;
-  color: #166534;
+  background: color-mix(in oklab, var(--primary) 10%, var(--card));
+  border-color: color-mix(in oklab, var(--primary) 25%, var(--border));
+  color: var(--primary);
 }
 .admin-status.is-banned {
-  background: #fee2e2;
-  color: #991b1b;
+  background: color-mix(in oklab, var(--destructive) 10%, var(--card));
+  border-color: color-mix(in oklab, var(--destructive) 25%, var(--border));
+  color: var(--destructive);
+}
+.admin-manage-cell > button {
+  border-radius: 9px;
+  min-height: 38px;
 }
 .admin-pagination {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-top: 18px;
-  font-size: 12px;
+  margin-top: 22px;
+  font-size: 11px;
   color: var(--muted-foreground);
 }
 .admin-pagination > div {
   display: flex;
   gap: 7px;
 }
+.admin-pagination button {
+  min-height: 40px;
+  border-radius: 10px;
+}
 .admin-empty {
-  padding: 35px 12px;
+  padding: 40px 12px;
   text-align: center;
   color: var(--muted-foreground);
   font-size: 13px;
 }
+
 .admin-detail {
   max-height: 90dvh;
   overflow-y: auto;
@@ -302,42 +448,6 @@
   max-height: 400px;
   overflow-y: auto;
 }
-@media (min-width: 1400px) {
-  .admin-metrics {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-@media (max-width: 640px) {
-  .admin-banner {
-    padding: 16px;
-    flex-wrap: wrap;
-  }
-  .admin-banner > span {
-    margin-left: 35px;
-  }
-  .admin-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin-metric {
-    padding: 16px;
-  }
-  .admin-metric strong {
-    font-size: 26px;
-  }
-  .admin-filters {
-    flex-wrap: wrap;
-  }
-  .admin-search {
-    flex-basis: 100%;
-  }
-  .admin-pagination {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .admin-counts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .admin-metric {
     animation: admin-appear 400ms backwards;
@@ -402,4 +512,234 @@
   margin-block: 14px;
   font-size: 13px;
   line-height: 1.6;
+}
+
+.admin-detail,
+.admin-command {
+  width: min(calc(100% - 24px), 768px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  border-radius: 22px;
+}
+.admin-command {
+  max-width: 480px;
+}
+.admin-detail-heading > div {
+  min-width: 0;
+}
+.admin-detail .admin-tabs {
+  flex-wrap: wrap;
+}
+.admin-feedback header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-feedback header > span {
+  flex-shrink: 0;
+}
+@media (min-width: 1200px) {
+  .admin-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .admin-metric {
+    padding: 18px 16px;
+  }
+  .admin-metric svg {
+    position: static;
+    margin-bottom: 14px;
+  }
+  .admin-metric > span {
+    padding: 0;
+    min-height: 20px;
+  }
+}
+@media (max-width: 900px) {
+  .admin-table,
+  .admin-table tbody {
+    display: block;
+  }
+  .admin-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .admin-table tbody {
+    display: grid;
+    gap: 12px;
+  }
+  .admin-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px 12px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--card);
+  }
+  .admin-table td {
+    display: block;
+    padding: 0;
+    min-width: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .admin-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 5px;
+    font-size: 10px;
+    color: var(--muted-foreground);
+  }
+  .admin-table .admin-identity-cell {
+    grid-column: 1 / -1;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .admin-table .admin-identity-cell::before {
+    display: none;
+  }
+  .admin-table .admin-manage-cell {
+    align-self: end;
+  }
+  .admin-manage-cell > button {
+    width: 100%;
+    min-height: 42px;
+  }
+  .admin-user {
+    min-width: 0;
+  }
+  .admin-user small {
+    font-size: 12px;
+  }
+  .admin-table-wrap {
+    overflow: visible;
+  }
+}
+@media (max-width: 600px) {
+  .admin-workspace {
+    margin-top: 0;
+  }
+  .admin-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+  .admin-hero p {
+    font-size: 13px;
+  }
+  .admin-refresh {
+    width: 100%;
+  }
+  .admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-metric {
+    padding: 16px 13px;
+  }
+  .admin-metric svg {
+    right: 10px;
+    top: 12px;
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+    border-radius: 8px;
+  }
+  .admin-metric > span {
+    padding-right: 28px;
+    font-size: 10px;
+    min-height: 32px;
+  }
+  .admin-metric strong {
+    margin-top: 8px;
+    font-size: 28px;
+  }
+  .admin-workspace > .admin-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .admin-tabs > button {
+    padding-inline: 6px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .admin-tabs > button svg {
+    width: 14px;
+  }
+  .admin-directory {
+    padding: 16px;
+  }
+  .admin-section-heading {
+    margin-bottom: 18px;
+  }
+  .admin-section-heading h2 {
+    font-size: 16px;
+  }
+  .admin-section-heading > svg {
+    display: none;
+  }
+  .admin-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .admin-search {
+    grid-column: 1 / -1;
+  }
+  .admin-hint {
+    font-size: 10px;
+  }
+  .admin-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .admin-pagination > div > button {
+    flex: 1;
+  }
+  .admin-table tbody tr {
+    padding: 14px;
+  }
+  .admin-detail,
+  .admin-command {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+  .admin-detail-heading {
+    flex-wrap: wrap;
+  }
+  .admin-detail-heading h3 {
+    font-size: 18px;
+  }
+  .admin-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-actions button {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .admin-feedback article {
+    padding: 14px;
+  }
+  .admin-feedback header {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .admin-metric:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
+  }
 }

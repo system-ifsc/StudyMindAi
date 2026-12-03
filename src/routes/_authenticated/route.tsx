@@ -2,12 +2,19 @@ import { isAuthConfigured } from "@/lib/auth-config";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { auth } from "@/lib/auth/client";
 
+import { adminRequest } from "@/lib/repo/admin-client";
+
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     if (!isAuthConfigured()) throw redirect({ to: "/login" });
     const { data, error } = await auth.getUser();
     if (error || !data.user) throw redirect({ to: "/login" });
+    const access = await adminRequest<{ admin: boolean; adminOnly?: boolean }>({
+      action: "status",
+    });
+    if (access.adminOnly && location.pathname !== "/app/admin")
+      throw redirect({ to: "/app/$section", params: { section: "admin" } });
     return { user: data.user };
   },
   component: () => <Outlet />,

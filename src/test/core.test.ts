@@ -2231,6 +2231,7 @@ import {
   accountOnline,
   accountBanned,
   adminEmails,
+  adminOnlyAccount,
   isAdminEmail,
   adminTargetError,
   adminRequestSchema,
@@ -2297,4 +2298,14 @@ it("exige a palavra completa para excluir, ignorando apenas caixa e espaços ext
   expect(accountDeletionConfirmed("Apagar")).toBe(true);
   for (const value of ["", "sim", "apaga", "não apagar", "AP AGAR"])
     expect(accountDeletionConfirmed(value)).toBe(false);
+});
+
+describe("contas exclusivas de administração", () => {
+  it("exige autorização administrativa e restrição explícita", () => {
+    expect(adminOnlyAccount("owner@example.com", "owner@example.com", "OWNER@example.com")).toBe(
+      true,
+    );
+    expect(adminOnlyAccount("owner@example.com", "", "owner@example.com")).toBe(false);
+    expect(adminOnlyAccount("owner@example.com", "owner@example.com", "")).toBe(false);
+  });
 });

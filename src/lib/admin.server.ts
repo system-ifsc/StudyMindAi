@@ -3,7 +3,12 @@ import { z } from "zod";
 import { backendMode } from "@/lib/auth-config";
 import { localSession, verifyLocalBearer, LocalError } from "@/lib/local/auth.server";
 import { localDatabase } from "@/lib/local/database.server";
-import { adminRequestSchema, adminTargetError, isAdminEmail } from "@/lib/core/admin";
+import {
+  adminRequestSchema,
+  adminTargetError,
+  isAdminEmail,
+  adminOnlyAccount,
+} from "@/lib/core/admin";
 import { TABLES } from "@/lib/core/types";
 import { createLocalAdminRepo } from "@/lib/repo/admin-local.server";
 import { createCloudAdminRepo } from "@/lib/repo/admin-cloud.server";
@@ -82,7 +87,17 @@ export async function handleAdmin(request: Request, suppliedRepo?: AdminRepo) {
       }
     const body = adminRequestSchema.parse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
     const admin = isAdminEmail(user.email, process.env["ADMIN_EMAILS"] || "");
-    if (body.action === "status") return json({ data: { admin } });
+    if (body.action === "status")
+      return json({
+        data: {
+          admin,
+          adminOnly: adminOnlyAccount(
+            user.email,
+            process.env["ADMIN_EMAILS"] || "",
+            process.env["ADMIN_ONLY_EMAILS"] || "",
+          ),
+        },
+      });
     if (body.action !== "presence" && !admin)
       throw new LocalError("Acesso exclusivo de administradores.", 403);
     repo =

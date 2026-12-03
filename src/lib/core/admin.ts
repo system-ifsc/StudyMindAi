@@ -15,6 +15,13 @@ export function adminEmails(value = ""): string[] {
 export function isAdminEmail(email: string | undefined, configured: string): boolean {
   return Boolean(email && adminEmails(configured).includes(email.trim().toLowerCase()));
 }
+export function adminOnlyAccount(
+  email: string | undefined,
+  admins: string,
+  restricted: string,
+): boolean {
+  return isAdminEmail(email, admins) && isAdminEmail(email, restricted);
+}
 export function accountOnline(lastSeen: string | null, now = Date.now()): boolean {
   const seen = lastSeen ? Date.parse(lastSeen) : NaN;
   return Number.isFinite(seen) && seen <= now && now - seen < ONLINE_WINDOW_MS;

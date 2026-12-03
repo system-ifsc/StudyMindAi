@@ -93,43 +93,46 @@ function Nav({ mode, current }: { mode: Mode; current: string }) {
   const access = useAdminAccess(mode === "real", account.data?.id);
   return (
     <>
-      {groups.map((g) => (
-        <SidebarGroup key={g}>
-          <SidebarGroupLabel>{g}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {SECTIONS.filter(
-                (s) =>
-                  s.group === g &&
-                  !["atividades", "calendario"].includes(s.key) &&
-                  (s.key !== "admin" || (mode === "real" && access.data?.admin === true)),
-              ).map((s) => (
-                <SidebarMenuItem key={s.key}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={
-                      current === s.key ||
-                      (s.key === "planejador" && ["atividades", "calendario"].includes(current))
-                    }
-                    tooltip={s.label}
-                  >
-                    <Link
-                      to={mode === "demo" ? "/demo/$section" : "/app/$section"}
-                      data-tour={s.key}
-                      params={{ section: s.key }}
-                      onClick={() => setOpenMobile(false)}
-                      aria-current={current === s.key ? "page" : undefined}
+      {groups
+        .filter((g) => !access.data?.adminOnly || g === "Conta")
+        .map((g) => (
+          <SidebarGroup key={g}>
+            <SidebarGroupLabel>{g}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {SECTIONS.filter(
+                  (s) =>
+                    s.group === g &&
+                    (!access.data?.adminOnly || s.key === "admin") &&
+                    !["atividades", "calendario"].includes(s.key) &&
+                    (s.key !== "admin" || (mode === "real" && access.data?.admin === true)),
+                ).map((s) => (
+                  <SidebarMenuItem key={s.key}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={
+                        current === s.key ||
+                        (s.key === "planejador" && ["atividades", "calendario"].includes(current))
+                      }
+                      tooltip={s.label}
                     >
-                      <s.icon className="size-4" />
-                      <span>{s.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      ))}
+                      <Link
+                        to={mode === "demo" ? "/demo/$section" : "/app/$section"}
+                        data-tour={s.key}
+                        params={{ section: s.key }}
+                        onClick={() => setOpenMobile(false)}
+                        aria-current={current === s.key ? "page" : undefined}
+                      >
+                        <s.icon className="size-4" />
+                        <span>{s.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
     </>
   );
 }
@@ -252,15 +255,18 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
             id="conteudo"
             ref={revealRef}
           >
-            {sec.key !== "painel" && sec.key !== "assistente" && sec.key !== "flashcards" && (
-              <div className="mb-4">
-                <BackLink
-                  to={mode === "demo" ? "/demo/$section" : "/app/$section"}
-                  section="painel"
-                  label="Voltar ao painel"
-                />
-              </div>
-            )}
+            {sec.key !== "admin" &&
+              sec.key !== "painel" &&
+              sec.key !== "assistente" &&
+              sec.key !== "flashcards" && (
+                <div className="mb-4">
+                  <BackLink
+                    to={mode === "demo" ? "/demo/$section" : "/app/$section"}
+                    section="painel"
+                    label="Voltar ao painel"
+                  />
+                </div>
+              )}
             {["planejador", "atividades", "calendario"].includes(sec.key) && (
               <nav aria-label="Planejamento integrado" className="mb-6 flex flex-wrap gap-2">
                 {[
@@ -294,7 +300,7 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
             </div>
           </div>
         </SidebarInset>
-        <MobileNavigation mode={mode} current={sec.key} />
+        {sec.key !== "admin" && <MobileNavigation mode={mode} current={sec.key} />}
       </div>
     </TutorialProvider>
   );

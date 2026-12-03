@@ -4,7 +4,7 @@ import { adminRequest, AdminHttpError } from "@/lib/repo/admin-client";
 export function useAdminAccess(real: boolean, userId?: string) {
   return useQuery({
     queryKey: ["admin-access", userId],
-    queryFn: () => adminRequest<{ admin: boolean }>({ action: "status" }),
+    queryFn: () => adminRequest<{ admin: boolean; adminOnly?: boolean }>({ action: "status" }),
     enabled: real && Boolean(userId),
     staleTime: 0,
     retry: false,

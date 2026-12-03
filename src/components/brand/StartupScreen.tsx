@@ -31,7 +31,12 @@ export function StartupScreen({ children }: { children: ReactNode }) {
     () =>
       cache
         .getAll()
-        .some((query) => query.getObserversCount() > 0 && query.state.status === "pending"),
+        .some(
+          (query) =>
+            query.getObserversCount() > 0 &&
+            query.state.status === "pending" &&
+            query.state.fetchStatus === "fetching",
+        ),
     () => true,
   );
   const [blockers, setBlockers] = useState(0);

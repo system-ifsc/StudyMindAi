@@ -2289,3 +2289,12 @@ describe("regras de administração", () => {
     ).toBe(true);
   });
 });
+
+import { accountDeletionConfirmed } from "@/lib/core/account-deletion";
+it("exige a palavra completa para excluir, ignorando apenas caixa e espaços externos", () => {
+  expect(accountDeletionConfirmed("APAGAR")).toBe(true);
+  expect(accountDeletionConfirmed("  apagar  ")).toBe(true);
+  expect(accountDeletionConfirmed("Apagar")).toBe(true);
+  for (const value of ["", "sim", "apaga", "não apagar", "AP AGAR"])
+    expect(accountDeletionConfirmed(value)).toBe(false);
+});

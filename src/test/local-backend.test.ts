@@ -642,6 +642,16 @@ it("apaga somente a conta autenticada, seus arquivos e sessões após confirmaç
     ).status,
   ).toBe(403);
   expect(db.prepare("SELECT id FROM users WHERE id=?").get(owner)).toBeTruthy();
+  const emailHash = createHash("sha256").update(email).digest("hex");
+  const resetHash = createHash("sha256").update("private-reset-token").digest("hex");
+  const resetAttemptKey = `account:${createHash("sha256").update(`token:${resetHash}`).digest("hex")}`;
+  db.prepare(
+    "INSERT INTO auth_email_tokens(token_hash,owner,purpose,expires_at) VALUES(?,?,'reset',?)",
+  ).run(resetHash, owner, Date.now() + 10000);
+  db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(`account:${emailHash}`, Date.now());
+  db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(resetAttemptKey, Date.now());
+  const otherAttemptKey = `account:${createHash("sha256").update("other-private@test.example").digest("hex")}`;
+  db.prepare("INSERT INTO attempts(key,at) VALUES(?,?)").run(otherAttemptKey, Date.now());
   const response = await call(
     { op: "auth:delete-account", confirmation: "APAGAR", user_id: ownerB },
     cookie,
@@ -661,6 +671,14 @@ it("apaga somente a conta autenticada, seus arquivos e sessões após confirmaç
       n: 0,
     });
   }
+  expect(
+    db
+      .prepare("SELECT count(*) n FROM attempts WHERE key=? OR key=?")
+      .get(`account:${emailHash}`, resetAttemptKey),
+  ).toEqual({ n: 0 });
+  expect(db.prepare("SELECT count(*) n FROM attempts WHERE key=?").get(otherAttemptKey)).toEqual({
+    n: 1,
+  });
   expect(existsSync(media)).toBe(false);
   expect(existsSync(resolve(directory, "video-parts", owner))).toBe(false);
   expect(verifyLocalBearer(bearer)).toBeNull();

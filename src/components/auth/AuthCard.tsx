@@ -44,9 +44,11 @@ const GoogleG = () => (
 export function AuthCard({
   mode,
   initialForgot = false,
+  notice = "",
 }: {
   mode: "login" | "cadastro";
   initialForgot?: boolean;
+  notice?: string;
 }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -287,6 +289,14 @@ export function AuthCard({
             </>
           )}
 
+          {notice && (
+            <p
+              role="status"
+              className="mt-5 rounded-xl border border-primary/25 bg-primary/10 p-4 text-sm text-foreground"
+            >
+              {notice}
+            </p>
+          )}
           <form onSubmit={submit} className="mt-7 space-y-5" noValidate={false}>
             {mode === "cadastro" && !forgot && (
               <div className="space-y-1.5">

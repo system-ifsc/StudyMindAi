@@ -40,7 +40,7 @@ it("exige digitar APAGAR e permite cancelar sem excluir", () => {
   const confirm = screen.getByRole("button", { name: "Apagar conta definitivamente" });
   expect(confirm).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Digite APAGAR para confirmar"), {
-    target: { value: "apagar" },
+    target: { value: "apaga" },
   });
   expect(confirm).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Digite APAGAR para confirmar"), {
@@ -69,4 +69,16 @@ it("não oferece exclusão de conta na demonstração", () => {
   mocks.repo.mode = "demo";
   render(<Settings />);
   expect(screen.queryByRole("button", { name: "Apagar minha conta" })).not.toBeInTheDocument();
+});
+
+it("aceita a confirmação em minúsculas e com espaços, enviando a palavra canônica", async () => {
+  mocks.repo.deleteAccount.mockRejectedValueOnce(new Error("Falha simulada para manter a tela"));
+  render(<Settings />);
+  fireEvent.click(screen.getByRole("button", { name: "Apagar minha conta" }));
+  fireEvent.change(screen.getByLabelText("Digite APAGAR para confirmar"), {
+    target: { value: "  apagar  " },
+  });
+  expect(screen.getByRole("button", { name: "Apagar conta definitivamente" })).toBeEnabled();
+  fireEvent.submit(screen.getByLabelText("Digite APAGAR para confirmar").closest("form")!);
+  await waitFor(() => expect(mocks.repo.deleteAccount).toHaveBeenCalledWith("APAGAR"));
 });

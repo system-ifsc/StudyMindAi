@@ -4,7 +4,7 @@ import { prepare } from "@/lib/local/statements.server";
 import type { RecordFilter } from "./types";
 import { academicRows } from "@/lib/core/academic-import";
 import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core/full-backup";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireCourse } from "@/lib/core/courses";
 import { localDatabase, transaction } from "@/lib/local/database.server";
@@ -116,6 +116,19 @@ export function createLocalRepo(owner: string): Repo {
         force: true,
       });
       transaction(() => {
+        const account = db.prepare("SELECT email FROM users WHERE id=?").get(owner) as
+          { email: string } | undefined;
+        const tokens = db
+          .prepare("SELECT token_hash FROM auth_email_tokens WHERE owner=?")
+          .all(owner) as { token_hash: string }[];
+        const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+        // Auth throttling has no foreign key; clear only this account's identifiers.
+        const identities = [
+          ...(account ? [account.email] : []),
+          ...tokens.map((token) => `token:${token.token_hash}`),
+        ];
+        for (const identity of identities)
+          db.prepare("DELETE FROM attempts WHERE key=?").run(`account:${hash(identity)}`);
         for (const table of [
           "ai_usage",
           "academic_candidates",

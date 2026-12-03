@@ -1,3 +1,4 @@
+import { accountDeletionConfirmed } from "@/lib/core/account-deletion";
 import { auth } from "@/lib/auth/client";
 import { AcademicProfile } from "./AcademicProfile";
 import { useTutorial } from "@/hooks/use-tutorial";
@@ -52,12 +53,17 @@ export function Settings() {
   const [deleteError, setDeleteError] = useState("");
 
   async function deleteAccount() {
-    if (deleting || confirmation !== "APAGAR" || repo.mode !== "real" || !repo.deleteAccount)
+    if (
+      deleting ||
+      !accountDeletionConfirmed(confirmation) ||
+      repo.mode !== "real" ||
+      !repo.deleteAccount
+    )
       return;
     setDeleting(true);
     setDeleteError("");
     try {
-      await repo.deleteAccount(confirmation);
+      await repo.deleteAccount("APAGAR");
     } catch (error) {
       setDeleteError(
         error instanceof Error
@@ -74,7 +80,7 @@ export function Settings() {
     } catch {
       // The server already revoked this account; always leave its cached UI.
     } finally {
-      window.location.replace("/login");
+      window.location.replace("/login?deleted=1");
     }
   }
   useEffect(() => {
@@ -317,40 +323,50 @@ export function Settings() {
               desfeita. Backups que você exportou continuam nos seus dispositivos.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="delete-confirmation">Digite APAGAR para confirmar</Label>
-            <Input
-              id="delete-confirmation"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              disabled={deleting}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby={deleteError ? "delete-error" : undefined}
-            />
-            {deleteError && (
-              <p id="delete-error" role="alert" className="text-sm text-destructive">
-                {deleteError}
-              </p>
-            )}
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Manter minha conta</AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleting || confirmation !== "APAGAR"}
-              onClick={deleteAccount}
-            >
-              {deleting ? (
-                <>
-                  <Spin />
-                  Apagando…
-                </>
-              ) : (
-                "Apagar conta definitivamente"
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void deleteAccount();
+            }}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="delete-confirmation">Digite APAGAR para confirmar</Label>
+              <Input
+                id="delete-confirmation"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                disabled={deleting}
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby={deleteError ? "delete-error" : undefined}
+              />
+              {deleteError && (
+                <p id="delete-error" role="alert" className="text-sm text-destructive">
+                  {deleteError}
+                </p>
               )}
-            </Button>
-          </AlertDialogFooter>
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button" disabled={deleting}>
+                Manter minha conta
+              </AlertDialogCancel>
+              <Button
+                variant="destructive"
+                disabled={deleting || !accountDeletionConfirmed(confirmation)}
+                type="submit"
+              >
+                {deleting ? (
+                  <>
+                    <Spin />
+                    Apagando…
+                  </>
+                ) : (
+                  "Apagar conta definitivamente"
+                )}
+              </Button>
+            </AlertDialogFooter>
+          </form>
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>

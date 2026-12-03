@@ -5,6 +5,8 @@ import { AuthCard } from "@/components/auth/AuthCard";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { deleted?: true } =>
+    search["deleted"] === "1" || search["deleted"] === true ? { deleted: true } : {},
   beforeLoad: async () => {
     if (!isAuthConfigured()) return;
     const { data } = await auth.getSession();
@@ -20,5 +22,15 @@ export const Route = createFileRoute("/login")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <AuthCard mode="login" />,
+  component: Login,
 });
+
+function Login() {
+  const { deleted } = Route.useSearch();
+  return (
+    <AuthCard
+      mode="login"
+      notice={deleted ? "Sua conta foi apagada. Você pode criar uma nova conta quando quiser." : ""}
+    />
+  );
+}

@@ -2309,3 +2309,26 @@ describe("contas exclusivas de administração", () => {
     expect(adminOnlyAccount("owner@example.com", "owner@example.com", "")).toBe(false);
   });
 });
+
+import { isStalePageModule, shouldReloadPageModule } from "@/lib/core/page-recovery";
+describe("recuperação de página após atualização", () => {
+  it("identifica falhas de importação em navegadores diferentes", () => {
+    expect(
+      isStalePageModule(
+        new TypeError("Failed to fetch dynamically imported module: /assets/old.js"),
+      ),
+    ).toBe(true);
+    expect(isStalePageModule(new TypeError("Importing a module script failed."))).toBe(true);
+    expect(isStalePageModule("error loading dynamically imported module")).toBe(true);
+    expect(isStalePageModule("Loading chunk 12 failed")).toBe(true);
+    expect(isStalePageModule(new Error("Failed to fetch"))).toBe(false);
+    expect(isStalePageModule(null)).toBe(false);
+  });
+  it("recupera uma versão antiga sem entrar em loop", () => {
+    const error = new Error("Failed to fetch dynamically imported module");
+    expect(shouldReloadPageModule(error, NaN, 100000)).toBe(true);
+    expect(shouldReloadPageModule(error, 100000, 100001)).toBe(false);
+    expect(shouldReloadPageModule(error, 100000, 160001)).toBe(true);
+    expect(shouldReloadPageModule(new Error("Erro no banco"), NaN, 100000)).toBe(false);
+  });
+});

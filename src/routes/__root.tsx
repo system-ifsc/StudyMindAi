@@ -1,3 +1,4 @@
+import { shouldReloadPageModule } from "@/lib/core/page-recovery";
 import { StartupScreen } from "@/components/brand/StartupScreen";
 import { finishPasswordRecovery } from "@/lib/auth/recovery";
 import { redirectPasswordRecovery } from "@/lib/auth/recovery-routing";
@@ -7,9 +8,9 @@ import { InteractionFeedback } from "@/components/feedback/InteractionFeedback";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
+  useRouter,
   Link,
   createRootRouteWithContext,
-  useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -45,11 +46,22 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
+function ErrorComponent({ error }: ErrorComponentProps) {
   useEffect(() => {
     void reportClientError();
+    // Reload once to get the new asset manifest; failed imports stay cached by the browser.
+    try {
+      const key = `studymind:module-reload:${window.location.pathname}`;
+      const previous = sessionStorage.getItem(key);
+      const now = Date.now();
+      if (shouldReloadPageModule(error, previous === null ? NaN : Number(previous), now)) {
+        sessionStorage.setItem(key, String(now));
+        window.location.reload();
+      }
+    } catch {
+      // Storage may be unavailable; leave the manual retry available without a reload loop.
+    }
   }, [error]);
-  const router = useRouter();
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -63,8 +75,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
-              router.invalidate();
-              reset();
+              window.location.reload();
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >

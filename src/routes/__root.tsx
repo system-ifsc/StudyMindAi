@@ -177,9 +177,21 @@ function RootComponent() {
 
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // A instalação offline opcional não deve impedir o uso normal do app.
-    });
+    let registration: ServiceWorkerRegistration | undefined;
+    const update = () => {
+      if (document.visibilityState === "visible") void registration?.update().catch(() => {});
+    };
+    void navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((value) => {
+        registration = value;
+        update();
+      })
+      .catch(() => {
+        // A instalação offline opcional não deve impedir o uso normal do app.
+      });
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
   return (

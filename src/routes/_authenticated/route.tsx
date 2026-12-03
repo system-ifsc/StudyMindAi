@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.user) throw redirect({ to: "/login" });
     const access = await adminRequest<{ admin: boolean; adminOnly?: boolean }>({
       action: "status",
-    });
+    }).catch(() => ({ admin: false, adminOnly: false }));
     if (access.adminOnly && location.pathname !== "/app/admin")
       throw redirect({ to: "/app/$section", params: { section: "admin" } });
     return { user: data.user };

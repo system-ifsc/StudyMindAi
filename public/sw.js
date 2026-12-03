@@ -1,4 +1,4 @@
-const CACHE = "studymind-assets-v2";
+const CACHE = "studymind-assets-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -35,6 +35,9 @@ self.addEventListener("fetch", (event) => {
         if (response.ok) {
           const copy = response.clone();
           event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+        }
+        if (response.status === 404 || response.status >= 500) {
+          return caches.match(request).then((cached) => cached || response);
         }
         return response;
       })

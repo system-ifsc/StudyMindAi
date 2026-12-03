@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
 import { expect, it } from "vitest";
+import deletionFix from "../../supabase/migrations/202612030003_account_deletion_storage_compat.sql?raw";
 import migration from "../../supabase/migrations/202612030002_admin.sql?raw";
 it("admin cloud restringe RPCs e impede acesso com banimento ou sessão revogada", async () => {
   const db = new PGlite();
@@ -32,6 +33,7 @@ it("admin cloud restringe RPCs e impede acesso com banimento ou sessão revogada
       GRANT SELECT ON public.profiles,public.study_sessions,public.materials,storage.objects TO authenticated;
     `);
     await db.exec(migration);
+    await db.exec(deletionFix);
     await db.query(
       "INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data) VALUES($1,'first@example.com',now(),'{}'),($2,'other@example.com',now(),'{}')",
       [id, other],

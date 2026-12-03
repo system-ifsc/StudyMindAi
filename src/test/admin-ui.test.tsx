@@ -127,3 +127,103 @@ it("exibe feedback enviado pelos usuários", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
   expect(await screen.findByText("Melhorar os exercícios")).toBeInTheDocument();
 });
+
+function bulkAccounts() {
+  const second = {
+    ...student,
+    id: "22222222-2222-4222-8222-222222222222",
+    email: "second@example.com",
+  };
+  const admin = {
+    ...student,
+    id: "33333333-3333-4333-8333-333333333333",
+    email: "admin@example.com",
+    admin: true,
+  };
+  const original = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation(async (body) =>
+    body.action === "accounts"
+      ? {
+          users: [student, second, admin],
+          total: 3,
+          overview: { total: 3, online: 0, banned: 0, unconfirmed: 0, sessions: 0, materials: 0 },
+        }
+      : original(body),
+  );
+  return { second };
+}
+it("seleciona a página sem administradores e bane cada conta com o motivo escolhido", async () => {
+  const { second } = bulkAccounts();
+  show();
+  await screen.findByLabelText("Selecionar student@example.com");
+  expect(screen.getByLabelText("Selecionar admin@example.com")).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Selecionar contas desta página"));
+  expect(screen.getByText("2 selecionada(s)")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Banir selecionadas" }));
+  fireEvent.change(screen.getByLabelText("Motivo da ação"), {
+    target: { value: "Moderação em lote" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar ação" }));
+  await waitFor(() => {
+    expect(mocks.request).toHaveBeenCalledWith({
+      action: "ban",
+      id: student.id,
+      days: 7,
+      reason: "Moderação em lote",
+    });
+    expect(mocks.request).toHaveBeenCalledWith({
+      action: "ban",
+      id: second.id,
+      days: 7,
+      reason: "Moderação em lote",
+    });
+    expect(screen.queryByText("2 selecionada(s)")).not.toBeInTheDocument();
+  });
+});
+it("exclusão em lote exige APAGAR e cancelamento não exclui contas", async () => {
+  bulkAccounts();
+  show();
+  await screen.findByLabelText("Selecionar student@example.com");
+  fireEvent.click(screen.getByLabelText("Selecionar contas desta página"));
+  fireEvent.click(screen.getByRole("button", { name: "Excluir selecionadas" }));
+  fireEvent.change(screen.getByLabelText("Motivo da ação"), {
+    target: { value: "Limpeza em lote" },
+  });
+  expect(screen.getByRole("button", { name: "Confirmar ação" })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Digite APAGAR para confirmar"), {
+    target: { value: "APAGAR" },
+  });
+  expect(screen.getByRole("button", { name: "Confirmar ação" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(mocks.request.mock.calls.some(([body]) => body.action === "delete")).toBe(false);
+});
+it("mantém apenas falhas selecionadas e não repete operações concluídas", async () => {
+  const { second } = bulkAccounts();
+  const original = mocks.request.getMockImplementation()!;
+  let attempts = 0;
+  mocks.request.mockImplementation(async (body) => {
+    if (body.action === "ban") {
+      if (body.id === second.id && ++attempts === 1) throw new Error("temporário");
+      return {};
+    }
+    return original(body);
+  });
+  show();
+  await screen.findByLabelText("Selecionar student@example.com");
+  fireEvent.click(screen.getByLabelText("Selecionar contas desta página"));
+  fireEvent.click(screen.getByRole("button", { name: "Banir selecionadas" }));
+  fireEvent.change(screen.getByLabelText("Motivo da ação"), {
+    target: { value: "Moderação em lote" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar ação" }));
+  await screen.findByRole("alert");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Confirmar ação" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar ação" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(
+    mocks.request.mock.calls.filter(([body]) => body.action === "ban" && body.id === student.id),
+  ).toHaveLength(1);
+  expect(
+    mocks.request.mock.calls.filter(([body]) => body.action === "ban" && body.id === second.id),
+  ).toHaveLength(2);
+});

@@ -2332,3 +2332,35 @@ describe("recuperação de página após atualização", () => {
     expect(shouldReloadPageModule(new Error("Erro no banco"), NaN, 100000)).toBe(false);
   });
 });
+
+import { selectableAdminAccounts, adminBulkRequests } from "@/lib/core/admin";
+describe("operações administrativas em lote", () => {
+  const actor = "11111111-1111-4111-8111-111111111111";
+  const target = "22222222-2222-4222-8222-222222222222";
+  it("exclui a própria conta, administradores e duplicatas da seleção", () => {
+    expect(
+      selectableAdminAccounts(actor, [
+        { id: actor, admin: false },
+        { id: target, admin: true },
+      ]),
+    ).toEqual([]);
+    expect(
+      selectableAdminAccounts(actor, [
+        { id: target, admin: false },
+        { id: target, admin: false },
+      ]),
+    ).toEqual([{ id: target, admin: false }]);
+  });
+  it("exige confirmação e motivo e mantém os parâmetros por conta", () => {
+    const accounts = [{ id: target, admin: false }];
+    expect(() => adminBulkRequests(actor, accounts, "delete", "Limpeza", 7, "")).toThrow();
+    expect(() => adminBulkRequests(actor, accounts, "ban", "", 7, "")).toThrow();
+    expect(adminBulkRequests(actor, accounts, "ban", "Moderação", 7, "")).toEqual([
+      { action: "ban", id: target, days: 7, reason: "Moderação" },
+    ]);
+    expect(adminBulkRequests(actor, accounts, "delete", "Limpeza", 7, "APAGAR")).toEqual([
+      { action: "delete", id: target, reason: "Limpeza", confirmation: "APAGAR" },
+    ]);
+    expect(() => adminBulkRequests(actor, [], "ban", "Moderação", 7, "")).toThrow();
+  });
+});

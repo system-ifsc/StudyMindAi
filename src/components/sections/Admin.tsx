@@ -24,7 +24,13 @@ import { toast } from "sonner";
 import { useRepo, useProfile } from "@/hooks/use-data";
 import { useAdminAccess } from "@/hooks/use-admin";
 import { adminRequest, adminFetch } from "@/lib/repo/admin-client";
-import { accountOnline, accountBanned, type AdminRequest } from "@/lib/core/admin";
+import {
+  accountOnline,
+  accountBanned,
+  selectableAdminAccounts,
+  adminBulkRequests,
+  type AdminRequest,
+} from "@/lib/core/admin";
 import { TABLES, type TableName } from "@/lib/core/types";
 import type {
   AdminAccount,
@@ -144,7 +150,13 @@ export function Admin() {
   const [detailTab, setDetailTab] = useState<"profile" | "data">("profile");
   const [table, setTable] = useState<TableName>("subjects"),
     [recordPage, setRecordPage] = useState(1);
-  const [command, setCommand] = useState<{ action: Action; user: AdminAccount } | null>(null);
+  const [checked, setChecked] = useState<Record<string, AdminAccount>>({});
+  const [progress, setProgress] = useState(0);
+  const [command, setCommand] = useState<{
+    action: Action;
+    user: AdminAccount;
+    users?: AdminAccount[];
+  } | null>(null);
   const [reason, setReason] = useState(""),
     [confirmation, setConfirmation] = useState("");
   const [days, setDays] = useState(7),
@@ -212,6 +224,47 @@ export function Admin() {
     setPending(true);
     setError("");
     try {
+      if (command.users && (command.action === "ban" || command.action === "delete")) {
+        const requests = adminBulkRequests(
+          ownProfile.data!.id,
+          command.users,
+          command.action,
+          reason,
+          days,
+          confirmation,
+        );
+        const failed: AdminAccount[] = [];
+        const completed: string[] = [];
+        setProgress(0);
+        for (const [index, request] of requests.entries()) {
+          try {
+            await adminRequest(request);
+            if ("id" in request) completed.push(request.id);
+          } catch {
+            if ("id" in request) {
+              const account = command.users.find((user) => user.id === request.id);
+              if (account) failed.push(account);
+            }
+          }
+          setProgress(index + 1);
+        }
+        setChecked((previous) =>
+          Object.fromEntries(Object.entries(previous).filter(([id]) => !completed.includes(id))),
+        );
+        await qc.invalidateQueries({ queryKey });
+        if (failed.length) {
+          setCommand({ ...command, user: failed[0]!, users: failed });
+          setError(
+            `${completed.length} concluída(s). ${failed.length} conta(s) não puderam ser processadas. Confira a conexão e tente novamente apenas nas contas restantes.`,
+          );
+        } else {
+          setCommand(null);
+          toast.success(
+            `${completed.length} conta(s) ${command.action === "ban" ? "banida(s)" : "excluída(s)"}.`,
+          );
+        }
+        return;
+      }
       const base = { id: command.user.id, reason };
       let request: AdminRequest;
       switch (command.action) {
@@ -270,6 +323,15 @@ export function Admin() {
         </p>
       </Panel>
     );
+  const eligible = selectableAdminAccounts(ownProfile.data!.id, accounts.data?.users ?? []);
+  const checkedAccounts = selectableAdminAccounts(ownProfile.data!.id, Object.values(checked));
+  const allChecked = eligible.length > 0 && eligible.every((user) => checked[user.id]);
+  function openBulk(action: "ban" | "delete") {
+    if (!checkedAccounts.length) return;
+    open(action, checkedAccounts[0]!);
+    setProgress(0);
+    setCommand({ action, user: checkedAccounts[0]!, users: checkedAccounts });
+  }
   const overview = accounts.data?.overview;
   const protectedAccount = detail.data?.user.admin || selected === ownProfile.data?.id;
   return (
@@ -351,6 +413,53 @@ export function Admin() {
             </div>
             <ShieldCheck size={20} aria-hidden />
           </div>
+          <div className="admin-selection-tools">
+            <label>
+              <input
+                type="checkbox"
+                aria-label="Selecionar contas desta página"
+                checked={allChecked}
+                ref={(element) => {
+                  if (element)
+                    element.indeterminate =
+                      !allChecked && eligible.some((user) => checked[user.id]);
+                }}
+                disabled={pending || !eligible.length}
+                onChange={() =>
+                  setChecked((previous) => {
+                    const next = { ...previous };
+                    for (const user of eligible) {
+                      if (allChecked) delete next[user.id];
+                      else next[user.id] = user;
+                    }
+                    return next;
+                  })
+                }
+              />{" "}
+              Selecionar página
+            </label>
+            <span>Administradores não podem ser selecionados.</span>
+          </div>
+          {checkedAccounts.length > 0 && (
+            <div
+              className="admin-bulk-bar"
+              role="region"
+              aria-label="Ações nas contas selecionadas"
+            >
+              <strong>{checkedAccounts.length} selecionada(s)</strong>
+              <div>
+                <Button variant="outline" disabled={pending} onClick={() => openBulk("ban")}>
+                  <Ban size={15} /> Banir selecionadas
+                </Button>
+                <Button variant="destructive" disabled={pending} onClick={() => openBulk("delete")}>
+                  <Trash2 size={15} /> Excluir selecionadas
+                </Button>
+                <Button variant="ghost" disabled={pending} onClick={() => setChecked({})}>
+                  Limpar seleção
+                </Button>
+              </div>
+            </div>
+          )}
           <form
             className="admin-filters"
             onSubmit={(e) => {
@@ -406,6 +515,9 @@ export function Admin() {
                 <table className="admin-table admin-accounts-table">
                   <thead>
                     <tr>
+                      <th>
+                        <span className="sr-only">Selecionar</span>
+                      </th>
                       <th>Conta</th>
                       <th>Status</th>
                       <th>Última atividade</th>
@@ -417,7 +529,23 @@ export function Admin() {
                   </thead>
                   <tbody>
                     {accounts.data?.users.map((user) => (
-                      <tr key={user.id}>
+                      <tr key={user.id} data-selected={Boolean(checked[user.id])}>
+                        <td className="admin-check-cell">
+                          <input
+                            type="checkbox"
+                            aria-label={`Selecionar ${user.email}`}
+                            checked={Boolean(checked[user.id])}
+                            disabled={pending || user.admin || user.id === ownProfile.data?.id}
+                            onChange={(event) =>
+                              setChecked((previous) => {
+                                const next = { ...previous };
+                                if (event.target.checked) next[user.id] = user;
+                                else delete next[user.id];
+                                return next;
+                              })
+                            }
+                          />
+                        </td>
                         <td data-label="Conta" className="admin-identity-cell">
                           <div className="admin-user">
                             <span>{user.name.slice(0, 2).toUpperCase()}</span>
@@ -804,9 +932,17 @@ export function Admin() {
           }}
         >
           <DialogHeader>
-            <DialogTitle>{command ? actionNames[command.action] : "Confirmar ação"}</DialogTitle>
+            <DialogTitle>
+              {command?.users
+                ? `${command.action === "ban" ? "Banir" : "Excluir"} ${command.users.length} conta(s)`
+                : command
+                  ? actionNames[command.action]
+                  : "Confirmar ação"}
+            </DialogTitle>
             <DialogDescription>
-              {command?.user.email}
+              {command?.users
+                ? "Revise as contas selecionadas antes de confirmar."
+                : command?.user.email}
               {command?.action === "delete"
                 ? " · Exclusão permanente. Arquivos já apagados não podem ser recuperados."
                 : command?.action === "export"
@@ -815,6 +951,21 @@ export function Admin() {
             </DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={submit}>
+            {command?.users && (
+              <ul className="admin-bulk-targets" aria-label="Contas que serão afetadas">
+                {command.users.map((user) => (
+                  <li key={user.id}>
+                    <strong>{user.name}</strong>
+                    <span>{user.email}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {pending && command?.users && (
+              <p role="status">
+                Processando {progress} de {command.users.length}. Aguarde a conclusão.
+              </p>
+            )}
             {command?.action === "ban" && (
               <div className="space-y-2">
                 <Label htmlFor="ban-duration">Duração do banimento</Label>

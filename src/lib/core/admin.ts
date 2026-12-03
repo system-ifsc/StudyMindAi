@@ -89,3 +89,34 @@ export const adminRequestSchema = z.discriminatedUnion("action", [
   }),
 ]);
 export type AdminRequest = z.infer<typeof adminRequestSchema>;
+
+export function selectableAdminAccounts<T extends { id: string; admin: boolean }>(
+  actor: string,
+  accounts: T[],
+): T[] {
+  return [
+    ...new Map(
+      accounts
+        .filter((account) => !adminTargetError(actor, account))
+        .map((account) => [account.id, account]),
+    ).values(),
+  ];
+}
+
+export function adminBulkRequests(
+  actor: string,
+  accounts: { id: string; admin: boolean }[],
+  action: "ban" | "delete",
+  reason: string,
+  days: number,
+  confirmation: string,
+): AdminRequest[] {
+  const targets = selectableAdminAccounts(actor, accounts);
+  if (!targets.length) throw new Error("Selecione pelo menos uma conta permitida.");
+  if (targets.length > 100) throw new Error("Selecione no máximo 100 contas por operação.");
+  return targets.map(({ id }) =>
+    adminRequestSchema.parse(
+      action === "ban" ? { action, id, days, reason } : { action, id, confirmation, reason },
+    ),
+  );
+}

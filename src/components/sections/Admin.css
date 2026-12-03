@@ -743,3 +743,124 @@
     border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
   }
 }
+
+.admin-selection-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.admin-selection-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.admin-workspace input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.admin-workspace input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.admin-workspace input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.admin-table .admin-check-cell {
+  width: 40px;
+  padding-right: 0;
+}
+.admin-table tr[data-selected="true"] {
+  background: var(--admin-tint);
+}
+.admin-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border: 1px solid color-mix(in oklab, var(--primary) 25%, var(--border));
+  border-radius: 14px;
+  background: var(--admin-tint);
+}
+.admin-bulk-bar > strong {
+  font-size: 12px;
+}
+.admin-bulk-bar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-bulk-bar button {
+  font-size: 11px;
+  min-height: 40px;
+}
+.admin-bulk-targets {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+.admin-bulk-targets li {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.admin-bulk-targets li:last-child {
+  border-bottom: 0;
+}
+.admin-bulk-targets strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.admin-bulk-targets span {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .admin-accounts-table tbody tr {
+    position: relative;
+  }
+  .admin-accounts-table .admin-check-cell {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .admin-accounts-table .admin-identity-cell {
+    padding-right: 30px;
+  }
+}
+@media (max-width: 600px) {
+  .admin-bulk-bar {
+    padding: 12px;
+  }
+  .admin-bulk-bar > div {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-bulk-bar button {
+    width: 100%;
+  }
+}

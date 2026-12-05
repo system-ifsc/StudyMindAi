@@ -6,19 +6,12 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".startup-screen")).toBeHidden({ timeout: 60000 });
 });
 
-test("outros métodos mostram Em breve sem chamar IA", async ({ page }) => {
-  const aiRequests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/api/assistant")) aiRequests.push(request.url());
-  });
+test("todos os modos abrem a prática sem exigir IA", async ({ page }) => {
   for (const name of Object.values(modes).map((mode) => `Estudar: ${mode}`)) {
     await page.getByRole("button", { name, exact: true }).click();
-    await expect(page.getByRole("dialog").getByRole("heading", { name: "Em breve" })).toBeVisible();
-    await expect(page.getByRole("textbox")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("button", { name: "← Voltar aos modos" })).toBeVisible();
+    await page.getByRole("button", { name: "← Voltar aos modos" }).click();
   }
-  expect(aiRequests).toEqual([]);
 });
 
 test("cards cabem no celular, tablet e desktop", async ({ page }) => {

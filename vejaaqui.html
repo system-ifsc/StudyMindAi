@@ -1,1116 +1,576 @@
-# IMPLEMENTAÇÃO COMERCIAL, FINANCEIRA E INSTITUCIONAL — STUDYMIND IA
+# Implementação completa da central de Flashcards — StudyMind AI
 
-## 1. Objetivo principal
+Atue como um engenheiro de software full-stack sênior, especialista em UI/UX, inteligência artificial, gamificação e plataformas educacionais.
 
-Atue como engenheiro de software sênior, especialista em desenvolvimento full-stack, arquitetura SaaS, segurança da informação, UX/UI, inteligência artificial e sistemas educacionais.
+Sua missão é analisar o projeto StudyMind AI existente e implementar completamente todas as modalidades de estudo presentes na aba Flashcards que atualmente apresentam a mensagem "Em breve".
 
-O projeto StudyMind IA já está desenvolvido e aberto neste ambiente do VS Code.
+Não quero apenas interfaces demonstrativas. Quero funcionalidades reais, completas, integradas ao sistema e prontas para utilização.
 
-Sua missão é analisar toda a estrutura existente e implementar uma infraestrutura comercial completa, preparando a plataforma para atender estudantes individuais e instituições de ensino.
+## 1. Regras obrigatórias
 
-Não crie outro projeto. Trabalhe diretamente na base atual.
+- Analise toda a estrutura atual do projeto antes de modificar qualquer arquivo.
+- Utilize as tecnologias, bibliotecas e padrões já existentes.
+- Preserve a identidade visual do StudyMind AI.
+- Não modifique o sistema de podcast, pois ele já está funcionando.
+- Não altere funcionalidades externas à central de Flashcards sem necessidade.
+- Preserve o sistema de autenticação e as informações dos usuários.
+- Utilize o banco de dados e a infraestrutura existentes.
+- Reaproveite componentes sempre que possível.
+- Não utilize dados fictícios como solução definitiva.
+- Remova as mensagens "Em breve" somente após implementar e validar cada modalidade.
+- Todos os botões devem possuir funcionalidades reais.
+- Não envie alterações ao GitHub, não realize commits e não faça deploy. Trabalhe exclusivamente no ambiente local.
 
-### Regras obrigatórias
+## 2. Central de Flashcards
 
-- Preserve todas as funcionalidades existentes que estejam funcionando corretamente.
-- Preserve a identidade visual do StudyMind.
-- Utilize as tecnologias e a arquitetura já presentes no projeto.
-- Reaproveite componentes, funções, tabelas e serviços existentes.
-- Não duplique funcionalidades.
-- Não utilize dados fictícios em produção.
-- Não exponha chaves de API ou informações confidenciais.
-- Não realize alterações destrutivas no banco de dados.
-- Não envie alterações ao GitHub.
-- Não realize commits, pushes ou deploys.
-- Não contrate serviços pagos nem realize cobranças reais.
-- Trabalhe localmente e prepare as configurações necessárias para publicação posterior.
-- Não entregue apenas um planejamento: implemente efetivamente as funcionalidades, execute testes e corrija os problemas encontrados.
+Mantenha a estrutura principal da página, aprimorando a organização visual quando necessário.
 
-## 2. Análise inicial do projeto
+Todas as modalidades devem permitir estudar utilizando:
 
-Antes de modificar qualquer arquivo, analise:
+- Conjuntos de flashcards existentes.
+- Materiais de estudo compatíveis já cadastrados.
+- Temas informados pelo estudante.
+- Conteúdos gerados pela inteligência artificial.
 
-- Estrutura de pastas.
-- Front-end e back-end.
-- Banco de dados Supabase.
-- Autenticação e cadastro.
-- Integração com a inteligência artificial.
-- Armazenamento de arquivos.
-- Sistema de disciplinas.
-- Planejador de estudos.
-- Flashcards.
-- Exercícios.
-- Materiais.
-- Assistente IA.
-- Calendário e Pomodoro.
-- Caderno de erros.
-- Estatísticas.
-- Compatibilidade entre navegador e aplicativo.
-- Segurança das APIs.
-- Funcionalidades administrativas existentes.
+Crie um seletor de conteúdo reutilizável, permitindo selecionar o material antes de iniciar qualquer modalidade.
 
-Identifique o que já está implementado, o que precisa ser adaptado e o que precisa ser desenvolvido.
+O estudante também deverá conseguir visualizar seu progresso, continuar uma sessão interrompida e acessar seus resultados anteriores.
 
-Após essa análise, execute as implementações abaixo.
+## 3. Modalidade Flashcards
 
-## 3. Modelo de negócio
+### Design
 
-Implemente dois modelos comerciais dentro da mesma plataforma.
+Crie uma interface moderna e minimalista, com um cartão central de tamanho confortável, cantos arredondados, sombras suaves e animação de rotação 3D.
 
-### B2C — Estudantes individuais
+Inclua:
 
-Permita que estudantes criem suas próprias contas e utilizem um dos seguintes planos:
+- Barra de progresso.
+- Contador de cartões.
+- Botões anterior e próximo.
+- Botão de áudio.
+- Botão de embaralhamento.
+- Modo tela cheia.
+- Botão de configurações.
+- Indicadores de domínio do conteúdo.
 
-- Free.
-- Premium.
-- Premium Plus.
+### Funcionalidades
 
-### B2B — Instituições de ensino
+- Virar o cartão ao clicar ou pressionar espaço.
+- Exibir pergunta na frente e resposta no verso.
+- Classificar cartões como aprendidos ou não aprendidos.
+- Repetir cartões não aprendidos.
+- Inverter perguntas e respostas.
+- Reproduzir o conteúdo por áudio.
+- Permitir navegação pelo teclado.
+- Salvar o progresso automaticamente.
+- Exibir relatório ao finalizar.
 
-Permita que escolas, faculdades, universidades, cursos técnicos e outras instituições contratem licenças individuais para seus estudantes.
+## 4. Modalidade Aprender
 
-Cada estudante deverá possuir sua própria conta.
+### Design
 
-A instituição deverá possuir um ambiente administrativo separado, com permissões específicas para seus responsáveis.
+Crie uma interface focada no aprendizado progressivo, com perguntas centralizadas, alternativas organizadas, barra de progresso e feedback visual imediato.
 
-Os dados de instituições diferentes devem permanecer completamente isolados.
+### Funcionalidades
 
-## 4. Planos individuais B2C
+- Gerar perguntas com base no conjunto selecionado.
+- Alternar entre múltipla escolha, resposta escrita e verdadeiro ou falso.
+- Identificar conceitos em que o estudante apresenta dificuldade.
+- Repetir perguntas respondidas incorretamente.
+- Aumentar gradualmente a dificuldade.
+- Apresentar explicações após os erros.
+- Classificar conceitos como não estudados, em aprendizado ou dominados.
+- Salvar o nível de domínio de cada conceito.
+- Finalizar a sessão com um relatório de aprendizado.
 
-Implemente exatamente os seguintes preços e limites:
+O sistema deve adaptar as próximas perguntas de acordo com o desempenho real do estudante.
 
-| Benefício | Free | Premium | Premium Plus |
-|---|---:|---:|---:|
-| Preço mensal | R$ 0 | R$ 29,90 | R$ 49,90 |
-| Disciplinas | 3 | 15 | Ilimitadas |
-| Armazenamento | 1 GB | 10 GB | 30 GB |
-| Créditos de IA mensais | 30 | 400 | 1.200 |
-| Planejador | Básico | Completo | Completo |
-| Calendário | Sim | Sim | Sim |
-| Pomodoro | Sim | Sim | Sim |
-| Caderno de erros | Sim | Sim | Sim |
-| Estatísticas | Básicas | Completas | Completas |
-| Repetição espaçada | Conforme escopo gratuito aprovado | Sim | Sim |
+## 5. Modalidade Teste
 
-Analise as funcionalidades existentes para determinar quais recursos avançados poderão ser disponibilizados nos planos pagos.
+### Design
 
-Não anuncie funcionalidades que ainda não estejam implementadas, testadas e estáveis.
-
-Centralize as permissões e os limites em uma configuração única, evitando valores espalhados pelo código.
-
-## 5. Pagamentos e descontos B2C
-
-Implemente três modalidades de contratação:
-
-- Mensal.
-- Anual parcelado em 12 vezes.
-- Anual à vista.
-
-### Plano Premium
-
-- Mensal: R$ 29,90.
-- Anual parcelado: R$ 299,00.
-- Parcelas aproximadas: R$ 24,92.
-- Anual à vista: R$ 284,05.
-
-### Plano Premium Plus
-
-- Mensal: R$ 49,90.
-- Anual parcelado: R$ 499,00.
-- Parcelas aproximadas: R$ 41,58.
-- Anual à vista: R$ 474,05.
-
-### Regras de desconto
-
-O plano anual concede 12 meses de acesso pelo preço de 10 mensalidades.
-
-No pagamento anual integral à vista, aplique mais 5% de desconto sobre o valor já reduzido.
-
-O pagamento mensal não possui desconto.
-
-O plano anual parcelado representa um compromisso de 12 meses, não uma assinatura mensal comum.
-
-Realize cálculos monetários em centavos ou com precisão decimal adequada. Garanta que a soma das parcelas corresponda ao valor total contratado.
-
-Apresente claramente os valores, a duração, os descontos e as condições antes da contratação.
-
-## 6. Página de planos e assinaturas
-
-Crie uma página moderna, intuitiva e responsiva para apresentar os planos.
-
-A página deverá possuir:
-
-- Seletor entre contratação mensal e anual.
-- Cards dos três planos.
-- Comparação de benefícios.
-- Preços atualizados automaticamente.
-- Exibição da economia anual.
-- Opção de pagamento à vista ou parcelado.
-- Botões para contratação.
-- Identificação do plano atual.
-- Perguntas frequentes.
-- Informações sobre renovação e cancelamento.
-- Seção destinada às instituições de ensino.
-
-Mantenha o padrão visual existente do StudyMind, com sua identidade, cores, tipografia e componentes.
-
-Evite poluição visual e excesso de informações.
-
-## 7. Área de assinatura do estudante
-
-Adicione uma seção de gerenciamento da assinatura nas configurações da conta.
-
-Exiba:
-
-- Plano atual.
-- Status da assinatura.
-- Data de início.
-- Data de vencimento.
-- Próxima cobrança, quando aplicável.
-- Histórico de pagamentos.
-- Créditos de IA disponíveis.
-- Armazenamento utilizado.
-- Quantidade de disciplinas.
-- Opções de alteração de plano.
-- Solicitação de cancelamento.
-- Informações sobre renovação.
-
-Implemente estados de assinatura, como ativa, pendente, vencida, cancelada e inadimplente.
-
-Mudanças de plano não devem apagar automaticamente materiais, disciplinas ou outros dados do estudante.
-
-Caso o usuário ultrapasse os limites de um plano inferior, impeça novas criações incompatíveis e disponibilize um fluxo adequado de gerenciamento e exportação.
-
-## 8. Planos institucionais B2B
-
-Implemente preços progressivos conforme a quantidade de licenças contratadas.
-
-| Quantidade de alunos | Premium por aluno/mês | Premium Plus por aluno/mês |
-|---|---:|---:|
-| 25 a 49 | R$ 24,90 | R$ 39,90 |
-| 50 a 99 | R$ 22,90 | R$ 36,90 |
-| 100 a 299 | R$ 19,90 | R$ 33,90 |
-| 300 ou mais | R$ 17,90 | R$ 29,90 |
-
-A contratação institucional padrão deverá possuir duração de 12 meses.
-
-A quantidade mínima para contratação pela tabela comercial será de 25 licenças.
-
-Casos fora dessas condições deverão ser encaminhados para negociação comercial.
-
-## 9. Descontos institucionais B2B
-
-Todas as contratações institucionais anuais recebem dois meses gratuitos.
-
-Utilize a fórmula:
-
-Valor do contrato = preço mensal por aluno × quantidade de licenças × 10.
-
-O desconto adicional de 5% somente poderá ser aplicado quando:
-
-- O pagamento for integral e antecipado.
-- O valor do contrato, após os dois meses gratuitos, for igual ou superior a R$ 8.000.
-
-Contratos inferiores a R$ 8.000 não recebem os 5% adicionais.
-
-Contratos parcelados não recebem os 5% adicionais.
-
-Não implemente descontos progressivos superiores a 5%.
-
-### Exemplos obrigatórios para validação
-
-30 alunos Premium:
-
-- R$ 24,90 × 30 × 10.
-- Total: R$ 7.470.
-- Sem desconto adicional de 5%.
-
-40 alunos Premium:
-
-- R$ 24,90 × 40 × 10.
-- Total: R$ 9.960.
-- À vista: R$ 9.462.
-- Parcelado: 12 vezes de R$ 830.
-
-Crie testes automatizados para essas regras.
-
-## 10. Simulador comercial institucional
-
-Crie um simulador de contratação B2B.
-
-A instituição deverá conseguir informar:
-
-- Nome da instituição.
-- Tipo de instituição.
-- Quantidade de alunos.
-- Plano desejado.
-- Modalidade de pagamento.
-
-O sistema deverá calcular automaticamente:
-
-- Faixa de preço.
-- Valor mensal por aluno.
-- Valor original de 12 meses.
-- Economia dos dois meses gratuitos.
-- Elegibilidade ao desconto adicional.
-- Valor final do contrato.
-- Valor das parcelas.
-- Economia total.
-
-Disponibilize uma opção para solicitar proposta comercial.
-
-Permita que a administração geral gere uma proposta em PDF com os valores calculados, prazo de validade e escopo contratado.
-
-A simulação não deverá gerar cobrança nem constituir contratação automática.
-
-## 11. Sistema de instituições
-
-Crie uma estrutura multi-institucional segura.
-
-Cada instituição deverá possuir:
-
-- Identificador único.
-- Nome.
-- Tipo de instituição.
-- CNPJ, quando necessário.
-- Responsável institucional.
-- Contato comercial.
-- Plano contratado.
-- Quantidade de licenças.
-- Licenças utilizadas e disponíveis.
-- Data de início e término.
-- Status do contrato.
-- Turmas e disciplinas.
-- Histórico administrativo.
-
-Implemente perfis de acesso separados:
-
-- Administrador geral do StudyMind.
-- Administrador institucional.
-- Professor ou responsável pedagógico, quando autorizado.
-- Estudante individual.
-- Estudante institucional.
-
-Cada perfil deverá possuir apenas as permissões necessárias para sua função.
-
-Não permita que um administrador institucional acesse informações de outra instituição ou conversas privadas dos estudantes sem finalidade, autorização e base legal adequadas.
-
-## 12. Painel administrativo institucional
-
-Desenvolva um painel exclusivo para responsáveis pelas instituições.
-
-O painel deverá apresentar:
-
-- Total de licenças.
-- Licenças disponíveis.
-- Estudantes cadastrados.
-- Estudantes ativos.
-- Estudantes inativos.
-- Turmas cadastradas.
-- Atividades concluídas.
-- Frequência de utilização.
-- Funcionalidades mais utilizadas.
-- Consumo agregado de IA.
-- Consumo de armazenamento.
-- Situação do contrato.
-- Data de vencimento.
-- Indicadores de engajamento.
-
-Permita gerenciar:
-
-- Convites de estudantes.
-- Criação de turmas.
-- Vinculação de estudantes às turmas.
-- Inclusão e remoção de usuários.
-- Substituição de estudantes conforme o contrato.
-- Revogação de acessos.
-- Exportação de relatórios autorizados.
-- Solicitações de suporte.
-
-Utilize gráficos simples, filtros, tabelas organizadas e indicadores de fácil compreensão.
-
-Priorize dados agregados e minimize a exposição de informações pessoais.
-
-## 13. Piloto institucional gratuito de 30 dias
-
-Implemente um sistema exclusivo de avaliação institucional.
-
-### Regras obrigatórias
-
-- Duração máxima de 30 dias.
-- Até 30 estudantes por instituição.
-- Contas individuais.
-- Sem cartão de crédito.
-- Sem cobrança.
-- Sem renovação automática.
-- Sem conversão automática para plano pago.
-- Ativação mediante aprovação do administrador geral.
-- Aceite formal do termo do piloto antes do início.
-
-### Funcionalidades disponíveis
-
-Disponibilize, desde que estejam estáveis:
-
-- Disciplinas e turmas.
-- Planejador.
-- Calendário.
-- Pomodoro.
-- Flashcards.
-- Exercícios.
-- Caderno de erros.
-- Painel institucional básico.
-- Assistente IA com franquia limitada.
-- Armazenamento reduzido.
-
-Os limites exatos de IA, arquivos e armazenamento do piloto deverão ser configuráveis pela administração geral, pois ainda precisam de validação comercial.
-
-Não disponibilize IA ilimitada.
-
-### Gerenciamento do piloto
-
-Implemente:
-
-- Solicitação de participação.
-- Aprovação ou rejeição.
-- Configuração dos limites.
-- Cadastro do responsável.
-- Convites individuais.
-- Data de início.
-- Data de encerramento.
-- Contagem regressiva.
-- Acompanhamento de utilização.
-- Alertas de consumo.
-- Pesquisa de satisfação.
-- Relatório intermediário.
-- Relatório final.
-- Encerramento automático do acesso institucional ao término.
-
-A expiração deverá ser validada pelo servidor, não apenas por uma contagem regressiva visual.
-
-Após o encerramento, preserve os dados conforme a política de retenção aprovada e disponibilize os procedimentos de exportação e exclusão.
-
-A conversão para um contrato pago somente poderá ocorrer mediante aceite formal da instituição.
-
-## 14. Cronograma do piloto
-
-Implemente um acompanhamento administrativo baseado nas seguintes etapas:
-
-| Período | Atividade |
-|---|---|
-| Antes do início | Configuração, termos, responsáveis e convites |
-| Dias 1 a 3 | Onboarding e ativação dos estudantes |
-| Dias 4 a 10 | Monitoramento de utilização, falhas e consumo |
-| Dias 11 a 20 | Feedback e relatório intermediário |
-| Dias 21 a 27 | Consolidação dos indicadores |
-| Dias 28 a 30 | Relatório final e proposta comercial |
-
-Adicione um checklist administrativo para acompanhar a conclusão de cada etapa.
-
-## 15. Indicadores do piloto
-
-Implemente indicadores reais para avaliar o sucesso do teste.
-
-Metas iniciais para um piloto de 30 estudantes:
-
-- Pelo menos 24 estudantes ativados.
-- Pelo menos 18 estudantes ativos semanalmente.
-- Acompanhamento de atividades concluídas.
-- Frequência de utilização.
-- Consumo de IA.
-- Consumo de armazenamento.
-- Satisfação dos estudantes.
-- Satisfação do responsável institucional.
-- Erros e falhas.
-- Tempo de resolução de problemas.
-- Intenção de contratação.
-
-Apresente as metas separadamente dos resultados efetivamente medidos.
-
-Não invente resultados, avaliações ou indicadores.
-
-Permita exportar um relatório final institucional em PDF.
-
-## 16. Controle de créditos de inteligência artificial
-
-Implemente um sistema centralizado de créditos de IA.
-
-Franquias mensais:
-
-- Free: 30 créditos.
-- Premium: 400 créditos.
-- Premium Plus: 1.200 créditos.
-- Piloto institucional: quantidade configurável.
-
-Aplique o controle a todas as funcionalidades que utilizam IA, incluindo:
-
-- Assistente IA.
-- Geração de flashcards.
-- Geração de exercícios.
-- Geração de resumos.
-- Análise de documentos.
-- Análise de imagens.
-- Geração de materiais.
-- Resumidor de vídeos, caso esteja implementado.
-- Outras funcionalidades existentes que utilizem IA.
-
-Cada operação deverá possuir um custo configurável em créditos, definido conforme seu consumo real.
-
-Não invente uma equivalência fixa entre créditos e tokens sem medir os custos.
-
-Implemente:
-
-- Verificação de saldo antes da execução.
-- Reserva e desconto seguro de créditos.
-- Devolução em falhas elegíveis.
-- Proteção contra cobranças duplicadas.
-- Renovação mensal da franquia.
-- Histórico de consumo.
-- Alertas de limite.
-- Bloqueio de novas operações ao atingir a franquia.
-- Limitação de requisições simultâneas.
-- Proteção contra abuso.
-- Limites de tamanho e quantidade de arquivos.
-
-O controle deverá acontecer no back-end, impedindo que usuários burlem os limites modificando o front-end.
-
-## 17. Monitoramento dos custos de IA
-
-Registre, sempre que o provedor disponibilizar essas informações:
-
-- Modelo utilizado.
-- Quantidade de tokens de entrada.
-- Quantidade de tokens de saída.
-- Créditos consumidos.
-- Funcionalidade utilizada.
-- Quantidade de requisições.
-- Tamanho dos arquivos processados.
-- Custo estimado da operação.
-- Tempo de resposta.
-- Identificador do usuário.
-- Identificador da instituição.
-- Data e horário.
-
-Evite armazenar conteúdos privados de conversas apenas para monitoramento financeiro.
-
-Mantenha os preços dos modelos configuráveis e atualizáveis.
-
-Diferencie custos estimados de custos efetivamente faturados pelo provedor.
-
-## 18. Controle de armazenamento
-
-Implemente limites reais de armazenamento por plano.
-
-- Free: 1 GB.
-- Premium: 10 GB.
-- Premium Plus: 30 GB.
-- Piloto: limite configurável.
-
-O sistema deverá verificar o espaço disponível antes de aceitar novos arquivos.
-
-Implemente:
-
-- Validação de tamanho.
-- Validação de formato.
-- Contabilização de arquivos.
-- Barra de armazenamento utilizado.
-- Exclusão segura.
-- Atualização do espaço após exclusão.
-- Proteção contra uploads abusivos.
-- Controle de acesso aos arquivos.
-- URLs temporárias para arquivos privados, quando aplicável.
-
-Não permita que arquivos privados sejam acessados por usuários não autorizados.
-
-## 19. Painel administrativo geral do StudyMind
-
-Crie uma área administrativa exclusiva para os responsáveis pela plataforma.
-
-Essa área não deverá aparecer para estudantes comuns.
-
-Organize o painel nas seguintes seções:
-
-### Visão geral
-
-- Total de usuários.
-- Usuários ativos.
-- Usuários gratuitos.
-- Assinantes Premium.
-- Assinantes Premium Plus.
-- Instituições cadastradas.
-- Instituições contratantes.
-- Pilotos ativos.
-- Licenças institucionais.
-- Crescimento da plataforma.
-
-### Gerenciamento comercial
-
-- Solicitações institucionais.
-- Propostas comerciais.
-- Contratos.
-- Pilotos.
-- Renovações.
-- Cancelamentos.
-- Inadimplência.
-- Histórico de negociações.
-- Gestão de preços e planos.
-
-### Monitoramento técnico
-
-- Consumo de IA.
-- Consumo de armazenamento.
-- Requisições.
-- Falhas.
-- Disponibilidade monitorada.
-- Tempo de resposta.
-- Solicitações de suporte.
-- Alertas operacionais.
+Desenvolva uma interface semelhante a uma plataforma moderna de simulados, com navegação entre questões, contador, cronômetro opcional e painel de acompanhamento.
 
 ### Configurações
 
-- Limites dos planos.
-- Preços.
-- Créditos.
-- Regras comerciais.
-- Limites dos pilotos.
-- Custos de referência.
-- Permissões administrativas.
-- Funcionalidades disponíveis.
-
-Registre alterações administrativas importantes em logs de auditoria.
-
-## 20. Painel financeiro
-
-Implemente um painel financeiro interno, acessível somente aos responsáveis autorizados pelo StudyMind.
-
-Apresente separadamente:
+Permita escolher:
 
-- Receita B2C.
-- Receita B2B.
-- Receita mensal recorrente.
-- Receita anual contratada.
-- Valores faturados.
-- Valores recebidos.
-- Valores pendentes.
-- Inadimplência.
-- Descontos concedidos.
-- Taxas de pagamento.
-- Tributos provisionados.
-- Custos variáveis.
-- Custos fixos.
-- Margem de contribuição.
-- Resultado operacional.
-- Fluxo de caixa.
-- Ponto de equilíbrio.
+- Quantidade de perguntas.
+- Nível de dificuldade.
+- Tempo limite opcional.
+- Múltipla escolha.
+- Verdadeiro ou falso.
+- Respostas escritas.
+- Associação de conceitos.
 
-Não confunda receita contratada com dinheiro efetivamente recebido.
+### Funcionalidades
 
-Não apresente estimativas como resultados financeiros reais.
+- Gerar testes utilizando os conteúdos selecionados.
+- Embaralhar perguntas e alternativas.
+- Permitir avançar e retornar às questões.
+- Marcar questões para revisão.
+- Salvar respostas durante a realização.
+- Entregar o teste manualmente ou ao término do tempo configurado.
+- Calcular a nota automaticamente.
+- Apresentar gabarito comentado.
+- Exibir percentual de acertos e erros.
+- Permitir refazer somente as questões erradas.
+- Armazenar o histórico de testes.
 
-## 21. Custos fixos de referência
+Não revele as respostas corretas antes da finalização do teste.
 
-Cadastre os seguintes valores como parâmetros iniciais editáveis de planejamento:
+## 6. Modalidade Escrever
 
-| Despesa | Valor mensal |
-|---|---:|
-| Hospedagem e banco de dados | R$ 250 |
-| Domínio, e-mail e monitoramento | R$ 100 |
-| Contabilidade | R$ 350 |
-| Marketing | R$ 800 |
-| Ferramentas e suporte | R$ 200 |
-| Reserva para imprevistos | R$ 200 |
-| Total fixo | R$ 1.900 |
-| Remuneração planejada do fundador | R$ 3.000 |
-| Total incluindo remuneração | R$ 4.900 |
+### Design
 
-Esses valores são estimativas de planejamento, não despesas comprovadamente realizadas.
+Crie uma interface limpa, com a pergunta em destaque, campo de resposta amplo e botão de confirmação.
 
-Permita registrar despesas reais separadamente.
+Utilize animações discretas para apresentar os resultados.
 
-## 22. Custos variáveis de referência
+### Funcionalidades
 
-Utilize inicialmente:
+- Exibir uma pergunta por vez.
+- Solicitar que o estudante digite a resposta.
+- Comparar a resposta com o conteúdo correto.
+- Aceitar variações válidas e sinônimos quando apropriado.
+- Utilizar inteligência artificial para avaliar respostas abertas quando necessário.
+- Diferenciar respostas corretas, parcialmente corretas e incorretas.
+- Apresentar explicações.
+- Permitir uma nova tentativa.
+- Repetir os conceitos com maior dificuldade.
+- Salvar os resultados.
 
-| Tipo de usuário | Custo estimado mensal |
-|---|---:|
-| Free | R$ 0,50 |
-| Premium | R$ 5,00 |
-| Premium Plus | R$ 12,00 |
+Não considere uma resposta incorreta apenas por diferenças de capitalização ou pontuação irrelevantes.
 
-Configure também:
+## 7. Modalidade Soletrar
 
-- Taxas de pagamento estimadas: 5%.
-- Provisão tributária estimada: 6%.
+### Design
 
-Todos os valores deverão ser editáveis.
+Desenvolva uma interface voltada ao aprendizado auditivo, com um botão central de reprodução, ondas sonoras animadas e campo de resposta.
 
-Não trate essas porcentagens como taxas oficiais de fornecedores ou enquadramento tributário confirmado.
+Inclua controles de áudio claros e acessíveis.
 
-Permita comparar estimativas com custos reais.
+### Funcionalidades
 
-## 23. Simulador financeiro interno
+- Reproduzir palavras, frases ou respostas por áudio.
+- Permitir repetir a reprodução.
+- Ajustar a velocidade da fala.
+- Selecionar o idioma quando disponível.
+- Solicitar que o estudante escreva o conteúdo ouvido.
+- Comparar a escrita com a resposta correta.
+- Destacar diferenças ortográficas.
+- Apresentar a escrita correta.
+- Repetir conteúdos respondidos incorretamente.
+- Salvar o desempenho.
 
-Crie um simulador para planejamento empresarial.
+Priorize recursos de síntese de voz nativos do navegador quando compatíveis, evitando custos desnecessários com APIs externas.
 
-Permita informar:
+Implemente tratamento para dispositivos sem suporte à síntese de voz.
 
-- Quantidade de usuários Free.
-- Quantidade de assinantes Premium.
-- Quantidade de assinantes Premium Plus.
-- Quantidade de instituições.
-- Licenças por instituição.
-- Modalidades de contratação.
-- Custos fixos.
-- Custos variáveis.
-- Taxas.
-- Tributos.
-- Remuneração dos responsáveis.
-- Investimento inicial.
-- Meta de lucro mensal.
+## 8. Modalidade Blocos
 
-Calcule:
+### Design
 
-- Receita mensal equivalente.
-- Receita anual.
-- Custos totais.
-- Margem de contribuição.
-- Resultado operacional estimado.
-- Ponto de equilíbrio.
-- Quantidade de clientes necessária para alcançar a meta.
-- Projeção de recuperação do investimento.
+Crie um jogo educacional de quebra-cabeça com identidade visual própria.
 
-Permita simular cenários conservadores, intermediários e otimistas, sem apresentar projeções como garantias.
+Utilize um tabuleiro central, peças coloridas, animações suaves, pontuação e indicador de progresso.
 
-Considere como referências de planejamento:
+### Mecânica
 
-- Margem de contribuição B2B Premium: 55% a 65%.
-- Cenário de consumo elevado de IA: 40% a 55%.
-- Meta de margem líquida após estabilização: 10% a 20%.
-- Capital inicial indicativo: R$ 8.000 a R$ 10.000.
-- Recuperação total do investimento: hipótese de 30 a 36 meses.
+- Apresente perguntas relacionadas ao material estudado.
+- Cada resposta correta libera uma peça.
+- O estudante deve posicionar a peça no tabuleiro.
+- Permita arrastar e soltar ou selecionar a peça e sua posição.
+- Ao completar o tabuleiro, finalize a rodada.
+- Respostas incorretas devem apresentar uma explicação e permitir continuar aprendendo.
 
-O cálculo de payback deverá considerar o fluxo de caixa acumulado.
+### Funcionalidades
 
-## 24. Controle financeiro dos pilotos
+- Diferentes níveis de dificuldade.
+- Tabuleiros com tamanhos variados.
+- Pontuação por acertos.
+- Bônus por sequências de respostas corretas.
+- Animação ao encaixar peças.
+- Cronômetro opcional.
+- Sistema de fases.
+- Histórico de partidas.
+- Relatório de desempenho educacional.
 
-Permita acompanhar o orçamento individual de cada piloto institucional.
+O jogo deve funcionar com mouse, teclado e dispositivos touchscreen.
 
-Utilize como referências:
+Não crie apenas uma animação de quebra-cabeça. Implemente uma mecânica real e jogável.
 
-| Cenário | Custo por aluno | Custo para 30 alunos |
-|---|---:|---:|
-| Uso muito leve | R$ 0,50 | R$ 15 |
-| Uso moderado | R$ 2,50 | R$ 75 |
-| Uso elevado | R$ 5,00 | R$ 150 |
+## 9. Modalidade Blast
 
-Orçamento recomendado de planejamento:
+### Design
 
-- R$ 200 a R$ 300 por instituição.
-- R$ 600 a R$ 900 para três instituições.
+Desenvolva um jogo educacional com temática espacial.
 
-Permita configurar alertas de consumo e acompanhar o custo real por aluno.
+Utilize:
 
-Separe custos de infraestrutura, suporte, desenvolvimento e personalizações.
+- Fundo espacial.
+- Estrelas e planetas.
+- Partículas animadas.
+- Elementos com iluminação suave.
+- Painel de pontuação.
+- Indicador de fases.
+- Efeitos visuais ao acertar.
 
-## 25. Integração com pagamentos
+Mantenha a interface organizada, legível e sem poluição visual.
 
-Analise se o projeto já possui um gateway de pagamento.
+### Mecânica
 
-Caso não possua, prepare uma camada de integração compatível com provedores que atendam ao mercado brasileiro.
+- Exiba perguntas ou conceitos.
+- Distribua possíveis respostas em elementos espaciais interativos.
+- O estudante deverá selecionar ou associar a resposta correta.
+- Ao acertar, o elemento será eliminado com uma animação de partículas.
+- Ao errar, apresente uma explicação e permita continuar.
+- A dificuldade deverá aumentar progressivamente.
 
-Não escolha definitivamente um fornecedor sem aprovação dos responsáveis.
+### Funcionalidades
 
-Prepare suporte para:
+- Sistema de fases.
+- Pontuação.
+- Combos de acertos.
+- Diferentes velocidades de apresentação.
+- Modo sem cronômetro.
+- Pausar e retomar.
+- Controle de efeitos sonoros.
+- Recordes pessoais.
+- Histórico de partidas.
+- Relatório dos conceitos estudados.
 
-- PIX.
-- Cartão de crédito.
-- Pagamentos recorrentes.
-- Pagamento anual.
-- Parcelamento.
-- Confirmação de pagamento.
-- Webhooks.
-- Histórico de transações.
-- Cancelamentos.
-- Reembolsos.
-- Inadimplência.
+Priorize animações leves para que o jogo funcione bem também em computadores e celulares menos potentes.
 
-Valide a autenticidade dos webhooks e implemente idempotência.
+## 10. Modalidade Associar
 
-Nunca ative uma assinatura paga apenas porque o front-end informou que o pagamento foi concluído.
+### Design
 
-Utilize ambiente de testes ou sandbox.
+Crie um tabuleiro de cartões interativos distribuídos em uma grade responsiva.
 
-Não armazene dados completos de cartões.
-
-Não realize transações reais.
+Utilize cores suaves, animações de seleção e efeitos visuais quando os pares forem encontrados.
 
-Caso faltem credenciais ou definições comerciais, deixe a integração preparada e documente as pendências.
+### Funcionalidades
 
-## 26. Contratos institucionais
+- Gerar pares de perguntas e respostas.
+- Embaralhar os cartões.
+- Permitir selecionar dois cartões.
+- Verificar se os cartões correspondem ao mesmo conceito.
+- Remover ou destacar pares corretos.
+- Indicar associações incorretas.
+- Contabilizar tentativas.
+- Exibir pontuação.
+- Disponibilizar cronômetro opcional.
+- Permitir escolher a quantidade de pares.
+- Salvar resultados.
+- Permitir jogar novamente.
 
-Crie um módulo de gerenciamento de contratos B2B.
+Utilize identificadores únicos para verificar os pares, evitando erros quando existirem textos semelhantes.
 
-Registre:
+## 11. Modalidade Verdadeiro ou Falso
 
-- Instituição contratante.
-- Representantes autorizados.
-- Plano.
-- Quantidade de licenças.
-- Escopo.
-- Preço por licença.
-- Valor total.
-- Descontos.
-- Modalidade de pagamento.
-- Vigência de 12 meses.
-- Datas de início e término.
-- Implantação.
-- Treinamento.
-- Suporte.
-- Reajuste.
-- Renovação.
-- Cancelamento.
-- Inadimplência.
-- Substituição de estudantes.
-- Responsabilidades.
-- Documentos associados.
-- Histórico de alterações.
+### Design
 
-Permita anexar documentos, registrar aceite formal e acompanhar o vencimento.
+Crie uma interface com uma afirmação central e dois botões grandes:
 
-Prepare modelos de documentos para revisão jurídica, sem tratá-los como contratos definitivamente aprovados.
+- Verdadeiro, com destaque verde.
+- Falso, com destaque vermelho.
 
-## 27. Documentação institucional
+Inclua ícones, barra de progresso e feedback visual.
 
-Prepare uma estrutura para gerenciamento dos seguintes documentos:
+### Funcionalidades
 
-- Proposta formal do piloto.
-- Termo de adesão ao piloto.
-- Aviso de privacidade institucional.
-- Política de privacidade.
-- Termos de uso.
-- Descrição técnica de segurança.
-- Manual rápido.
-- Proposta comercial.
-- Minuta de contrato B2B.
-- Acordo de tratamento de dados — DPA.
-- Documento de suporte e SLA.
-- Relatório intermediário do piloto.
-- Relatório final do piloto.
-- Plano de implantação.
-- Plano de continuidade.
-- Documentação empresarial.
+- Gerar afirmações verdadeiras e falsas a partir do conteúdo selecionado.
+- Equilibrar a distribuição das respostas.
+- Embaralhar as afirmações.
+- Apresentar explicações após cada resposta.
+- Corrigir afirmações falsas.
+- Contabilizar acertos e erros.
+- Registrar conceitos com maior dificuldade.
+- Exibir relatório final.
+- Permitir revisar somente os erros.
 
-Crie um checklist administrativo para acompanhar documentos como:
-
-- CNPJ.
-- Contrato social.
-- Certidões exigidas.
-- Dados bancários empresariais.
-- Capacidade de emissão de nota fiscal.
-- Representantes legais.
-- Documentação de habilitação.
-
-Não invente CNPJ, certidões, assinaturas, notas fiscais ou documentos oficiais.
-
-Não presuma que o piloto garante contratação por uma instituição pública.
-
-Diferencie os requisitos comerciais de instituições públicas e privadas, deixando os documentos específicos sujeitos à análise jurídica e ao processo de contratação.
-
-## 28. Segurança da informação
-
-Revise toda a segurança do projeto.
-
-Implemente ou valide:
-
-- Autenticação segura.
-- Recuperação de senha.
-- Controle de acesso por perfil.
-- Permissões no servidor.
-- Row Level Security no Supabase.
-- Isolamento entre instituições.
-- Proteção das rotas administrativas.
-- Validação de entradas.
-- Proteção contra SQL Injection.
-- Proteção contra XSS.
-- Proteção contra CSRF, quando aplicável.
-- Rate limiting.
-- Logs de auditoria.
-- Gerenciamento seguro de sessões.
-- Proteção de arquivos privados.
-- Gerenciamento de variáveis de ambiente.
-- Backups.
-- Procedimentos de recuperação.
-- Registro e tratamento de incidentes.
-
-Nenhum usuário poderá modificar seu próprio plano, saldo de créditos, permissões administrativas ou instituição por meio de requisições não autorizadas.
-
-Nunca exponha a chave service_role do Supabase no front-end.
-
-## 29. LGPD e privacidade
-
-Prepare a plataforma para os requisitos de proteção de dados aplicáveis ao ambiente educacional.
-
-Implemente mecanismos para:
+A inteligência artificial deve gerar afirmações claras, evitando ambiguidades e informações sem relação com o material.
 
-- Transparência sobre dados coletados.
-- Registro das versões dos termos aceitos.
-- Definição de finalidades.
-- Minimização da coleta.
-- Solicitação de acesso aos dados.
-- Exportação de dados.
-- Solicitação de correção.
-- Solicitação de exclusão.
-- Retenção configurável.
-- Encerramento de contas.
-- Revogação de acessos.
-- Registro de solicitações.
-- Tratamento de incidentes.
-
-Considere que a plataforma poderá atender estudantes menores de idade.
+## 12. Revisão inteligente — SRS
 
-Não presuma que o consentimento seja a única base legal aplicável.
+Implemente um sistema real de repetição espaçada.
 
-Documente os pontos que dependem de validação jurídica, incluindo responsabilidades da instituição, do StudyMind e dos responsáveis legais.
+### Design
 
-Identifique os provedores de hospedagem, IA, armazenamento, e-mail e pagamentos, incluindo localização dos dados e eventuais transferências internacionais.
+Crie um painel de revisão contendo:
 
-Não declare conformidade integral com a LGPD apenas pela implementação de funcionalidades técnicas.
+- Cartões disponíveis para revisar hoje.
+- Próximas revisões.
+- Conceitos dominados.
+- Conceitos com dificuldade.
+- Calendário de estudos.
+- Histórico de revisões.
+- Progresso de aprendizado.
 
-## 30. Banco de dados
+### Funcionalidades
 
-Analise as tabelas existentes no Supabase antes de criar novas estruturas.
+Utilize um algoritmo de repetição espaçada, preferencialmente FSRS ou SM-2, considerando a compatibilidade com a arquitetura atual.
 
-Caso necessário, implemente estruturas equivalentes a:
+Após visualizar a resposta, permita classificar cada cartão como:
 
-- profiles
-- plans
-- plan_features
-- subscriptions
-- payments
-- organizations
-- organization_members
-- organization_classes
-- organization_licenses
-- institutional_trials
-- trial_participants
-- trial_metrics
-- contracts
-- commercial_proposals
-- ai_credit_balances
-- ai_credit_transactions
-- ai_usage_logs
-- storage_usage
-- financial_expenses
-- financial_settings
-- notifications
-- support_tickets
-- legal_documents
-- document_acceptances
-- audit_logs
+- Esqueci.
+- Difícil.
+- Bom.
+- Fácil.
 
-Os nomes acima são sugestões arquiteturais. Adapte-os à estrutura existente e não duplique tabelas.
+O sistema deverá calcular automaticamente a próxima data de revisão.
 
-Implemente:
+Armazene:
 
-- Chaves primárias.
-- Chaves estrangeiras.
-- Índices.
-- Restrições de integridade.
-- Políticas RLS.
-- Controle de concorrência.
-- Migrações versionadas.
-- Estratégia de rollback.
+- Identificador do usuário.
+- Identificador do cartão.
+- Data da última revisão.
+- Próxima data de revisão.
+- Intervalo entre revisões.
+- Quantidade de revisões.
+- Histórico de acertos e erros.
+- Parâmetros necessários ao algoritmo escolhido.
 
-Preserve os dados existentes.
+O agendamento deve ser real, persistente e individual para cada usuário.
 
-Não execute migrações destrutivas ou alterações em produção sem autorização.
+## 13. Menu inferior
 
-## 31. Sistema de notificações
+Implemente também as funcionalidades do menu inferior da central de Flashcards.
 
-Crie notificações relevantes para estudantes, instituições e administradores.
+### Início
 
-Exemplos:
+- Exibir todas as modalidades.
+- Mostrar conjuntos recentes.
+- Permitir continuar estudos anteriores.
+- Apresentar recomendações de estudo.
 
-- Créditos de IA próximos do limite.
-- Créditos esgotados.
-- Armazenamento próximo do limite.
-- Assinatura próxima do vencimento.
-- Pagamento confirmado.
-- Pagamento pendente.
-- Convite institucional.
-- Piloto próximo do encerramento.
-- Piloto encerrado.
-- Contrato próximo do vencimento.
-- Consumo institucional elevado.
-- Solicitação de suporte atualizada.
+### Meu plano
 
-Permita configurar os canais disponíveis.
+- Criar planos personalizados de estudo.
+- Definir matérias e objetivos.
+- Configurar metas diárias.
+- Organizar conteúdos por prioridade.
+- Acompanhar tarefas concluídas.
+- Integrar as revisões programadas.
 
-Não envie mensagens externas reais durante os testes.
+### Foco
 
-## 32. Suporte e atendimento
+- Implementar cronômetro de concentração.
+- Disponibilizar técnica Pomodoro.
+- Permitir configurar duração das sessões e intervalos.
+- Pausar, continuar e finalizar sessões.
+- Registrar tempo de estudo.
+- Disponibilizar modo com menos distrações.
 
-Implemente uma área de suporte com:
+### Revisar
 
-- Abertura de chamados.
-- Categoria.
-- Prioridade.
-- Descrição.
-- Status.
-- Histórico de atendimento.
-- Responsável.
-- Data de abertura.
-- Data de resposta.
-- Data de resolução.
+- Exibir cartões pendentes.
+- Mostrar conceitos com dificuldade.
+- Integrar o sistema de repetição espaçada.
+- Permitir revisar erros de outras modalidades.
+- Apresentar histórico e próximas revisões.
 
-Permita acompanhar problemas por instituição.
+### Mais
 
-Prepare configurações para horários, canais e prazos de atendimento.
+- Histórico de estudos.
+- Estatísticas.
+- Configurações.
+- Gerenciamento de conjuntos.
+- Preferências de áudio.
+- Preferências de acessibilidade.
 
-Não prometa disponibilidade ou prazos de SLA que ainda não tenham sido aprovados ou validados.
+## 14. Integração com inteligência artificial
 
-## 33. Design e experiência do usuário
+Utilize o provedor de inteligência artificial já configurado no StudyMind AI.
 
-Todas as novas telas deverão seguir a identidade visual atual do StudyMind.
+A IA deverá ser utilizada para:
 
-Priorize:
+- Gerar perguntas e respostas.
+- Criar alternativas incorretas plausíveis.
+- Gerar explicações.
+- Avaliar respostas abertas.
+- Criar afirmações verdadeiras e falsas.
+- Adaptar a dificuldade.
+- Recomendar conteúdos para revisão.
 
-- Interface moderna.
-- Design limpo.
-- Navegação intuitiva.
-- Responsividade.
-- Acessibilidade.
+Implemente respostas estruturadas, validação dos dados recebidos e tratamento de erros.
+
+Evite chamadas desnecessárias à API.
+
+Sempre que possível:
+
+- Gere perguntas em lote.
+- Reutilize conteúdos já gerados.
+- Utilize cache.
+- Execute verificações simples localmente.
+- Utilize algoritmos locais para pontuação e repetição espaçada.
+
+Não faça uma chamada à inteligência artificial para cada interação quando isso puder ser resolvido por código convencional.
+
+Nunca exponha chaves de API no frontend.
+
+## 15. Banco de dados e persistência
+
+Analise o banco de dados existente antes de criar novas tabelas.
+
+Implemente persistência para:
+
+- Conjuntos de flashcards.
+- Cartões.
+- Sessões de estudo.
+- Respostas.
+- Resultados.
+- Histórico de aprendizado.
+- Revisões programadas.
+- Planos de estudo.
+- Sessões de foco.
+- Pontuações e recordes.
+- Preferências do usuário.
+
+Caso o projeto utilize Supabase, preserve a autenticação e implemente políticas RLS adequadas.
+
+Cada usuário deverá acessar exclusivamente os próprios dados privados.
+
+Crie migrations compatíveis com a estrutura existente, sem excluir dados anteriores.
+
+## 16. Gamificação
+
+Implemente um sistema compartilhado entre as modalidades, incluindo:
+
+- Experiência por atividades concluídas.
+- Níveis de aprendizado.
+- Conquistas.
+- Recordes pessoais.
+- Metas opcionais.
+- Progresso por matéria.
+
+Priorize o aprendizado real. Não penalize estudantes por fazerem pausas ou deixarem de estudar em determinado dia.
+
+Evite notificações excessivas e elementos que prejudiquem a concentração.
+
+## 17. Design e experiência do usuário
+
+Cada modalidade deverá possuir uma interface própria, sem parecer apenas uma cópia das demais com cores diferentes.
+
+Entretanto, todas devem compartilhar a identidade visual do StudyMind AI.
+
+Utilize:
+
+- Paleta de cores existente.
+- Tipografia consistente.
+- Cantos arredondados.
+- Sombras suaves.
+- Ícones modernos.
+- Animações leves.
+- Espaçamento adequado.
 - Hierarquia visual clara.
-- Componentes reutilizáveis.
-- Modo claro e escuro, se já suportados.
-- Estados de carregamento.
-- Mensagens de erro compreensíveis.
+- Tema claro e escuro, conforme suporte existente.
+- Layout responsivo.
+- Feedback visual de carregamento.
 - Estados vazios.
-- Confirmações de ações importantes.
-- Onboarding para novos usuários.
+- Mensagens de erro compreensíveis.
+- Navegação acessível.
 
-Não transforme a interface de estudos em um painel empresarial.
+Utilize os recursos do Quizlet apenas como referência funcional. Não copie diretamente sua identidade visual, marca ou elementos proprietários.
 
-Mantenha as áreas comerciais, financeiras e administrativas separadas da experiência cotidiana dos estudantes.
+## 18. Arquitetura
 
-## 34. Testes obrigatórios
+Organize o código em componentes reutilizáveis, serviços, hooks e módulos específicos para cada modalidade, respeitando a arquitetura existente.
 
-Após implementar as funcionalidades, execute testes de:
+Crie mecanismos compartilhados para:
 
-- Cadastro.
-- Login.
-- Recuperação de senha.
-- Controle de permissões.
-- Alteração de plano.
-- Limites de disciplinas.
-- Créditos de IA.
-- Renovação de créditos.
-- Requisições simultâneas.
-- Armazenamento.
-- Cálculos B2C.
-- Cálculos B2B.
-- Descontos anuais.
-- Limite de R$ 8.000 para desconto B2B.
-- Convites institucionais.
-- Limites de licenças.
-- Limite de 30 estudantes no piloto.
-- Encerramento após 30 dias.
-- Conversão mediante aceite formal.
-- Isolamento entre instituições.
-- Segurança das APIs.
-- Webhooks de teste.
-- Relatórios financeiros.
-- Exportação de relatórios.
-- Responsividade.
-- Compatibilidade com as funcionalidades anteriores.
+- Seleção de conteúdo.
+- Geração de perguntas.
+- Correção de respostas.
+- Controle de sessões.
+- Salvamento de progresso.
+- Estatísticas.
+- Áudio.
+- Pontuação.
+- Configurações.
+- Relatórios finais.
 
-Realize também um teste básico de carga com pelo menos 30 estudantes simulados simultaneamente, utilizando ambiente controlado e serviços simulados quando necessário para evitar gastos.
+Evite duplicação de código e arquivos excessivamente grandes.
 
-Execute os comandos de lint, verificação de tipos, testes e build disponíveis no projeto.
+Garanta que as modalidades possam receber novas funcionalidades futuramente.
 
-Corrija os problemas encontrados.
+## 19. Relatório de desempenho
 
-Não declare que um teste passou se ele não foi executado.
+Ao finalizar uma atividade, apresente um relatório contendo, quando aplicável:
 
-## 35. Ordem de implementação
+- Quantidade de perguntas.
+- Total de acertos.
+- Total de erros.
+- Percentual de aproveitamento.
+- Tempo de estudo.
+- Conceitos dominados.
+- Conceitos que precisam de revisão.
+- Pontuação conquistada.
+- Recomendações para continuar estudando.
 
-Execute o trabalho nas seguintes etapas:
+Disponibilize botões para refazer a atividade, revisar erros, trocar de modalidade ou retornar à central.
 
-1. Auditoria da estrutura existente.
-2. Arquitetura de planos e permissões.
-3. Banco de dados e segurança.
-4. Limites de IA e armazenamento.
-5. Planos e assinaturas B2C.
-6. Instituições e licenças B2B.
-7. Piloto institucional.
-8. Painel institucional.
-9. Painel administrativo geral.
-10. Monitoramento financeiro.
-11. Simuladores comerciais e financeiros.
-12. Infraestrutura de pagamentos.
-13. Contratos e documentação.
-14. Privacidade e suporte.
-15. Refinamento visual.
-16. Testes e correções.
-17. Documentação final.
+## 20. Testes obrigatórios
 
-Não interrompa o trabalho apenas para apresentar um planejamento.
+Antes de considerar a implementação concluída, teste:
 
-Execute todas as etapas tecnicamente possíveis no ambiente local.
+- Abertura de todas as modalidades.
+- Funcionamento de todos os botões.
+- Seleção de materiais.
+- Geração de perguntas.
+- Correção de respostas.
+- Pontuação.
+- Salvamento de progresso.
+- Persistência após atualizar a página.
+- Recuperação de sessões interrompidas.
+- Funcionamento dos jogos.
+- Agendamento de revisões.
+- Autenticação.
+- Isolamento de dados entre usuários.
+- Responsividade em computadores e celulares.
+- Tema claro e escuro, quando disponível.
+- Tratamento de falhas da inteligência artificial.
+- Funcionamento do podcast sem regressões.
 
-Caso alguma etapa dependa de credenciais, aprovação jurídica, configuração externa ou contratação de serviços, implemente a estrutura possível e documente claramente o impedimento.
+Execute também os testes automatizados, lint, verificação de tipos e build disponíveis no projeto.
 
-## 36. Relatório final obrigatório
+Corrija os erros encontrados antes de finalizar.
 
-Ao finalizar, crie um arquivo chamado:
+## 21. Critérios de conclusão
 
-RELATORIO_IMPLEMENTACAO_COMERCIAL_STUDYMIND.md
+A implementação somente será considerada concluída quando:
 
-O relatório deverá conter:
+- Todas as dez modalidades estiverem funcionais.
+- Nenhuma modalidade implementada apresentar "Em breve".
+- Todos os itens do menu inferior estiverem funcionais.
+- Cada modalidade possuir design e mecânica próprios.
+- Os resultados forem persistidos corretamente.
+- Os jogos forem realmente jogáveis.
+- A revisão inteligente possuir agendamento real.
+- A inteligência artificial estiver integrada.
+- O podcast continuar funcionando sem alterações.
+- O projeto estiver compilando sem novos erros.
 
-- Resumo executivo.
-- Funcionalidades implementadas.
-- Funcionalidades reaproveitadas.
-- Arquivos criados.
-- Arquivos modificados.
-- Alterações no banco de dados.
-- Migrações necessárias.
-- Variáveis de ambiente necessárias.
-- Melhorias de segurança.
-- Testes executados.
-- Resultados dos testes.
-- Problemas encontrados.
-- Problemas corrigidos.
-- Funcionalidades pendentes.
-- Configurações externas necessárias.
-- Decisões comerciais que precisam de aprovação.
-- Instruções para testar localmente.
-- Instruções para publicação futura.
-- Checklist de preparação comercial.
+## 22. Entrega final
 
-Classifique cada requisito como implementado, parcialmente implementado, pendente ou não aplicável.
+Não entregue apenas sugestões, exemplos de código ou um planejamento.
 
-## 37. Resultado esperado
+Execute as alterações diretamente nos arquivos do projeto local.
 
-Ao final, o StudyMind IA deverá possuir uma estrutura preparada para operar como uma plataforma educacional SaaS, incluindo:
+Ao finalizar, apresente um relatório informando:
 
-- Assinaturas individuais.
-- Contratação institucional.
-- Planos gratuitos e pagos.
-- Gestão de licenças.
-- Pilotos institucionais gratuitos.
-- Controle de consumo de IA.
-- Controle de armazenamento.
-- Painel institucional.
-- Painel administrativo geral.
-- Monitoramento financeiro.
-- Simuladores comerciais.
-- Gerenciamento de contratos.
-- Segurança e privacidade.
-- Suporte.
-- Infraestrutura de pagamentos.
+1. Funcionalidades implementadas.
+2. Arquivos criados.
+3. Arquivos modificados.
+4. Alterações no banco de dados.
+5. Testes executados e seus resultados.
+6. Erros encontrados e corrigidos.
+7. Dependências adicionadas.
+8. Configurações necessárias.
+9. Possíveis limitações restantes.
+10. Instruções para testar todas as modalidades.
 
-O objetivo é preparar o produto para validação comercial e institucional, mantendo a qualidade das ferramentas educacionais existentes.
+Caso alguma funcionalidade dependa de uma configuração externa indisponível, informe exatamente qual é a dependência. Não simule funcionamento e não declare como concluído aquilo que não foi validado.
 
-Comece agora analisando a base atual do StudyMind IA e execute as implementações.
-
-Mantenha todas as alterações localmente. Não envie nada ao GitHub, não publique na Vercel e não realize cobranças reais. Entregue o projeto testado, organizado e documentado, indicando tudo que ainda depender de aprovação ou configuração externa.
+Comece agora analisando o projeto e prossiga com a implementação completa, modalidade por modalidade, sem modificar o podcast e sem publicar alterações no GitHub.

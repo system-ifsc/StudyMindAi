@@ -1,5 +1,9 @@
 import { podcastAudio, podcastAudioConfig, PodcastAudioError } from "./podcast-audio.server";
-import { podcastFormatInstructions, podcastStudyContext } from "@/lib/core/podcast";
+import {
+  flashcardPodcastSource,
+  podcastFormatInstructions,
+  podcastStudyContext,
+} from "@/lib/core/podcast";
 import { detectKind } from "@/lib/core/files";
 import { selectedEducationCourse, educationAllowsCourse } from "@/lib/core/education";
 import {
@@ -277,15 +281,26 @@ export async function handleAssistant(request: Request) {
                 body.reading_minutes,
                 body.difficulty,
                 body.topic,
-                !!(body.material_id || body.material || body.material_ids?.length),
+                !!(
+                  body.material_id ||
+                  body.material ||
+                  body.material_ids?.length ||
+                  body.flashcard_ids?.length
+                ),
               ) +
               (body.tool === "podcast"
                 ? "\n" +
                   podcastFormatInstructions(
                     body.podcast_format,
                     body.podcast_focus,
-                    !!(body.material_id || body.material || body.material_ids?.length),
-                  )
+                    !!(
+                      body.material_id ||
+                      body.material ||
+                      body.material_ids?.length ||
+                      body.flashcard_ids?.length
+                    ),
+                  ) +
+                  ` Estilo solicitado: ${body.podcast_style}. Idioma solicitado: ${body.podcast_language}.`
                 : ""),
           },
         ]
@@ -404,6 +419,25 @@ export async function handleAssistant(request: Request) {
         repo.list("study_sessions"),
       ]);
       progress += `\nProgresso real do estudante: ${JSON.stringify(progressContext(cards, answers, sessions, today()))}`;
+    }
+    if (body.action === "generate" && body.tool === "podcast" && body.flashcard_ids?.length) {
+      const cards = await repo.list("flashcards");
+      const selected = cards.filter((card) => body.flashcard_ids!.includes(card.id));
+      if (selected.length !== new Set(body.flashcard_ids).size)
+        return json(
+          { error: "Um ou mais flashcards não existem ou não pertencem à sua conta." },
+          404,
+        );
+      const filtered =
+        body.flashcard_priority === "incorrect"
+          ? selected.filter((card) => (card.reviews?.at(-1)?.grade ?? 0) < 2)
+          : selected;
+      documents.push({
+        id: null,
+        name: "Flashcards selecionados",
+        content: flashcardPodcastSource(filtered.length ? filtered : selected),
+      });
+      progress += `\nOs flashcards selecionados são a fonte principal e exclusiva do episódio. Prioridade: ${body.flashcard_priority}. Não invente respostas fora deles. Referencie os IDs dos cartões quando relacionar um conceito.`;
     }
   } catch {
     return json(

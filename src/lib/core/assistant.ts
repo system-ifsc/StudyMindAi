@@ -89,12 +89,21 @@ export const generationRequestSchema = z
     action: z.literal("generate"),
     tool: studyActionSchema,
     topic: z.string().trim().min(2).max(1000).optional(),
-    podcast_format: z.enum(["deep_dive", "brief", "critique", "debate"]).default("deep_dive"),
+    podcast_format: z
+      .enum(["deep_dive", "brief", "critique", "debate", "questions", "exam"])
+      .default("deep_dive"),
     podcast_focus: z.string().trim().max(1000).optional(),
     material_ids: z.array(z.string().uuid()).max(5).optional(),
+    flashcard_ids: z.array(z.string().uuid()).max(100).optional(),
+    flashcard_priority: z.enum(["all", "incorrect", "key"]).default("all"),
+    podcast_style: z
+      .enum(["casual", "academic", "didactic", "dynamic", "narrative"])
+      .default("didactic"),
+    podcast_language: z.enum(["pt-BR", "en", "es"]).default("pt-BR"),
+    podcast_voice: z.string().trim().max(80).optional(),
     study_subject: z.string().trim().min(1).max(100).optional(),
     difficulty: explanationLevelSchema.default("standard"),
-    reading_minutes: z.number().int().min(1).max(10).default(3),
+    reading_minutes: z.number().int().min(1).max(30).default(3),
     count: z.number().int().min(1).max(20).default(10),
     ...source,
   })

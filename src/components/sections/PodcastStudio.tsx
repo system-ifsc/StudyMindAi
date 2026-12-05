@@ -1,6 +1,6 @@
 import { usePodcastAudio } from "@/hooks/use-podcast-audio";
 import "./PodcastStudio.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Headphones,
   Sparkles,
@@ -32,6 +32,7 @@ import { MarkdownContent, CopyText } from "@/components/app/MarkdownContent";
 import { useStudyAI } from "@/hooks/use-study-ai";
 import { useSave, useTable, useProfile, useRemove } from "@/hooks/use-data";
 import { studyOutputSchema } from "@/lib/core/study-tools";
+import type { Flashcard } from "@/lib/core/types";
 import {
   podcastFormats,
   type PodcastFormat,
@@ -55,6 +56,7 @@ type Episode = { id: string; name: string; content: string };
 export function PodcastStudio() {
   const ai = useStudyAI();
   const materials = useTable("materials");
+  const flashcards = useTable("flashcards");
   const profile = useProfile();
   const context = podcastStudyContext(profile.data);
   const [subjectName, setSubjectName] = useState("");
@@ -67,13 +69,29 @@ export function PodcastStudio() {
       : [];
   const episodes = currentPodcasts(materials.data ?? [], profile.data);
 
-  const [sourceMode, setSourceMode] = useState<"topic" | "subject" | "materials">("topic");
+  const [sourceMode, setSourceMode] = useState<"topic" | "subject" | "materials" | "flashcards">(
+    "topic",
+  );
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [selectedCards, setSelectedCards] = useState<string[]>([]);
+  const [flashcardPriority, setFlashcardPriority] = useState<"all" | "incorrect" | "key">("all");
   const [format, setFormat] = useState<PodcastFormat>("deep_dive");
+  const [style, setStyle] = useState("didactic");
+  const [language, setLanguage] = useState("pt-BR");
   const [focus, setFocus] = useState("");
   const sourceMaterials = visibleEducationMaterials(materials.data ?? [], profile.data).filter(
     (m) => m.folder !== "Podcasts" && m.content.trim(),
   );
+  const cardCollections = useMemo(() => {
+    const groups = new Map<string, Flashcard[]>();
+    for (const card of flashcards.data ?? []) {
+      const key = card.collection?.trim() || "Meus cartões";
+      const group = groups.get(key) ?? [];
+      group.push(card);
+      groups.set(key, group);
+    }
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
+  }, [flashcards.data]);
   const [topic, setTopic] = useState("");
   const [workspace, setWorkspace] = useState<"create" | "listen" | "library">("create");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -171,6 +189,7 @@ export function PodcastStudio() {
     setWorkspace("create");
     setTopic("");
     setSelectedSources([]);
+    setSelectedCards([]);
     setSubjectName("");
     setEpisode(null);
     setSaved(false);
@@ -301,7 +320,11 @@ export function PodcastStudio() {
   async function generate() {
     if (
       !context.course ||
-      (sourceMode === "materials" ? !selectedSources.length : topic.trim().length < 2) ||
+      (sourceMode === "materials"
+        ? !selectedSources.length
+        : sourceMode === "flashcards"
+          ? !selectedCards.length
+          : topic.trim().length < 2) ||
       ai.busy ||
       save.isPending
     )
@@ -318,7 +341,9 @@ export function PodcastStudio() {
               material_ids: selectedSources,
               ...(topic.trim().length >= 2 ? { topic: topic.trim() } : {}),
             }
-          : { topic: topic.trim() }),
+          : sourceMode === "flashcards"
+            ? { flashcard_ids: selectedCards, flashcard_priority: flashcardPriority }
+            : { topic: topic.trim() }),
         podcast_format: format,
         podcast_focus: focus.trim(),
         ...(sourceMode === "subject" && selectedSubject
@@ -326,6 +351,8 @@ export function PodcastStudio() {
           : {}),
         reading_minutes: Number(duration),
         difficulty: level,
+        podcast_style: style,
+        podcast_language: language,
       });
       if (run !== generationRun.current) return;
       const output = studyOutputSchema.parse((response as { output: unknown }).output);
@@ -498,7 +525,61 @@ export function PodcastStudio() {
               >
                 <Files aria-hidden /> Minhas fontes
               </button>
+              <button
+                type="button"
+                className={`fc-tab ${sourceMode === "flashcards" ? "fc-tab-active" : ""}`}
+                disabled={ai.busy}
+                aria-pressed={sourceMode === "flashcards"}
+                onClick={() => setSourceMode("flashcards")}
+              >
+                <Bookmark aria-hidden /> Meus flashcards
+              </button>
             </div>
+            {sourceMode === "flashcards" && (
+              <fieldset className="podcast-source-list" disabled={ai.busy}>
+                <legend>Conjunto de flashcards</legend>
+                <p className="podcast-small">
+                  O roteiro usará somente os cartões escolhidos como fonte de conhecimento.
+                </p>
+                {!cardCollections.length && (
+                  <p className="podcast-small">Crie um conjunto de flashcards para começar.</p>
+                )}
+                {cardCollections.map(([name, cards]) => (
+                  <label key={name}>
+                    <input
+                      type="checkbox"
+                      checked={cards.every((card) => selectedCards.includes(card.id))}
+                      onChange={(event) =>
+                        setSelectedCards((current) =>
+                          event.target.checked
+                            ? [...new Set([...current, ...cards.map((card) => card.id)])]
+                            : current.filter((id) => !cards.some((card) => card.id === id)),
+                        )
+                      }
+                    />
+                    <span>
+                      {name} ({cards.length})
+                    </span>
+                  </label>
+                ))}
+                <label htmlFor="podcast-card-priority">Priorizar</label>
+                <select
+                  id="podcast-card-priority"
+                  value={flashcardPriority}
+                  onChange={(event) =>
+                    setFlashcardPriority(event.target.value as typeof flashcardPriority)
+                  }
+                  disabled={ai.busy}
+                >
+                  <option value="all">Todos os cartões</option>
+                  <option value="incorrect">Cartões respondidos incorretamente</option>
+                  <option value="key">Conceitos principais</option>
+                </select>
+                <p className="podcast-small" aria-live="polite">
+                  {selectedCards.length} cartão(ões) selecionado(s)
+                </p>
+              </fieldset>
+            )}
             {sourceMode === "materials" && (
               <fieldset className="podcast-source-list" disabled={ai.busy}>
                 <legend>Selecione até 5 materiais</legend>
@@ -565,7 +646,9 @@ export function PodcastStudio() {
             )}
             <div className="podcast-composer">
               <Label htmlFor="podcast-topic">
-                {sourceMode === "materials" ? "Tema do episódio (opcional)" : "Tema do episódio"}
+                {sourceMode === "materials" || sourceMode === "flashcards"
+                  ? "Tema do episódio (opcional)"
+                  : "Tema do episódio"}
               </Label>
               <Textarea
                 id="podcast-topic"
@@ -662,6 +745,9 @@ export function PodcastStudio() {
                           <option value="3">3 minutos · rápido</option>
                           <option value="5">5 minutos · completo</option>
                           <option value="8">8 minutos · aprofundado</option>
+                          <option value="10">10 minutos · completo</option>
+                          <option value="20">20 minutos · aprofundado</option>
+                          <option value="30">30 minutos · aprofundado</option>
                         </>
                       )}
                     </select>
@@ -677,6 +763,34 @@ export function PodcastStudio() {
                       <option value="simple">Começando agora</option>
                       <option value="standard">Já conheço um pouco</option>
                       <option value="advanced">Quero aprofundar</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="podcast-style">Estilo</Label>
+                    <select
+                      id="podcast-style"
+                      value={style}
+                      onChange={(e) => setStyle(e.target.value)}
+                      disabled={ai.busy}
+                    >
+                      <option value="casual">Descontraído</option>
+                      <option value="academic">Acadêmico</option>
+                      <option value="didactic">Didático</option>
+                      <option value="dynamic">Dinâmico</option>
+                      <option value="narrative">Narrativo</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="podcast-language">Idioma</Label>
+                    <select
+                      id="podcast-language"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      disabled={ai.busy}
+                    >
+                      <option value="pt-BR">Português brasileiro</option>
+                      <option value="en">Inglês</option>
+                      <option value="es">Espanhol</option>
                     </select>
                   </div>
                 </div>
@@ -717,7 +831,11 @@ export function PodcastStudio() {
                 ai.status !== "ready" ||
                 ai.busy ||
                 save.isPending ||
-                (sourceMode === "materials" ? !selectedSources.length : topic.trim().length < 2)
+                (sourceMode === "materials"
+                  ? !selectedSources.length
+                  : sourceMode === "flashcards"
+                    ? !selectedCards.length
+                    : topic.trim().length < 2)
               }
             >
               {ai.busy ? (

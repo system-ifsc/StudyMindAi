@@ -1,4 +1,4 @@
-import type { Profile, Material } from "./types";
+import type { Flashcard, Profile, Material } from "./types";
 import { academicCourseName, phaseSubjects } from "./academic";
 import { selectedEducationCourse, schoolSubjects, educationScopeKey } from "./education";
 
@@ -54,6 +54,16 @@ export function currentPodcasts(materials: Material[], profile?: Profile | null)
   return materials.filter(
     (m) => m.folder === "Podcasts" && !!scope && m.academic_key === `${scope}podcast`,
   );
+}
+
+/** Conteúdo factual enviado ao gerador quando o estudante escolhe cartões. */
+export function flashcardPodcastSource(cards: Flashcard[]) {
+  return cards
+    .map(
+      (card, index) =>
+        `Cartão ${index + 1} (id: ${card.id})\nPergunta: ${card.front}\nResposta: ${card.back}`,
+    )
+    .join("\n\n");
 }
 
 /** Bound speech requests to keep audio below the hosting response size limit. */
@@ -132,6 +142,18 @@ export const podcastFormats = {
     description: "Duas vozes exploram perspectivas e argumentos.",
     instruction:
       "Apresentador e Tutor exploram perspectivas e contrapontos sustentados pelas fontes. Diferencie fato, hipótese e opinião; não crie falsa equivalência nem invente controvérsias. Termine com convergências e questões em aberto.",
+  },
+  questions: {
+    label: "Perguntas e respostas",
+    description: "Revisão ativa com perguntas ao longo do episódio.",
+    instruction:
+      "Crie uma revisão ativa entre Apresentador e Tutor, alternando perguntas baseadas nas fontes e respostas explicadas. Dê tempo textual para o estudante pensar e revele a resposta em seguida.",
+  },
+  exam: {
+    label: "Preparação para provas",
+    description: "Conceitos, pegadinhas e aplicação em prova.",
+    instruction:
+      "Crie uma preparação para provas com conceitos essenciais, aplicações, erros comuns e perguntas de revisão baseadas exclusivamente nas fontes.",
   },
 } as const;
 export type PodcastFormat = keyof typeof podcastFormats;

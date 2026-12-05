@@ -879,10 +879,10 @@
   }
 }
 
-/* Keep illustration text at its native resolution, outside animated 3D layers. */
+/* Native-size text stays crisp while each card moves on its own flat layer. */
 .welcome-screen.welcome-start .welcome-scene-canvas {
   width: min(400px, 100%);
-  height: 350px;
+  height: 420px;
   margin: 0;
   transform: translate(-50%, -50%);
   transform-style: flat;
@@ -896,7 +896,19 @@
   font-family: var(--app-font);
 }
 .welcome-screen.welcome-start .scene-paper {
+  position: absolute;
+  top: 80px;
+  right: 12px;
   padding: 24px;
+  border-radius: 24px;
+}
+.welcome-screen.welcome-start .scene-paper-icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
 }
 .welcome-screen.welcome-start .scene-paper > strong {
   font-size: 23px;
@@ -913,7 +925,7 @@
   letter-spacing: 0.8px;
 }
 .welcome-screen.welcome-start .scene-insight {
-  top: -24px;
+  top: 8px;
   left: 0;
   padding: 14px;
 }
@@ -935,6 +947,7 @@
 .welcome-screen.welcome-start .scene-focus {
   right: 0;
   bottom: 0;
+  z-index: 3;
   padding: 14px 20px;
 }
 .welcome-screen.welcome-start .scene-focus span {
@@ -942,13 +955,83 @@
 }
 @media (max-width: 600px) {
   .welcome-screen.welcome-start .welcome-scene {
-    height: 380px;
+    height: 440px;
   }
   .welcome-screen.welcome-start .scene-paper {
-    justify-self: end;
+    right: 0;
+    top: 90px;
   }
   .welcome-screen.welcome-start .scene-insight {
-    top: -24px;
+    top: 8px;
     width: 175px;
+  }
+}
+
+.welcome-screen.welcome-start .welcome-scene {
+  min-height: 440px;
+}
+.welcome-screen.welcome-start .scene-spark {
+  top: 30px;
+  right: 24px;
+}
+.welcome-screen.welcome-start .scene-focus strong {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-screen.welcome-start .scene-paper {
+    animation: welcome-card-drift 8s -2s ease-in-out infinite;
+  }
+  .welcome-screen.welcome-start .scene-insight {
+    animation: welcome-card-drift 7s -4s ease-in-out infinite reverse;
+  }
+  .welcome-screen.welcome-start .scene-focus {
+    animation: welcome-card-drift 6s -1s ease-in-out infinite;
+  }
+  .welcome-screen.welcome-start .scene-progress > span {
+    animation: welcome-progress-cycle 9s var(--ease-fluid) infinite;
+  }
+  .welcome-screen.welcome-start .scene-task > span svg {
+    animation: welcome-check-cycle 9s ease infinite;
+  }
+  .welcome-screen.welcome-start .scene-task + .scene-task > span svg {
+    animation-delay: 350ms;
+  }
+}
+@keyframes welcome-card-drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+@keyframes welcome-progress-cycle {
+  0%,
+  8% {
+    transform: scaleX(0.12);
+  }
+  45%,
+  85% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.12);
+  }
+}
+@keyframes welcome-check-cycle {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  18%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
   }
 }

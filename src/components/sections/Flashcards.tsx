@@ -1,16 +1,34 @@
 import { useState } from "react";
-import { ArrowLeft, Rocket, Sparkle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { useTable } from "@/hooks/use-data";
 import { FlashcardHub } from "./FlashcardHub";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { FlashcardPractice } from "./FlashcardPractice";
+import { PodcastStudio } from "./PodcastStudio";
+import { FlashcardSetEditor } from "./FlashcardSetEditor";
+import { StudyTools } from "./StudyTools";
+import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/app/ui";
+import { modes } from "./flashcard-modes";
+import type { Mode } from "./flashcard-modes";
 
 export function Flashcards({ go }: { go?: (section: string) => void }) {
-  const [comingSoon, setComingSoon] = useState(false);
+  const [podcastOpen, setPodcastOpen] = useState(false);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [source, setSource] = useState<"manual" | "material" | "topic" | null>(null);
+  const [selectedSet, setSelectedSet] = useState("");
+  const cards = useTable("flashcards");
+  const materials = useTable("materials");
+  const subjects = useTable("subjects");
+  const matchingCards =
+    cards.data?.filter(
+      (card) => JSON.stringify([card.subject_id, card.collection ?? ""]) === selectedSet,
+    ) ?? [];
+  const selectedCards = selectedSet && matchingCards.length ? matchingCards : (cards.data ?? []);
+
+  function chooseSet(value: string) {
+    setSelectedSet(value);
+  }
+
   return (
     <div className="fc-workspace fc-screen-home mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
       <header className="fc-topbar">
@@ -25,39 +43,105 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
           <h1>Flashcards</h1>
         </div>
       </header>
-      <FlashcardHub
-        onComingSoon={() => setComingSoon(true)}
-        onPodcast={() => setComingSoon(true)}
-      />
-      <Dialog open={comingSoon} onOpenChange={setComingSoon}>
-        <DialogContent className="fc-coming-soon max-w-sm">
-          <div className="fc-launch-scene" aria-hidden="true">
-            <div className="fc-launch-orbit fc-launch-orbit-one" />
-            <div className="fc-launch-orbit fc-launch-orbit-two" />
-            <Sparkle className="fc-launch-star fc-launch-star-one" />
-            <Sparkle className="fc-launch-star fc-launch-star-two" />
-            <Sparkle className="fc-launch-star fc-launch-star-three" />
-            <div className="fc-launch-rocket">
-              <Rocket />
-              <span className="fc-launch-trail" />
+      {podcastOpen ? (
+        <section aria-labelledby="flashcards-podcast-title">
+          <button
+            type="button"
+            className="mb-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
+            onClick={() => setPodcastOpen(false)}
+          >
+            ← Voltar aos flashcards
+          </button>
+          <h2 id="flashcards-podcast-title" className="sr-only">
+            Podcast IA
+          </h2>
+          <PodcastStudio />
+        </section>
+      ) : mode ? (
+        <section aria-labelledby="flashcard-practice-title">
+          <button
+            type="button"
+            className="mb-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
+            onClick={() => setMode(null)}
+          >
+            ← Voltar aos modos
+          </button>
+          <h2 id="flashcard-practice-title" className="sr-only">
+            Modo de estudo
+          </h2>
+          <Panel title={`Conteúdo para ${modes[mode]}`}>
+            <p className="mb-3 text-sm text-muted-foreground">
+              {selectedCards.length
+                ? `${selectedCards.length} cartões disponíveis. Você também pode criar outro conjunto.`
+                : "Adicione perguntas e respostas ou gere cartões a partir de um material ou tema para começar."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setSource("manual")}>
+                Criar conjunto manualmente
+              </Button>
+              <Button variant="outline" onClick={() => setSource("material")}>
+                Usar material ou texto
+              </Button>
+              <Button variant="outline" onClick={() => setSource("topic")}>
+                Gerar por tema com IA
+              </Button>
+              {source && (
+                <Button variant="ghost" onClick={() => setSource(null)}>
+                  Fechar criação
+                </Button>
+              )}
             </div>
-            <span className="fc-launch-planet" />
-          </div>
-          <DialogHeader className="items-center text-center sm:text-center">
-            <DialogTitle className="fc-launch-title">
-              Em breve
-              <span aria-hidden="true" className="fc-launch-dots">
-                <i />
-                <i />
-                <i />
-              </span>
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              Este método de estudo estará disponível em breve.
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+            {source === "manual" && (
+              <div className="mt-5">
+                <FlashcardSetEditor
+                  subjects={subjects.data ?? []}
+                  close={() => {
+                    chooseSet("");
+                    setSource(null);
+                  }}
+                />
+              </div>
+            )}
+            {(source === "material" || source === "topic") && (
+              <div className="mt-5">
+                <StudyTools
+                  key={source}
+                  initialAction="flashcards"
+                  allowed={["flashcards"]}
+                  topicOnly={source === "topic"}
+                  onCardsSaved={() => {
+                    chooseSet("");
+                    setSource(null);
+                  }}
+                />
+              </div>
+            )}
+          </Panel>
+          {cards.isPending ? (
+            <p role="status">Carregando cartões…</p>
+          ) : cards.error ? (
+            <div role="alert">
+              <p>Não foi possível carregar seus cartões.</p>
+              <Button onClick={() => void cards.refetch()}>Tentar novamente</Button>
+            </div>
+          ) : selectedCards.length > 0 ? (
+            <FlashcardPractice key={mode} cards={selectedCards} initialMode={mode} />
+          ) : null}
+        </section>
+      ) : (
+        <FlashcardHub
+          cards={cards.data ?? []}
+          materials={materials.data ?? []}
+          subjects={subjects.data ?? []}
+          selectedSet={selectedSet}
+          onSetChange={chooseSet}
+          onMode={(next) => {
+            setSource(null);
+            setMode(next);
+          }}
+          onPodcast={() => setPodcastOpen(true)}
+        />
+      )}
     </div>
   );
 }

@@ -21,7 +21,6 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
   const [createdIds, setCreatedIds] = useState<string[] | null>(null);
   const practice = useRef<FlashcardPracticeHandle>(null);
   const cards = useTable("flashcards");
-  const materials = useTable("materials");
   const subjects = useTable("subjects");
   const activeSet = cards.data ? resolveFlashcardSet(cards.data, selectedSet) : selectedSet;
   const matchingCards =
@@ -174,11 +173,6 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
             </div>
           ) : null}
           <FlashcardHub
-            cards={cards.data ?? []}
-            materials={materials.data ?? []}
-            subjects={subjects.data ?? []}
-            selectedSet={activeSet}
-            onSetChange={chooseSet}
             onMode={(next) => {
               setSource(null);
               setMode(next);
@@ -189,6 +183,7 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
             <FlashcardLibrary
               cards={selectedCards}
               allCards={cards.data ?? []}
+              selectedSet={activeSet}
               onReviewMissed={(ids) => {
                 setCreatedIds(ids);
                 setMode("cards");

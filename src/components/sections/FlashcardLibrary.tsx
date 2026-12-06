@@ -12,7 +12,7 @@ import {
 import { today } from "@/lib/core/dates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Panel } from "@/components/app/ui";
+import { NativeSelect, Panel } from "@/components/app/ui";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ import { FlashcardTransfer } from "./FlashcardTransfer";
 export function FlashcardLibrary({
   cards,
   allCards = cards,
+  selectedSet = "",
   subjects,
   collection = "",
   subject = null,
@@ -35,6 +36,7 @@ export function FlashcardLibrary({
 }: {
   cards: Flashcard[];
   allCards?: Flashcard[];
+  selectedSet?: string;
   subjects: Subject[];
   collection?: string;
   subject?: string | null;
@@ -67,9 +69,8 @@ export function FlashcardLibrary({
   const visible = filterFlashcards(cards, query, "", favorites);
   const selected = selectedIds.filter((id) => cards.some((card) => card.id === id));
   const groups = flashcardCollections(visible, subjects, today());
-  const destinations = flashcardCollections(allCards, subjects, today()).filter(
-    (group) => group.collection,
-  );
+  const collections = flashcardCollections(allCards, subjects, today());
+  const destinations = collections.filter((group) => group.collection);
   const move = useSave<void>(
     async (repo) => {
       const target = destination ? destinations.find((group) => group.key === destination) : null;
@@ -89,6 +90,28 @@ export function FlashcardLibrary({
   const stats = flashcardStats(cards);
   return (
     <Panel title="Meus cartões">
+      {onSetChange && (
+        <label className="mb-4 block space-y-2 text-sm" htmlFor="library-flashcard-set">
+          <span>Conjunto de flashcards</span>
+          <NativeSelect
+            id="library-flashcard-set"
+            value={selectedSet}
+            onChange={(e) => onSetChange(e.target.value)}
+          >
+            <option value="">Todos os cartões ({allCards.length})</option>
+            {collections.map((group) => (
+              <option key={group.key} value={group.key}>
+                {group.name}
+                {collections.filter((other) => other.name === group.name).length > 1
+                  ? ` · ${group.subject}`
+                  : ""}{" "}
+                · {group.cards.length} cartões · {group.mastery}% dominado
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      )}
+
       <p className="mb-4 text-sm text-muted-foreground">
         {collection
           ? `Adicionando cartões ao conjunto: ${collection}.`

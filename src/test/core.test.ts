@@ -2186,6 +2186,15 @@ it("combina trechos WAV preservando cada amostra e corrigindo o tamanho do arqui
   const invalid = part([1]);
   new DataView(invalid.buffer).setUint32(24, 48000, true);
   expect(() => mergePodcastWav([invalid])).toThrow("compatível");
+  const withMetadata = new Uint8Array(60);
+  withMetadata.set(part([10, -20]));
+  withMetadata.set(new TextEncoder().encode("C2PA"), 48);
+  new DataView(withMetadata.buffer).setUint32(4, 52, true);
+  new DataView(withMetadata.buffer).setUint32(52, 4, true);
+  withMetadata.set([255, 255, 255, 255], 56);
+  expect(mergePodcastWav([withMetadata, part([30, -40])])).toEqual(merged);
+  new DataView(withMetadata.buffer).setUint32(52, 400, true);
+  expect(() => mergePodcastWav([withMetadata])).toThrow("compatível");
 });
 
 it("usa duração e dificuldade nas instruções de geração do podcast", async () => {

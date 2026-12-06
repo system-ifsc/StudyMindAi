@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from "vitest";
-import { podcastAudio } from "@/lib/ai/podcast-audio.server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { podcastAudio, podcastAudioConfig } from "@/lib/ai/podcast-audio.server";
 import { createMemoryRepo } from "@/lib/repo/memory";
 import { demoSeed } from "@/lib/repo/demo-seed";
 const usage = vi.hoisted(() => ({ reserve: vi.fn(), finalize: vi.fn() }));
@@ -8,11 +8,81 @@ vi.mock("@/lib/ai/usage.server", () => ({
   usageConfigured: () => true,
   reserveUsage: usage.reserve,
 }));
+beforeEach(() => vi.stubEnv("PODCAST_TTS_MODEL", "gemini-2.5-flash-preview-tts"));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
+it.each([false, true])(
+  "usa a API atual com transcrição literal, vozes e WAV validado (diálogo: %s)",
+  async (dialogue) => {
+    vi.stubEnv("GEMINI_API_KEY", "private-test-key");
+    vi.stubEnv("PODCAST_TTS_MODEL", "");
+    expect(podcastAudioConfig()?.model).toBe("gemini-3.8-flash-lite-tts");
+    const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [], material_files: [] }));
+    const id = crypto.randomUUID();
+    await repo.insert("materials", {
+      id,
+      kind: "md",
+      name: "Teste",
+      folder: "Podcasts",
+      content: dialogue
+        ? "Apresentador: O que é HTML? Tutor: HTML estrutura páginas."
+        : "Tutor: HTML estrutura páginas.",
+    });
+    const wav = Buffer.alloc(44 + 24000);
+    wav.write("RIFF", 0);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.write("WAVEfmt ", 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(24000, 24);
+    wav.writeUInt32LE(48000, 28);
+    wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write("data", 36);
+    wav.writeUInt32LE(24000, 40);
+    const network = vi.fn().mockResolvedValue(
+      Response.json({
+        status: "completed",
+        steps: [
+          {
+            type: "model_output",
+            content: [{ type: "audio", mime_type: "audio/wav", data: wav.toString("base64") }],
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", network);
+    usage.reserve.mockResolvedValue(usage.finalize);
+    const body = { material_id: id, part: 0, audio_version: 4 };
+    const audio = await podcastAudio(body, "modern-owner", repo, new AbortController().signal);
+    expect(Buffer.from(await audio.arrayBuffer())).toEqual(wav);
+    expect(network.mock.calls[0]![0]).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/interactions",
+    );
+    const sent = JSON.parse(network.mock.calls[0]![1].body);
+    expect(sent.store).toBe(false);
+    expect(sent.input[0].content.map((turn: { text: string }) => turn.text).join(" ")).not.toMatch(
+      /Tutor:|Apresentador:/,
+    );
+    expect(sent.generation_config.speech_config).toEqual(
+      dialogue
+        ? {
+            speakers: [
+              { speaker: "Apresentador", voice: "Kore" },
+              { speaker: "Tutor", voice: "Puck" },
+            ],
+          }
+        : [{ voice: "Puck" }],
+    );
+    await podcastAudio(body, "modern-owner", repo, new AbortController().signal);
+    expect(network).toHaveBeenCalledTimes(1);
+    expect(await repo.list("material_files")).toHaveLength(1);
+  },
+);
 it("gera WAV real pelo servidor e reutiliza áudio privado sem nova cobrança", async () => {
   vi.stubEnv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai");
   vi.stubEnv("AI_API_KEY", "server-only-key");

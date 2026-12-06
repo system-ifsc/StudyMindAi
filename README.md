@@ -712,11 +712,14 @@ Isso não aplica as demais migrações pendentes.
 O estúdio de podcast gera o roteiro pelo provedor de IA configurado. Quando há uma
 chave Gemini no servidor, o botão **Ouvir podcast** gera áudio WAV em português pelo
 servidor, sem depender de vozes instaladas no dispositivo. `PODCAST_TTS_MODEL` permite
-configurar o modelo de fala; o padrão é `gemini-2.5-flash-preview-tts`.
+configurar o modelo de fala; o padrão é `gemini-3.8-flash-lite-tts`, usando a API
+Interactions com transcrição literal e instruções de voz separadas. Modelos 2.5 e
+3.1 configurados explicitamente continuam usando a API Generate Content.
 
 O episódio é salvo antes de preparar o áudio. Cada trecho gerado fica nos arquivos
 privados do material pelo contrato Repo e é reutilizado nas próximas reproduções.
-Cada trecho novo consome uma unidade da cota de IA existente; áudio já salvo não
+Uma operação de narração do episódio compartilha um crédito entre seus trechos e
+tentativas no mês; áudio já salvo não
 faz outra chamada ao provedor. As chaves nunca são enviadas ao navegador. Sem esse
 provedor de áudio, a narração local só fica disponível se o dispositivo tiver vozes.
 

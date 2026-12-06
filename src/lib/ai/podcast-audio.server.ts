@@ -3,7 +3,7 @@ import { z } from "zod";
 import { aiProviderConfig } from "./config.server";
 import { assistantRate } from "./assistant-http.server";
 import { reserveUsage, usageConfigured } from "./usage.server";
-import { podcastSpeechPart, podcastAudioSegments } from "@/lib/core/podcast";
+import { podcastSpeechPart, podcastAudioSegments, mergePodcastWav } from "@/lib/core/podcast";
 import type { Material } from "@/lib/core/types";
 import type { Repo } from "@/lib/repo/types";
 
@@ -14,7 +14,7 @@ export function podcastAudioConfig() {
     (ai && new URL(ai.baseURL).origin === "https://generativelanguage.googleapis.com"
       ? ai.apiKey
       : "");
-  const model = process.env["PODCAST_TTS_MODEL"]?.trim() || "gemini-2.5-flash-preview-tts";
+  const model = process.env["PODCAST_TTS_MODEL"]?.trim() || "gemini-3.8-flash-lite-tts";
   return key && /^[a-zA-Z0-9_.-]+$/.test(model) && usageConfigured() ? { key, model } : null;
 }
 export class PodcastAudioError extends Error {
@@ -97,45 +97,94 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
       `${isFlashcard ? "flashcard" : "podcast"}-audio:${episodeKey}`,
     );
     try {
+      const interactions = /^gemini-3\.8-.*tts$/.test(config.model);
+      const turns = isFlashcard
+        ? []
+        : [
+            ...text.matchAll(
+              /(?:^|\s)(Apresentador|Tutor):\s*([\s\S]*?)(?=\s(?:Apresentador|Tutor):|$)/gi,
+            ),
+          ];
+      const style = "Português brasileiro, voz clara e natural de podcast educacional.";
+      const input = turns.length
+        ? turns.map((turn) => ({
+            type: "text",
+            text: turn[2]!.trim(),
+            annotations: [
+              {
+                type: "speech_metadata",
+                style,
+                ...(part?.dialogue
+                  ? { speaker: turn[1]!.toLowerCase() === "tutor" ? "Tutor" : "Apresentador" }
+                  : {}),
+              },
+            ],
+          }))
+        : [{ type: "text", text, annotations: [{ type: "speech_metadata", style }] }];
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent`,
+        interactions
+          ? "https://generativelanguage.googleapis.com/v1beta/interactions"
+          : `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent`,
         {
           method: "POST",
           redirect: "error",
           // A dispatched speech request is still billable after a browser cancellation.
           // Finish and privately cache that one part so the next listener can reuse it.
-          signal: AbortSignal.timeout(55000),
+          signal: AbortSignal.timeout(120000),
           headers: { "Content-Type": "application/json", "x-goog-api-key": config.key },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `Leia exatamente o texto abaixo em português brasileiro, com clareza e tom de podcast educacional. Não acrescente falas nem leia os nomes dos apresentadores nem esta instrução. ${part?.dialogue ? "Apresentador e Tutor têm vozes distintas e conversam naturalmente." : "Use apenas uma voz."}\n\n${text}`,
+          body: JSON.stringify(
+            interactions
+              ? {
+                  model: config.model,
+                  store: false,
+                  input: [{ type: "user_input", content: input }],
+                  response_format: { type: "audio" },
+                  generation_config: {
+                    speech_config: part?.dialogue
+                      ? {
+                          speakers: [
+                            { speaker: "Apresentador", voice: "Kore" },
+                            { speaker: "Tutor", voice: "Puck" },
+                          ],
+                        }
+                      : [{ voice: part?.voice ?? "Kore" }],
                   },
-                ],
-              },
-            ],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: part?.dialogue
-                ? {
-                    multiSpeakerVoiceConfig: {
-                      speakerVoiceConfigs: [
+                }
+              : {
+                  contents: [
+                    {
+                      parts: [
                         {
-                          speaker: "Apresentador",
-                          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
-                        },
-                        {
-                          speaker: "Tutor",
-                          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } },
+                          text: `Leia exatamente o texto abaixo em português brasileiro, com clareza e tom de podcast educacional. Não acrescente falas nem leia os nomes dos apresentadores nem esta instrução. ${part?.dialogue ? "Apresentador e Tutor têm vozes distintas e conversam naturalmente." : "Use apenas uma voz."}\n\n${text}`,
                         },
                       ],
                     },
-                  }
-                : { voiceConfig: { prebuiltVoiceConfig: { voiceName: part?.voice ?? "Kore" } } },
-            },
-          }),
+                  ],
+                  generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: part?.dialogue
+                      ? {
+                          multiSpeakerVoiceConfig: {
+                            speakerVoiceConfigs: [
+                              {
+                                speaker: "Apresentador",
+                                voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+                              },
+                              {
+                                speaker: "Tutor",
+                                voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } },
+                              },
+                            ],
+                          },
+                        }
+                      : {
+                          voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: part?.voice ?? "Kore" },
+                          },
+                        },
+                  },
+                },
+          ),
         },
       );
       if (!response.ok) {
@@ -162,11 +211,35 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
         );
       }
       const payload = (await response.json()) as {
+        status?: string;
+        steps?: {
+          type?: string;
+          content?: { type?: string; data?: string; mime_type?: string }[];
+        }[];
         candidates?: {
           finishReason?: string;
           content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
         }[];
       };
+      if (interactions) {
+        const audio = payload.steps
+          ?.filter((step) => step.type === "model_output")
+          .flatMap((step) => step.content ?? [])
+          .find((item) => item.type === "audio");
+        if (payload.status !== "completed" || audio?.mime_type !== "audio/wav" || !audio.data)
+          throw new Error("O provedor não retornou áudio completo. Tente ouvir novamente.");
+        const bytes = Buffer.from(audio.data, "base64");
+        if (bytes.length < 4844 || bytes.length > 3_500_044)
+          throw new Error("O áudio retornado é inválido ou excede o limite do trecho.");
+        mergePodcastWav([bytes]); // Validate the PCM layout; preserve the original metadata in storage.
+        const file = new File([bytes], name, { type: "audio/wav" });
+        if (material) await repo.uploadMaterialFile(material.id, file);
+        else {
+          if (flashcardCache.size >= 64) flashcardCache.delete(flashcardCache.keys().next().value!);
+          flashcardCache.set(cacheKey, file);
+        }
+        return file;
+      }
       const candidate = payload.candidates?.[0];
       const audio = candidate?.content?.parts?.find((p) => p.inlineData)?.inlineData;
       if (

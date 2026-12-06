@@ -33,7 +33,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       tailwindcss(),
       tanstackStart({ server: { entry: "server" } }),
-      nitro(),
+      nitro({ vercel: { functions: { maxDuration: 180 } } }),
       react(),
       assistantTransportPlugin(),
     ],

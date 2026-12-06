@@ -1,0 +1,143 @@
+.slide-coming {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: min(38rem, 75svh);
+  overflow: hidden;
+  padding: 2.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.75rem;
+  background: color-mix(in oklab, var(--card) 85%, transparent);
+  text-align: center;
+  isolation: isolate;
+}
+.slide-coming-glow {
+  position: absolute;
+  z-index: -1;
+  top: -5rem;
+  width: min(30rem, 100%);
+  height: 25rem;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in oklab, var(--primary) 15%, transparent),
+    transparent 70%
+  );
+}
+.slide-coming-art {
+  position: relative;
+  width: 15rem;
+  height: 12rem;
+  margin-bottom: 1.5rem;
+  animation: slide-coming-arrive 700ms ease-out both;
+}
+.slide-coming-sheet {
+  position: absolute;
+  inset: 1.5rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--primary) 25%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--card) 88%, var(--primary));
+  box-shadow: 0 1rem 3rem -1.5rem color-mix(in oklab, var(--primary) 35%, transparent);
+}
+.slide-coming-back {
+  transform: translate(0.6rem, -0.3rem) rotate(12deg);
+  opacity: 0.5;
+}
+.slide-coming-middle {
+  transform: translate(-0.6rem, 0.2rem) rotate(-9deg);
+  opacity: 0.8;
+}
+.slide-coming-front {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.25rem;
+  background: color-mix(in oklab, var(--card) 95%, transparent);
+  backdrop-filter: blur(16px);
+  animation: slide-coming-float 5s ease-in-out infinite;
+}
+.slide-coming-line {
+  width: 70%;
+  height: 0.35rem;
+  margin-top: 0.75rem;
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--primary) 25%, transparent);
+}
+.slide-coming-line-short {
+  width: 45%;
+  margin-top: 0.45rem;
+  opacity: 0.6;
+}
+.slide-coming-chart {
+  position: absolute;
+  right: 1.25rem;
+  top: 1.75rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  height: 2rem;
+}
+.slide-coming-chart i {
+  width: 0.4rem;
+  height: 50%;
+  border-radius: 0.2rem;
+  background: var(--primary);
+  opacity: 0.5;
+  transform-origin: bottom;
+  animation: slide-coming-bars 3s ease-in-out infinite;
+}
+.slide-coming-chart i:nth-child(2) {
+  height: 75%;
+  animation-delay: 150ms;
+}
+.slide-coming-chart i:nth-child(3) {
+  height: 60%;
+  animation-delay: 300ms;
+}
+.slide-coming-chart i:nth-child(4) {
+  height: 100%;
+  animation-delay: 450ms;
+}
+.slide-coming-spark {
+  position: absolute;
+  right: -0.25rem;
+  top: 0.25rem;
+  animation: slide-coming-float 4s ease-in-out infinite reverse;
+}
+.slide-coming-copy {
+  animation: slide-coming-arrive 700ms 120ms ease-out both;
+}
+@keyframes slide-coming-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes slide-coming-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes slide-coming-bars {
+  0%,
+  100% {
+    transform: scaleY(0.7);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-coming *,
+  .slide-coming {
+    animation: none !important;
+  }
+}

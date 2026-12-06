@@ -1,6 +1,7 @@
 import { ASSISTANT_NAME } from "@/lib/core/assistant";
 import { lazy, type ComponentType } from "react";
 import {
+  Presentation,
   MessageSquare,
   LayoutDashboard,
   BookOpen,
@@ -30,6 +31,7 @@ const Exercises = lazy(() => import("./Exercises").then((m) => ({ default: m.Exe
 const Videos = lazy(() => import("./Videos").then((m) => ({ default: m.Videos })));
 const Materials = lazy(() => import("./Materials").then((m) => ({ default: m.Materials })));
 const Assistant = lazy(() => import("./Assistant").then((m) => ({ default: m.Assistant })));
+const Slide = lazy(() => import("./Slide").then((m) => ({ default: m.Slide })));
 const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
 
 const Admin = lazy(() => import("./Admin").then((m) => ({ default: m.Admin })));
@@ -89,6 +91,7 @@ export const SECTIONS: Section[] = [
     group: "Prática",
     Component: Videos,
   },
+  { key: "slide", label: "Slide", icon: Presentation, group: "Prática", Component: Slide },
   { key: "admin", label: "Administração", icon: ShieldCheck, group: "Conta", Component: Admin },
   { key: "feedback", label: "Feedback", icon: MessageSquare, group: "Conta", Component: Feedback },
   { key: "metas", label: "Metas", icon: Target, group: "Conta", Component: Goals },

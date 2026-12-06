@@ -1,3 +1,4 @@
+import { withDeadline } from "@/lib/request-deadline";
 import { auth } from "@/lib/auth/client";
 import type { AdminRequest } from "@/lib/core/admin";
 export class AdminHttpError extends Error {
@@ -28,5 +29,7 @@ export async function adminFetch(input: AdminRequest): Promise<Response> {
   return response;
 }
 export async function adminRequest<T>(input: AdminRequest): Promise<T> {
-  return ((await (await adminFetch(input)).json()) as { data: T }).data;
+  return withDeadline(
+    adminFetch(input).then(async (response) => ((await response.json()) as { data: T }).data),
+  );
 }

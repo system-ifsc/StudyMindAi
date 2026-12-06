@@ -168,9 +168,13 @@ function RootComponent() {
         return;
       }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-      else queryClient.removeQueries({ queryKey: ["real"] });
+      // Auth emits while holding its session lock. Route guards read that same
+      // session: start them only after the callback has returned.
+      setTimeout(() => {
+        void router.invalidate();
+        if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+        else queryClient.removeQueries({ queryKey: ["real"] });
+      }, 0);
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);

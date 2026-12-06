@@ -1,3 +1,4 @@
+import { withDeadline } from "@/lib/request-deadline";
 import { supabase } from "@/integrations/supabase/client";
 import { backendMode } from "@/lib/auth-config";
 import { localRequest } from "@/lib/local/client";
@@ -124,7 +125,11 @@ export const auth = new Proxy({} as typeof localMethods | typeof supabase.auth, 
   get(_, key) {
     const target = backendMode() === "local" ? localMethods : supabase.auth;
     const value = Reflect.get(target, key);
-    return typeof value === "function" ? value.bind(target) : value;
+    if (typeof value !== "function") return value;
+    if (key === "getSession" || key === "getUser") {
+      return (...args: unknown[]) => withDeadline(value.apply(target, args));
+    }
+    return value.bind(target);
   },
 });
 export async function recoverLocalPassword(email: string, code: string, password: string) {

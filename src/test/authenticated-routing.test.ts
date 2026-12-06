@@ -26,6 +26,12 @@ describe("abertura do app autenticado", () => {
       user: { id: "student" },
     });
   });
+  it("mostra falha de validação sem criar ciclo entre login e painel", async () => {
+    const error = new Error("Serviço de autenticação indisponível");
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error });
+    await expect(beforeLoad({ location: { pathname: "/app/painel" } })).rejects.toBe(error);
+    expect(mocks.adminRequest).not.toHaveBeenCalled();
+  });
   it("exige login quando não há usuário autenticado", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     await expect(beforeLoad({ location: { pathname: "/app/painel" } })).rejects.toMatchObject({

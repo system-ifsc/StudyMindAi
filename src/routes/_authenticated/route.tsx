@@ -9,7 +9,10 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     if (!isAuthConfigured()) throw redirect({ to: "/login" });
     const { data, error } = await auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/login" });
+    // A failed validation is not a signed-out session: redirecting would loop
+    // when /login still sees the persisted session.
+    if (error) throw error;
+    if (!data.user) throw redirect({ to: "/login" });
     const access = await adminRequest<{ admin: boolean; adminOnly?: boolean }>({
       action: "status",
     }).catch(() => ({ admin: false, adminOnly: false }));

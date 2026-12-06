@@ -1,3 +1,4 @@
+import { withDeadline } from "@/lib/request-deadline";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { AppShell } from "@/components/app/AppShell";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/app/$section")({
       if (!access.admin) throw redirect({ to: "/app/$section", params: { section: "painel" } });
       return;
     }
-    const profile = await createRepo(context.user.id).getProfile();
+    const profile = await withDeadline(createRepo(context.user.id).getProfile());
     if (!profile.onboarded) throw redirect({ to: "/onboarding" });
   },
   head: ({ params }) => ({

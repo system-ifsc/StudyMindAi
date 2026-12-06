@@ -1,3 +1,4 @@
+import { ASSISTANT_NAME } from "@/lib/core/assistant";
 import { MaterialImage } from "@/components/app/MaterialImage";
 import { detectKind } from "@/lib/core/files";
 import { useEffect, useRef, useState } from "react";
@@ -187,7 +188,7 @@ export function Assistant() {
                     <PanelLeft className="size-4" aria-hidden />
                   </Button>
                 </SheetTrigger>
-                <h1 className="text-base font-semibold">Assistente IA</h1>
+                <h1 className="text-base font-semibold">{ASSISTANT_NAME}</h1>
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col">

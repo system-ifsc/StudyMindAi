@@ -258,6 +258,22 @@ describe("API autenticada de estudos", () => {
     expect(mocks.stream.mock.calls[0]![0].instructions).toContain("Nível introdutório");
     expect(mocks.stream.mock.calls[0]![0].maxOutputTokens).toBe(4000);
   });
+  it("orienta tutoria adaptativa sem perder o histórico nem cobrar chamadas extras", async () => {
+    const messages = [
+      { role: "user", content: "Como resolver 2x + 4 = 10?" },
+      { role: "assistant", content: "Comece retirando 4 dos dois lados." },
+      { role: "user", content: "Não entendi. Dê só a próxima pista, sem resolver." },
+    ];
+    await handleAssistant(request({ messages, mode: "teacher", level: "simple" }));
+    const call = mocks.stream.mock.calls[0]![0];
+    expect(call.instructions).toContain("Study IA");
+    expect(call.instructions).toContain("mude a abordagem");
+    expect(call.instructions).toContain("sem entregar a solução");
+    expect(call.instructions).not.toContain("termine com uma pergunta de compreensão");
+    expect(call.messages.slice(-3)).toEqual(messages);
+    expect(mocks.stream).toHaveBeenCalledOnce();
+    expect(mocks.reserve).toHaveBeenCalledOnce();
+  });
   it("usa o bearer do usuário nas consultas com RLS e recusa material inacessível", async () => {
     mocks.get.mockResolvedValue(null);
     const response = await handleAssistant(

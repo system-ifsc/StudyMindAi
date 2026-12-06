@@ -1,3 +1,4 @@
+import { ASSISTANT_NAME } from "@/lib/core/assistant";
 import { lazy, type ComponentType } from "react";
 import {
   MessageSquare,
@@ -76,7 +77,7 @@ export const SECTIONS: Section[] = [
   },
   {
     key: "assistente",
-    label: "Assistente IA",
+    label: ASSISTANT_NAME,
     icon: Sparkles,
     group: "Prática",
     Component: Assistant,

@@ -32,8 +32,8 @@ export function FlashcardHub({
     [cards, subjects],
   );
   const home = flashcardHome(cards, subjects, today());
-  const stats = flashcardStats(cards);
   const selected = collections.find((collection) => collection.key === selectedSet);
+  const stats = flashcardStats(selected?.cards ?? cards);
 
   return (
     <div className="fc-hub space-y-6">
@@ -49,8 +49,11 @@ export function FlashcardHub({
               <option value="">Todos os cartões ({cards.length})</option>
               {collections.map((collection) => (
                 <option key={collection.key} value={collection.key}>
-                  {collection.name} · {collection.cards.length} cartões · {collection.mastery}%
-                  dominado
+                  {collection.name}
+                  {collections.filter((group) => group.name === collection.name).length > 1
+                    ? ` · ${collection.subject}`
+                    : ""}{" "}
+                  · {collection.cards.length} cartões · {collection.mastery}% dominado
                 </option>
               ))}
             </NativeSelect>
@@ -75,7 +78,14 @@ export function FlashcardHub({
 
       {aiOpen ? (
         <Panel title="Criar cartões com IA">
-          <StudyTools initialAction="flashcards" allowed={["flashcards"]} />
+          <StudyTools
+            initialAction="flashcards"
+            allowed={["flashcards"]}
+            onCardsSaved={(_ids, key) => {
+              if (key) onSetChange(key);
+              setAiOpen(false);
+            }}
+          />
           <Button variant="ghost" className="mt-3" onClick={() => setAiOpen(false)}>
             Voltar aos modos
           </Button>

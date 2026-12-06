@@ -1,4 +1,5 @@
 import { extractFlashcardSource } from "@/lib/extract-flashcard-source";
+import { generatedFlashcardCollection } from "@/lib/core/flashcards";
 import { sourceWindows, type StudySource } from "@/lib/core/source-window";
 import { academicDefaultMaterial } from "@/lib/core/academic-import";
 import { estimatedReadingMinutes } from "@/lib/core/tutoring";
@@ -36,7 +37,7 @@ export function StudyTools({
   allowed?: StudyAction[];
   initialCount?: number;
   topicOnly?: boolean;
-  onCardsSaved?: (ids: string[]) => void;
+  onCardsSaved?: (ids: string[], key?: string) => void;
 }) {
   const ai = useStudyAI();
   const profile = useProfile();
@@ -55,6 +56,7 @@ export function StudyTools({
   const [readingFile, setReadingFile] = useState(false);
   const [fileStatus, setFileStatus] = useState("");
   const [cardCollection, setCardCollection] = useState("");
+  const defaultCollection = useRef("");
   const sourceFileSave = useSave<{ id: string; name: string; content: string }>(
     async (repo, row) => {
       await repo.insert("materials", {
@@ -96,7 +98,7 @@ export function StudyTools({
               ...row,
               ...cardDraftSchema.parse(row),
               subject_id: (subject ?? selected?.subject_id) || null,
-              collection: cardCollection,
+              collection: cardCollection.trim(),
               position,
               due_date: today(),
               interval_days: 0,
@@ -150,8 +152,15 @@ export function StudyTools({
         ...(topicOnly ? { topic: text.trim() } : currentSource),
       })) as { output: unknown };
       const output = parseStudyOutput(JSON.stringify(payload.output), action);
-      if (output.type === "flashcards" && !cardCollection.trim())
-        setCardCollection((topicOnly ? text.trim() : (selected?.name ?? "")).slice(0, 80));
+      if (output.type === "flashcards") {
+        const sourceTitle = topicOnly
+          ? text.trim()
+          : selected?.name || text.trim() || "Novo conjunto";
+        setCardCollection(
+          generatedFlashcardCollection(cardCollection, defaultCollection.current, sourceTitle),
+        );
+        defaultCollection.current = generatedFlashcardCollection("", "", sourceTitle);
+      }
       setResult(output);
       setSource(currentSource);
       setSourceName(sourceLabel);
@@ -195,7 +204,11 @@ export function StudyTools({
         });
       else if (result?.type === "flashcards") await saveCards.mutateAsync();
       setSaved(true);
-      if (result?.type === "flashcards") onCardsSaved?.(cardRows.current.map((row) => row.id));
+      if (result?.type === "flashcards")
+        onCardsSaved?.(
+          cardRows.current.map((row) => row.id),
+          JSON.stringify([(subject ?? selected?.subject_id) || null, cardCollection.trim()]),
+        );
     } catch (e) {
       setSaveError((e as Error).message);
     }

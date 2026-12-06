@@ -162,8 +162,13 @@ export function FlashcardEditor({
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="c-collection">Coleção</Label>
+            <p className="text-xs text-muted-foreground">
+              Use o mesmo nome para cartões do mesmo assunto. Sem nome, o cartão fica em Meus
+              cartões.
+            </p>
             <Input
               id="c-collection"
+              placeholder="Ex.: Biologia — Fotossíntese"
               maxLength={80}
               value={draft.collection}
               onChange={(e) => setDraft((d) => ({ ...d, collection: e.target.value }))}

@@ -8,6 +8,33 @@ import { demoSeed } from "@/lib/repo/demo-seed";
 
 // Exercise the real Repo contract and query invalidation through the whole screen.
 afterEach(cleanup);
+it("separa conjuntos e move apenas os cartões selecionados sem perder revisões", async () => {
+  const seed = demoSeed();
+  const first = { ...seed.flashcards[0]!, collection: "Biologia", subject_id: null };
+  const second = { ...seed.flashcards[1]!, collection: "Matemática", subject_id: null };
+  const repo = createMemoryRepo(() => ({ ...seed, flashcards: [first, second] }));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DataProvider repo={repo}>
+        <Flashcards />
+      </DataProvider>
+    </QueryClientProvider>,
+  );
+  const biology = await screen.findByRole("region", { name: "Conjunto: Biologia" });
+  expect(within(biology).getByText(first.front)).toBeVisible();
+  expect(within(biology).queryByText(second.front)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: `Selecionar cartão: ${first.front}` }));
+  fireEvent.change(screen.getByLabelText("Nome do conjunto de destino"), {
+    target: { value: "Química" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Mover cartões selecionados" }));
+  await screen.findByRole("region", { name: "Conjunto: Química" });
+  const moved = await repo.get("flashcards", first.id);
+  expect(moved?.collection).toBe("Química");
+  expect(moved?.back).toBe(first.back);
+  expect(moved?.reviews).toEqual(first.reviews);
+  expect((await repo.get("flashcards", second.id))?.collection).toBe("Matemática");
+});
 it(
   "permite criar, buscar, editar, favoritar, exportar e excluir cartões pela central",
   { timeout: 20000 },

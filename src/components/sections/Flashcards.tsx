@@ -123,7 +123,8 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
               <div className="mt-5">
                 <FlashcardSetEditor
                   subjects={subjects.data ?? []}
-                  close={(ids) => {
+                  close={(ids, key) => {
+                    if (key) setSelectedSet(key);
                     setCreatedIds(ids ?? null);
                     setSource(null);
                   }}
@@ -137,7 +138,8 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
                   initialAction="flashcards"
                   allowed={["flashcards"]}
                   topicOnly={source === "topic"}
-                  onCardsSaved={(ids) => {
+                  onCardsSaved={(ids, key) => {
+                    if (key) setSelectedSet(key);
                     setCreatedIds(ids);
                     setSource(null);
                   }}
@@ -186,12 +188,14 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
           {!cards.isPending && !cards.error && (
             <FlashcardLibrary
               cards={selectedCards}
+              allCards={cards.data ?? []}
               onReviewMissed={(ids) => {
                 setCreatedIds(ids);
                 setMode("cards");
               }}
               subjects={subjects.data ?? []}
               collection={activeSet ? (matchingCards[0]?.collection ?? "") : ""}
+              onSetChange={chooseSet}
               subject={activeSet ? (matchingCards[0]?.subject_id ?? null) : null}
             />
           )}

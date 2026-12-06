@@ -14,6 +14,26 @@ test("todos os modos abrem a prática sem exigir IA", async ({ page }) => {
   }
 });
 
+test("organiza cartões em conjuntos e mantém a criação no conjunto escolhido", async ({ page }) => {
+  const checkbox = page.getByRole("checkbox", { name: /^Selecionar cartão:/ }).first();
+  await checkbox.check();
+  await page.getByLabel("Nome do conjunto de destino").fill("Organização de teste");
+  await page.getByRole("button", { name: "Mover cartões selecionados", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Conjunto: Organização de teste", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Abrir conjunto Organização de teste", exact: true })
+    .click();
+  await expect(page.getByRole("checkbox", { name: /^Selecionar cartão:/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).click();
+  await expect(page.getByLabel("Coleção", { exact: true })).toHaveValue("Organização de teste");
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
+  await page.getByRole("button", { name: "Estudar: Flashcards", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
+  await expect(page.getByText("Cartão 1 de 1", { exact: true })).toBeVisible();
+});
+
 test("cards cabem no celular, tablet e desktop", async ({ page }) => {
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

@@ -435,7 +435,12 @@ it("gera por tema sem upload ou material e inicia com os cartões salvos", async
   expect(ai.request).toHaveBeenCalledWith(expect.objectContaining({ topic: "Fotossíntese" }));
   expect(ai.request.mock.calls[0]?.[0]).not.toHaveProperty("material");
   fireEvent.click(screen.getByRole("button", { name: "Salvar e começar a estudar" }));
-  await waitFor(() => expect(saved).toHaveBeenCalledWith([expect.any(String)]));
+  await waitFor(() =>
+    expect(saved).toHaveBeenCalledWith(
+      [expect.any(String)],
+      JSON.stringify([null, "Fotossíntese"]),
+    ),
+  );
   expect(await repo.list("materials")).toHaveLength(0);
   expect(await repo.list("flashcards")).toHaveLength(1);
 });

@@ -2633,3 +2633,25 @@ it("blocos elimina linhas e colunas simultaneamente e detecta fim de jogo por fo
   expect(canPlaceBlock(Array(64).fill(0), square, 7, 7)).toBe(false);
   expect(placeBlock(game, 0, 0.5, 0)).toBe(game);
 });
+it("separa assuntos ao gerar novos conjuntos e preserva o nome escolhido explicitamente", async () => {
+  const { generatedFlashcardCollection } = await import("@/lib/core/flashcards");
+  expect(generatedFlashcardCollection("Fotossíntese", "Fotossíntese", "Álgebra")).toBe("Álgebra");
+  expect(generatedFlashcardCollection("Revisão para prova", "Fotossíntese", "Álgebra")).toBe(
+    "Revisão para prova",
+  );
+  expect(generatedFlashcardCollection("", "", "Texto de biologia\nOutro parágrafo")).toBe(
+    "Texto de biologia",
+  );
+});
+it("mover cartões altera só o conjunto e a disciplina dos selecionados", async () => {
+  const { flashcardMove } = await import("@/lib/core/flashcards");
+  const { demoSeed } = await import("@/lib/repo/demo-seed");
+  const cards = demoSeed().flashcards;
+  const before = structuredClone(cards);
+  const patches = flashcardMove(cards, [cards[0]!.id], "  Biologia  ", null);
+  expect(patches).toEqual([
+    { id: cards[0]!.id, patch: { collection: "Biologia", subject_id: null } },
+  ]);
+  expect(cards).toEqual(before);
+  expect(() => flashcardMove(cards, [cards[0]!.id], "  ", null)).toThrow();
+});

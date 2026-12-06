@@ -9,10 +9,13 @@ import type { Flashcard } from "@/lib/core/types";
 export function FlashcardTransfer({
   cards,
   subject,
+  collection = "",
 }: {
   cards: Flashcard[];
   subject: string | null;
+  collection?: string;
 }) {
+  const [importCollection, setImportCollection] = useState(collection || "Importação de cartões");
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<(PortableCard & { id: string })[]>([]);
   const [error, setError] = useState("");
@@ -40,7 +43,13 @@ export function FlashcardTransfer({
   );
   function parse(raw: string, format: "json" | "csv" | "txt") {
     try {
-      setPreview(importCards(raw, format).map((c) => ({ ...c, id: crypto.randomUUID() })));
+      setPreview(
+        importCards(raw, format).map((c) => ({
+          ...c,
+          collection: c.collection?.trim() || importCollection.trim() || "Importação de cartões",
+          id: crypto.randomUUID(),
+        })),
+      );
       imported.current.clear();
       setError("");
       setSaved(false);
@@ -124,6 +133,20 @@ export function FlashcardTransfer({
               }}
             />
           </div>
+          <label className="block text-sm font-medium">
+            Conjunto para cartões sem coleção
+            <input
+              className="mt-1 block w-full rounded-md border bg-background p-2"
+              maxLength={80}
+              value={importCollection}
+              disabled={save.isPending}
+              onChange={(e) => {
+                setImportCollection(e.target.value);
+                setPreview([]);
+                setSaved(false);
+              }}
+            />
+          </label>
           <label className="block text-sm font-medium" htmlFor="cards-paste">
             Ou cole seus cartões
           </label>

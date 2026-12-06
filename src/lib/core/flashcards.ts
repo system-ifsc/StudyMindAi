@@ -22,6 +22,32 @@ export const cardOrganizationSchema = z.object({
 });
 export const portableCardSchema = cardDraftSchema.extend(cardOrganizationSchema.shape);
 export type PortableCard = z.infer<typeof portableCardSchema>;
+export function generatedFlashcardCollection(
+  current: string,
+  previousDefault: string,
+  source: string,
+) {
+  return current.trim() && current !== previousDefault
+    ? current.trim()
+    : (source.trim().split(/\r?\n/)[0] || "Novo conjunto").slice(0, 80);
+}
+export function flashcardMove(
+  cards: Flashcard[],
+  ids: readonly string[],
+  collection: string,
+  subject: string | null,
+) {
+  const name = z
+    .string()
+    .trim()
+    .min(1, "Dê um nome ao conjunto de destino.")
+    .max(80)
+    .parse(collection);
+  const selected = new Set(ids);
+  return cards
+    .filter((card) => selected.has(card.id))
+    .map((card) => ({ id: card.id, patch: { collection: name, subject_id: subject } }));
+}
 /** Removed or renamed groups fall back to the same all-cards selection shown by the control. */
 export function resolveFlashcardSet(cards: Flashcard[], selected: string) {
   return selected &&
@@ -269,6 +295,12 @@ export function flashcardCollections(
   return [...groups.values()]
     .map((group) => ({
       ...group,
+      cards: [...group.cards].sort(
+        (a, b) =>
+          (a.position ?? 0) - (b.position ?? 0) ||
+          a.front.localeCompare(b.front, "pt-BR") ||
+          a.id.localeCompare(b.id),
+      ),
       due: group.cards.filter((card) => card.due_date <= on).length,
       mastery: flashcardStats(group.cards).mastery,
     }))

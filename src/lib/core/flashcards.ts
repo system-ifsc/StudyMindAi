@@ -90,6 +90,30 @@ export function flashcardStats(cards: Flashcard[]) {
     }),
   };
 }
+
+export function missedFlashcards(cards: Flashcard[]) {
+  return practiceQueue(
+    cards.filter((card) => {
+      const last = card.reviews?.at(-1);
+      return last !== undefined && last.grade < 2;
+    }),
+  );
+}
+
+export function flashcardHistory(cards: Flashcard[]) {
+  return cards
+    .flatMap((card) =>
+      (card.reviews ?? []).map((review, index) => ({
+        ...review,
+        cardId: card.id,
+        front: card.front,
+        index,
+      })),
+    )
+    .sort(
+      (a, b) => b.on.localeCompare(a.on) || b.index - a.index || a.cardId.localeCompare(b.cardId),
+    );
+}
 export function filterFlashcards(
   cards: Flashcard[],
   query: string,
@@ -113,7 +137,17 @@ export function filterFlashcards(
 export function importCards(text: string, format: "json" | "csv" | "txt"): PortableCard[] {
   if (text.length > 1000000) throw new Error("Limite de importação: 1 MB.");
   if (format === "json") return z.array(portableCardSchema).min(1).max(500).parse(JSON.parse(text));
-  const delimiter = format === "txt" || text.split("\n")[0]?.includes("\t") ? "\t" : ",";
+  // Detect TSV only outside quoted cells; a tab inside a CSV question is content.
+  let headerQuoted = false;
+  let tabSeparated = false;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '"') {
+      if (headerQuoted && text[i + 1] === '"') i++;
+      else headerQuoted = !headerQuoted;
+    } else if (!headerQuoted && text[i] === "\n") break;
+    else if (!headerQuoted && text[i] === "\t") tabSeparated = true;
+  }
+  const delimiter = format === "txt" || tabSeparated ? "\t" : ",";
   const rows: string[][] = [];
   let row: string[] = [],
     cell = "",
@@ -138,7 +172,10 @@ export function importCards(text: string, format: "json" | "csv" | "txt"): Porta
   row.push(cell.replace(/\r$/, ""));
   rows.push(row);
   const nonempty = rows.filter((r) => r.some((c) => c.trim()));
-  if (["front", "pergunta", "frente"].includes(normalizeAnswer(nonempty[0]?.[0] ?? "")))
+  if (
+    ["front", "pergunta", "frente"].includes(normalizeAnswer(nonempty[0]?.[0] ?? "")) &&
+    ["back", "resposta", "verso"].includes(normalizeAnswer(nonempty[0]?.[1] ?? ""))
+  )
     nonempty.shift();
   return z
     .array(portableCardSchema)
@@ -181,6 +218,13 @@ export function swapPuzzle(pieces: number[], from: number, to: number, unlocked:
 }
 export function adaptiveRetry(queue: Flashcard[], card: Flashcard, correct: boolean) {
   return !correct && queue.filter((c) => c.id === card.id).length < 3 ? [...queue, card] : queue;
+}
+
+/** An explicit retry keeps the missed card available without restarting the puzzle. */
+export function retryPracticeCard(queue: Flashcard[], index: number) {
+  const card = queue[index];
+  if (!Number.isInteger(index) || !card) return queue;
+  return [...queue.slice(0, index + 1), card, ...queue.slice(index + 1)];
 }
 
 /** Collection tiles use real card groups, keeping subjects with equal titles separate. */

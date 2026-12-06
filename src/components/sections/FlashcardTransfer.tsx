@@ -17,6 +17,7 @@ export function FlashcardTransfer({
   const [preview, setPreview] = useState<(PortableCard & { id: string })[]>([]);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [format, setFormat] = useState<"json" | "csv" | "txt">("txt");
   const imported = useRef(new Set<string>());
   const save = useSave<void>(
     async (repo) => {
@@ -128,10 +129,26 @@ export function FlashcardTransfer({
             }}
           />
           <div className="flex flex-wrap gap-2">
+            <label htmlFor="cards-paste-format">Formato do texto</label>
+            <select
+              id="cards-paste-format"
+              value={format}
+              disabled={save.isPending}
+              onChange={(e) => {
+                setFormat(e.target.value as "json" | "csv" | "txt");
+                setPreview([]);
+                setSaved(false);
+                setError("");
+              }}
+            >
+              <option value="txt">TXT / tabulação</option>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
             <Button
               variant="outline"
               disabled={!text.trim() || save.isPending}
-              onClick={() => parse(text, "txt")}
+              onClick={() => parse(text, format)}
             >
               Prévia do texto
             </Button>
@@ -151,6 +168,7 @@ export function FlashcardTransfer({
                 disabled={save.isPending || saved}
                 onClick={async () => {
                   try {
+                    setError("");
                     await save.mutateAsync();
                     setSaved(true);
                   } catch (e) {

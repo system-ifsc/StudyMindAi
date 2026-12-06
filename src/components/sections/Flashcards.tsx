@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useTable } from "@/hooks/use-data";
 import { FlashcardHub } from "./FlashcardHub";
-import { FlashcardPractice } from "./FlashcardPractice";
+import { FlashcardLibrary } from "./FlashcardLibrary";
+import { FlashcardPractice, type FlashcardPracticeHandle } from "./FlashcardPractice";
 import { PodcastStudio } from "./PodcastStudio";
 import { FlashcardSetEditor } from "./FlashcardSetEditor";
 import { StudyTools } from "./StudyTools";
@@ -16,6 +17,8 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [source, setSource] = useState<"manual" | "material" | "topic" | null>(null);
   const [selectedSet, setSelectedSet] = useState("");
+  const [createdIds, setCreatedIds] = useState<string[] | null>(null);
+  const practice = useRef<FlashcardPracticeHandle>(null);
   const cards = useTable("flashcards");
   const materials = useTable("materials");
   const subjects = useTable("subjects");
@@ -23,10 +26,19 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
     cards.data?.filter(
       (card) => JSON.stringify([card.subject_id, card.collection ?? ""]) === selectedSet,
     ) ?? [];
-  const selectedCards = selectedSet && matchingCards.length ? matchingCards : (cards.data ?? []);
+  const selectedCards =
+    createdIds && mode
+      ? (cards.data ?? []).filter((card) => createdIds.includes(card.id))
+      : selectedSet
+        ? matchingCards
+        : (cards.data ?? []);
 
   function chooseSet(value: string) {
+    setCreatedIds(null);
     setSelectedSet(value);
+  }
+  async function leavePractice(action: () => void) {
+    if (!practice.current || (await practice.current.finish())) action();
   }
 
   return (
@@ -36,7 +48,7 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
           <button
             className="fc-back"
             aria-label="Voltar ao painel"
-            onClick={() => (go ? go("painel") : window.history.back())}
+            onClick={() => void leavePractice(() => (go ? go("painel") : window.history.back()))}
           >
             <ArrowLeft aria-hidden />
           </button>
@@ -62,7 +74,12 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
           <button
             type="button"
             className="mb-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
-            onClick={() => setMode(null)}
+            onClick={() =>
+              void leavePractice(() => {
+                setMode(null);
+                setCreatedIds(null);
+              })
+            }
           >
             ← Voltar aos modos
           </button>
@@ -76,13 +93,22 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
                 : "Adicione perguntas e respostas ou gere cartões a partir de um material ou tema para começar."}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => setSource("manual")}>
+              <Button
+                variant="outline"
+                onClick={() => void leavePractice(() => setSource("manual"))}
+              >
                 Criar conjunto manualmente
               </Button>
-              <Button variant="outline" onClick={() => setSource("material")}>
+              <Button
+                variant="outline"
+                onClick={() => void leavePractice(() => setSource("material"))}
+              >
                 Usar material ou texto
               </Button>
-              <Button variant="outline" onClick={() => setSource("topic")}>
+              <Button
+                variant="outline"
+                onClick={() => void leavePractice(() => setSource("topic"))}
+              >
                 Gerar por tema com IA
               </Button>
               {source && (
@@ -95,8 +121,8 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
               <div className="mt-5">
                 <FlashcardSetEditor
                   subjects={subjects.data ?? []}
-                  close={() => {
-                    chooseSet("");
+                  close={(ids) => {
+                    setCreatedIds(ids ?? null);
                     setSource(null);
                   }}
                 />
@@ -109,8 +135,8 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
                   initialAction="flashcards"
                   allowed={["flashcards"]}
                   topicOnly={source === "topic"}
-                  onCardsSaved={() => {
-                    chooseSet("");
+                  onCardsSaved={(ids) => {
+                    setCreatedIds(ids);
                     setSource(null);
                   }}
                 />
@@ -125,22 +151,49 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
               <Button onClick={() => void cards.refetch()}>Tentar novamente</Button>
             </div>
           ) : selectedCards.length > 0 ? (
-            <FlashcardPractice key={mode} cards={selectedCards} initialMode={mode} />
+            <FlashcardPractice
+              ref={practice}
+              key={`${mode}-${createdIds?.join(",") ?? selectedSet}`}
+              cards={selectedCards}
+              initialMode={mode}
+            />
           ) : null}
         </section>
       ) : (
-        <FlashcardHub
-          cards={cards.data ?? []}
-          materials={materials.data ?? []}
-          subjects={subjects.data ?? []}
-          selectedSet={selectedSet}
-          onSetChange={chooseSet}
-          onMode={(next) => {
-            setSource(null);
-            setMode(next);
-          }}
-          onPodcast={() => setPodcastOpen(true)}
-        />
+        <>
+          {cards.isPending ? (
+            <p role="status">Carregando cartões…</p>
+          ) : cards.error ? (
+            <div role="alert">
+              <p>Não foi possível carregar seus cartões.</p>
+              <Button onClick={() => void cards.refetch()}>Tentar novamente</Button>
+            </div>
+          ) : null}
+          <FlashcardHub
+            cards={cards.data ?? []}
+            materials={materials.data ?? []}
+            subjects={subjects.data ?? []}
+            selectedSet={selectedSet}
+            onSetChange={chooseSet}
+            onMode={(next) => {
+              setSource(null);
+              setMode(next);
+            }}
+            onPodcast={() => setPodcastOpen(true)}
+          />
+          {!cards.isPending && !cards.error && (
+            <FlashcardLibrary
+              cards={selectedCards}
+              onReviewMissed={(ids) => {
+                setCreatedIds(ids);
+                setMode("cards");
+              }}
+              subjects={subjects.data ?? []}
+              collection={selectedSet ? (matchingCards[0]?.collection ?? "") : ""}
+              subject={selectedSet ? (matchingCards[0]?.subject_id ?? null) : null}
+            />
+          )}
+        </>
       )}
     </div>
   );

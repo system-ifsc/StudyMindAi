@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { MatchingGame } from "./MatchingGame";
 import { FlashcardMedia } from "./FlashcardMedia";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useRepo, useSave } from "@/hooks/use-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import {
   shuffled,
   swapPuzzle,
   adaptiveRetry,
+  retryPracticeCard,
 } from "@/lib/core/flashcards";
 import { reviewWithHistory } from "@/lib/core/study-workspace";
 import { gradingSchema } from "@/lib/core/study-tools";
@@ -35,11 +36,14 @@ import type { Flashcard } from "@/lib/core/types";
 import { useStudyAI } from "@/hooks/use-study-ai";
 
 import { modes, modeDetails, type Mode } from "./flashcard-modes";
+export type FlashcardPracticeHandle = { finish: () => Promise<boolean> };
 export function FlashcardPractice({
   cards,
   onActiveChange,
   initialMode = "cards",
+  ref,
 }: {
+  ref?: Ref<FlashcardPracticeHandle>;
   cards: Flashcard[];
   initialMode?: Mode;
   onActiveChange?: (active: boolean) => void;
@@ -48,11 +52,13 @@ export function FlashcardPractice({
   const repo = useRepo();
   const marked = useRef(new Map<number, { right: boolean; feedback: string }>());
   const marking = useRef(false);
+  const completing = useRef(false);
   const mode = initialMode;
   const [queue, setQueue] = useState<Flashcard[]>([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [flipped, setFlipped] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [result, setResult] = useState<boolean | null>(null);
   const [correct, setCorrect] = useState(0);
@@ -109,6 +115,23 @@ export function FlashcardPractice({
     },
     { invalidate: ["study_sessions"], success: "Sessão registrada" },
   );
+  async function finish() {
+    if (marking.current || ai.busy || completing.current) return false;
+    if (!run.current.attempts || finished) return true;
+    completing.current = true;
+    try {
+      await complete.mutateAsync();
+      setFinished(true);
+      if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      completing.current = false;
+    }
+  }
+  useImperativeHandle(ref, () => ({ finish }));
   function start() {
     run.current = { id: crypto.randomUUID(), start: Date.now(), attempts: 0 };
     marked.current.clear();
@@ -127,6 +150,7 @@ export function FlashcardPractice({
     setFeedback("");
     setResult(null);
     setFlipped(false);
+    setRevealed(false);
     setFinished(false);
     setError("");
     setElapsed(0);
@@ -158,6 +182,7 @@ export function FlashcardPractice({
     setIndex(next);
     setAnswer("");
     setFlipped(false);
+    setRevealed(false);
     setResult(previous?.right ?? null);
     setFeedback(previous?.feedback ?? "");
     if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
@@ -200,8 +225,10 @@ export function FlashcardPractice({
     speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(card.back);
     speech.lang = "pt-BR";
-    speech.onerror = () =>
-      setError("A reprodução de voz falhou. Verifique as vozes do dispositivo.");
+    speech.onerror = (event) => {
+      if (event.error !== "canceled" && event.error !== "interrupted")
+        setError("A reprodução de voz falhou. Você pode mostrar a resposta e se avaliar.");
+    };
     speechSynthesis.speak(speech);
   }
   const options = card ? cardOptions(card, queue, index + 31) : [];
@@ -306,14 +333,7 @@ export function FlashcardPractice({
             <Button
               variant="ghost"
               disabled={!run.current.attempts || save.isPending || ai.busy || complete.isPending}
-              onClick={async () => {
-                try {
-                  await complete.mutateAsync();
-                  setFinished(true);
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
+              onClick={() => void finish()}
             >
               Encerrar e salvar sessão
             </Button>
@@ -460,7 +480,45 @@ export function FlashcardPractice({
                       Avaliar significado com IA
                     </Button>
                   )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={result !== null || save.isPending || ai.busy || revealed}
+                    onClick={() => setRevealed(true)}
+                  >
+                    Mostrar resposta e me avaliar
+                  </Button>
                 </div>
+                {ai.status !== "ready" && mode !== "spell" && (
+                  <p role="status" className="text-xs text-muted-foreground">
+                    A avaliação com IA está indisponível. Você pode conferir localmente ou comparar
+                    a resposta e se avaliar.
+                  </p>
+                )}
+                {revealed && result === null && (
+                  <div className="space-y-3 rounded-xl border p-4">
+                    <MarkdownContent content={card.back} />
+                    <p className="text-sm">
+                      Compare o significado com sua resposta antes de registrar a avaliação.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        disabled={save.isPending || ai.busy}
+                        onClick={() => mark(false)}
+                      >
+                        Preciso revisar
+                      </Button>
+                      <Button
+                        type="button"
+                        disabled={save.isPending || ai.busy}
+                        onClick={() => mark(true, "Resposta avaliada por você.")}
+                      >
+                        Minha resposta está correta
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </form>
             )}
             {result !== null && (
@@ -470,16 +528,23 @@ export function FlashcardPractice({
               >
                 <p>{feedback}</p>
                 <MarkdownContent content={card.back} />
+                {mode === "blocks" && !result && (
+                  <Button
+                    variant="outline"
+                    disabled={complete.isPending}
+                    onClick={() => {
+                      setQueue((q) => retryPracticeCard(q, index));
+                      visit(index + 1);
+                    }}
+                  >
+                    Tentar novamente este cartão
+                  </Button>
+                )}
                 <Button
                   disabled={complete.isPending}
                   onClick={async () => {
                     if (index + 1 >= queue.length) {
-                      try {
-                        await complete.mutateAsync();
-                        setFinished(true);
-                      } catch (e) {
-                        setError((e as Error).message);
-                      }
+                      await finish();
                     } else visit(index + 1);
                   }}
                 >

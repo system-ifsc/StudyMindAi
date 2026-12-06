@@ -88,3 +88,84 @@ it.each(Object.keys(modes) as Mode[])("abre somente o modo %s", async (mode) => 
     expect(screen.queryByRole("button", { name: title })).not.toBeInTheDocument();
   }
 });
+
+it.each(["learn", "exam", "write", "spell", "blocks", "blast"] as Mode[])(
+  "avalia e salva uma resposta no modo %s",
+  async (mode) => {
+    const { repo, cards } = await setup(mode);
+    fireEvent.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+    const current = cards.find((c) => screen.queryByText(c.front));
+    const input = screen.queryByRole("textbox", { name: "Sua resposta" });
+    if (input) {
+      // The spelling mode intentionally hides the front; an incorrect answer is also persisted.
+      fireEvent.change(input, { target: { value: current?.back ?? "Resposta de teste" } });
+      fireEvent.click(screen.getByRole("button", { name: "Conferir localmente" }));
+    } else {
+      expect(current).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: current!.back }));
+    }
+    await screen.findByRole("button", { name: "Próximo cartão" });
+    expect((await repo.list("flashcards")).flatMap((c) => c.reviews ?? [])).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Encerrar e salvar sessão" }));
+    await screen.findByText(/Sessão concluída:/);
+    expect(
+      (await repo.list("study_sessions")).some((s) => s.title === `Flashcards · ${modes[mode]}`),
+    ).toBe(true);
+  },
+);
+
+it("conclui todos os pares do jogo de associação", async () => {
+  const { cards } = await setup("match");
+  fireEvent.click(screen.getByRole("button", { name: "Começar associação" }));
+  const questions = screen.getByRole("group", { name: "Perguntas para associar" });
+  for (const card of cards) {
+    const question = Array.from(questions.querySelectorAll("button")).find(
+      (b) => b.textContent === card.front,
+    );
+    if (!question) continue;
+    fireEvent.click(question);
+    fireEvent.click(screen.getByRole("button", { name: card.back }));
+  }
+  expect(screen.getByText(/Rodada concluída!/)).toBeInTheDocument();
+});
+
+it("permite autoavaliar uma resposta com outras palavras sem IA e sem revisão duplicada", async () => {
+  const { repo } = await setup("write");
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+  fireEvent.change(screen.getByLabelText("Sua resposta"), {
+    target: { value: "Expliquei com minhas palavras" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar resposta e me avaliar" }));
+  expect((await repo.list("flashcards")).flatMap((c) => c.reviews ?? [])).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "Minha resposta está correta" }));
+  await screen.findByText("Resposta avaliada por você.");
+  const reviews = (await repo.list("flashcards")).flatMap((c) => c.reviews ?? []);
+  expect(reviews).toHaveLength(1);
+  expect(reviews[0]?.grade).toBe(2);
+});
+
+it("permite continuar Blocos depois de errar sem reiniciar as peças", async () => {
+  const { repo, cards } = await setup("blocks");
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+  const current = cards.find((c) => screen.queryByText(c.front))!;
+  fireEvent.change(screen.getByLabelText("Sua resposta"), { target: { value: "Resposta errada" } });
+  fireEvent.click(screen.getByRole("button", { name: "Conferir localmente" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente este cartão" }));
+  expect(screen.getByText(current.front)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Sua resposta"), { target: { value: current.back } });
+  fireEvent.click(screen.getByRole("button", { name: "Conferir localmente" }));
+  await screen.findByText("Resposta correta!");
+  expect(screen.getByRole("button", { name: /Peça 1, posição/ })).toBeEnabled();
+  expect((await repo.get("flashcards", current.id))?.reviews).toHaveLength(2);
+});
+
+it("Soletrar permite se avaliar mesmo sem síntese de voz", async () => {
+  const { repo } = await setup("spell");
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir palavra ou resposta" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Síntese de voz indisponível");
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar resposta e me avaliar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Preciso revisar" }));
+  await screen.findByText("Compare sua resposta com a referência.");
+  expect((await repo.list("flashcards")).flatMap((c) => c.reviews ?? [])).toHaveLength(1);
+});

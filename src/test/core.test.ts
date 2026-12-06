@@ -2449,3 +2449,39 @@ it("preserva créditos extras ao renovar e desconta apenas a franquia usada do p
   expect(creditBalance("free", 0, now, undefined, 8, 0).remaining).toBe(23);
   expect(() => creditBalance("free", 1, now, undefined, 1, 2)).toThrow("INVALID_CREDIT_BONUS");
 });
+
+it("preserva perguntas com nome de cabeçalho e tabulações dentro de CSV", () => {
+  expect(importCards("Pergunta,Uma resposta válida", "csv")).toMatchObject([
+    { front: "Pergunta", back: "Uma resposta válida" },
+  ]);
+  expect(importCards('"Qual\tconceito?",Uma resposta', "csv")).toMatchObject([
+    { front: "Qual\tconceito?", back: "Uma resposta" },
+  ]);
+  expect(importCards("frente,verso\nQual conceito?,Uma resposta", "csv")).toHaveLength(1);
+});
+
+it("a repetição explícita preserva a fila e reinsere o cartão errado em seguida", async () => {
+  const { retryPracticeCard } = await import("@/lib/core/flashcards");
+  const cards = [practiceCard("first"), practiceCard("second")];
+  expect(retryPracticeCard(cards, 0).map((c) => c.id)).toEqual(["first", "first", "second"]);
+  expect(cards).toHaveLength(2);
+  expect(retryPracticeCard(cards, -1)).toBe(cards);
+});
+
+it("o histórico mantém todas as revisões e a fila de erros exclui cartões recuperados", async () => {
+  const { flashcardHistory, missedFlashcards } = await import("@/lib/core/flashcards");
+  const missed = { ...practiceCard("missed"), reviews: [{ on: "2026-12-01", grade: 1 as const }] };
+  const recovered = {
+    ...practiceCard("recovered"),
+    reviews: [
+      { on: "2026-12-01", grade: 0 as const },
+      { on: "2026-12-02", grade: 2 as const },
+    ],
+  };
+  const cards = [missed, recovered, practiceCard("new")];
+  expect(missedFlashcards(cards).map((c) => c.id)).toEqual(["missed"]);
+  const history = flashcardHistory(cards);
+  expect(history).toHaveLength(3);
+  expect(history[0]).toMatchObject({ cardId: "recovered", grade: 2, on: "2026-12-02" });
+  expect(recovered.reviews).toHaveLength(2);
+});

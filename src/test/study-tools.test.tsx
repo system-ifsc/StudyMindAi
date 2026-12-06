@@ -439,3 +439,63 @@ it("gera por tema sem upload ou material e inicia com os cartões salvos", async
   expect(await repo.list("materials")).toHaveLength(0);
   expect(await repo.list("flashcards")).toHaveLength(1);
 });
+
+it("mostra erro quando a IA retorna outro formato e permite tentar novamente", async () => {
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), flashcards: [] }));
+  ai.request.mockResolvedValueOnce({
+    output: { type: "text", title: "Errado", content: "Não são cartões" },
+  });
+  mount(
+    <StudyTools material={material} initialAction="flashcards" allowed={["flashcards"]} />,
+    repo,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Gerar com IA" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("formato diferente");
+  expect(await repo.list("flashcards")).toHaveLength(0);
+  ai.request.mockResolvedValueOnce({
+    output: { type: "flashcards", cards: [{ front: "Pergunta", back: "Resposta" }] },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Gerar com IA" }));
+  await screen.findByLabelText("Pergunta do cartão 1");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("gera por tema com coleção e disciplina e salva na ordem da prévia", async () => {
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), flashcards: [] }));
+  const [subject] = await repo.list("subjects");
+  ai.request.mockResolvedValueOnce({
+    output: {
+      type: "flashcards",
+      cards: [
+        { front: "Primeira", back: "Um" },
+        { front: "Segunda", back: "Dois" },
+      ],
+    },
+  });
+  mount(<StudyTools topicOnly initialAction="flashcards" allowed={["flashcards"]} />, repo);
+  fireEvent.change(screen.getByLabelText("O que você quer aprender?"), {
+    target: { value: "Biologia" },
+  });
+  fireEvent.change(screen.getByLabelText("Coleção dos cartões"), {
+    target: { value: "Minha coleção" },
+  });
+  await screen.findByRole("option", { name: subject!.name });
+  fireEvent.change(screen.getByLabelText("Disciplina dos cartões"), {
+    target: { value: subject!.id },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Gerar com IA" }));
+  await screen.findByLabelText("Pergunta do cartão 1");
+  fireEvent.click(screen.getByRole("button", { name: "Salvar cartões para revisão" }));
+  await screen.findByRole("button", { name: "Salvo" });
+  expect(
+    (await repo.list("flashcards")).map((c) => ({
+      front: c.front,
+      position: c.position,
+      collection: c.collection,
+      subject_id: c.subject_id,
+    })),
+  ).toEqual([
+    { front: "Primeira", position: 0, collection: "Minha coleção", subject_id: subject!.id },
+    { front: "Segunda", position: 1, collection: "Minha coleção", subject_id: subject!.id },
+  ]);
+});

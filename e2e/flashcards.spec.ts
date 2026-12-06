@@ -36,6 +36,92 @@ test("podcast abre seu estúdio e funciona no celular sem simular IA", async ({ 
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width);
   }
-  await page.getByRole("button", { name: "Voltar aos estudos" }).click();
+  await page.getByRole("button", { name: "← Voltar aos flashcards" }).click();
   await expect(page.getByRole("button", { name: "Criar podcast", exact: true })).toBeVisible();
+});
+
+test("biblioteca cria, edita, importa, exporta e exclui sem perder a seleção", async ({ page }) => {
+  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).click();
+  await page.getByLabel("Frente (pergunta)").fill("Pergunta navegador");
+  await page.getByLabel("Verso (resposta)").fill("Resposta navegador");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("textbox", { name: "Buscar cartões" }).fill("Pergunta navegador");
+  const row = page.getByRole("listitem").filter({ hasText: "Pergunta navegador" });
+  await row.getByRole("button", { name: "Editar cartão" }).click();
+  await page.getByLabel("Verso (resposta)").fill("Resposta atualizada");
+  await page.getByRole("button", { name: "Atualizar", exact: true }).click();
+  await expect(row).toContainText("Resposta atualizada");
+  await row.getByRole("button", { name: "Favoritar", exact: true }).click();
+  await expect(row.getByRole("button", { name: "Remover favorito" })).toBeVisible();
+  await page.getByRole("button", { name: "Importar / exportar" }).click();
+  await page.getByLabel("Cartões para importar").fill("Importação navegador\tResposta importada");
+  await page.getByRole("button", { name: "Prévia do texto" }).click();
+  await page.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page.getByRole("button", { name: "Importado", exact: true })).toBeDisabled();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar JSON" }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe("flashcards.json");
+  await row.getByRole("button", { name: "Excluir cartão", exact: true }).click();
+  await row.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Buscar cartões" }).fill("Importação navegador");
+  await expect(page.getByText("Resposta importada", { exact: true }).last()).toBeVisible();
+});
+
+test("cria um conjunto no modo, estuda apenas seus cartões e retoma os erros", async ({ page }) => {
+  await page.getByRole("button", { name: "Estudar: Escrever", exact: true }).click();
+  await page.getByRole("button", { name: "Criar conjunto manualmente" }).click();
+  await page.getByLabel("Título do conjunto").fill("Novo conjunto isolado");
+  await page.getByLabel("Pergunta 1", { exact: true }).fill("Qual é a resposta exclusiva?");
+  await page.getByLabel("Resposta 1", { exact: true }).fill("Resposta exclusiva do conjunto");
+  await page.getByRole("button", { name: "Pré-visualizar conjunto" }).click();
+  await page.getByRole("button", { name: "Confirmar e salvar conjunto" }).click();
+  await page.getByRole("button", { name: "Iniciar sessão" }).click();
+  await expect(page.getByText("Cartão 1 de 1", { exact: true })).toBeVisible();
+  await page.getByLabel("Sua resposta").fill("Outra resposta");
+  await page.getByRole("button", { name: "Mostrar resposta e me avaliar" }).click();
+  await expect(page.getByText("Resposta exclusiva do conjunto", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Preciso revisar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Concluir e salvar sessão" })).toBeVisible();
+  // Returning must save the session without requiring a separate completion click.
+  await page.getByRole("button", { name: "← Voltar aos modos" }).click();
+  await page.getByRole("button", { name: "Histórico de revisões", exact: true }).click();
+  const history = page.getByRole("region", { name: "Histórico de revisões" });
+  await expect(history).toContainText("Qual é a resposta exclusiva?");
+  await expect(history).toContainText("Não sei");
+  await page.getByRole("button", { name: /^Revisar cartões errados/ }).click();
+  await page.getByRole("button", { name: "Iniciar sessão" }).click();
+  await expect(page.getByText("Cartão 1 de 1", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Virar cartão" }).click();
+  await page.getByRole("button", { name: "Sei", exact: true }).click();
+  await page.getByRole("button", { name: "Concluir e salvar sessão" }).click();
+  await expect(page.getByText(/Sessão concluída: 1\/1 acertos/)).toBeVisible();
+});
+
+test("permite colar JSON e importar cartões para estudar", async ({ page }) => {
+  await page.getByRole("button", { name: "Importar / exportar" }).click();
+  await page.getByLabel("Formato do texto").selectOption("json");
+  await page
+    .getByLabel("Cartões para importar")
+    .fill(
+      JSON.stringify([
+        { front: "Pergunta JSON", back: "Resposta JSON", collection: "Importação JSON" },
+      ]),
+    );
+  await page.getByRole("button", { name: "Prévia do texto" }).click();
+  await page.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page.getByRole("button", { name: "Importado", exact: true })).toBeDisabled();
+  await page
+    .getByLabel("Conjunto de flashcards")
+    .selectOption({ label: "Importação JSON · 1 cartões · 0% dominado" });
+  await page.getByRole("button", { name: "Estudar: Blocos", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar sessão" }).click();
+  await page.getByLabel("Sua resposta").fill("Errada");
+  await page.getByRole("button", { name: "Conferir localmente" }).click();
+  await page.getByRole("button", { name: "Tentar novamente este cartão" }).click();
+  await page.getByLabel("Sua resposta").fill("Resposta JSON");
+  await page.getByRole("button", { name: "Conferir localmente" }).click();
+  await expect(page.getByText("Resposta correta!", { exact: true })).toBeVisible();
+  await expect(page.getByText("Quebra-cabeça resolvido!", { exact: true })).toBeVisible();
 });

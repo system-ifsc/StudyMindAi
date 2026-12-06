@@ -16,7 +16,7 @@ export function FlashcardSetEditor({
   close,
 }: {
   subjects: Subject[];
-  close: () => void;
+  close: (ids?: string[]) => void;
 }) {
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
@@ -57,7 +57,7 @@ export function FlashcardSetEditor({
         }
         try {
           await save.mutateAsync();
-          close();
+          close(rows.map((row) => row.id));
         } catch (e) {
           setError((e as Error).message);
         }

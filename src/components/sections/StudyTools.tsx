@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { today } from "@/lib/core/dates";
 import {
   studyActions,
-  studyOutputSchema,
+  parseStudyOutput,
   cardDraftSchema,
   type StudyAction,
   type StudyOutput,
@@ -68,6 +68,7 @@ export function StudyTools({
   );
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [generationError, setGenerationError] = useState("");
   const documentId = useRef(crypto.randomUUID());
   const savedCards = useRef(new Set<string>());
   const cardRows = useRef<{ id: string; front: string; back: string }[]>([]);
@@ -85,7 +86,7 @@ export function StudyTools({
   );
   const saveCards = useSave<void>(
     async (repo) => {
-      for (const row of cardRows.current) {
+      for (const [position, row] of cardRows.current.entries()) {
         if (savedCards.current.has(row.id)) continue;
         try {
           // IDs estáveis permitem reconhecer uma gravação cujo retorno se perdeu na rede.
@@ -96,6 +97,7 @@ export function StudyTools({
               ...cardDraftSchema.parse(row),
               subject_id: (subject ?? selected?.subject_id) || null,
               collection: cardCollection,
+              position,
               due_date: today(),
               interval_days: 0,
               ease: 2.5,
@@ -126,6 +128,7 @@ export function StudyTools({
   const saving = doc.isPending || saveCards.isPending || readingFile;
 
   async function generate() {
+    setGenerationError("");
     const currentSource = topicOnly
       ? { material: { name: "Tema de estudo", content: text.trim() } }
       : selected
@@ -146,7 +149,9 @@ export function StudyTools({
         difficulty,
         ...(topicOnly ? { topic: text.trim() } : currentSource),
       })) as { output: unknown };
-      const output = studyOutputSchema.parse(payload.output);
+      const output = parseStudyOutput(JSON.stringify(payload.output), action);
+      if (output.type === "flashcards" && !cardCollection.trim())
+        setCardCollection((topicOnly ? text.trim() : (selected?.name ?? "")).slice(0, 80));
       setResult(output);
       setSource(currentSource);
       setSourceName(sourceLabel);
@@ -173,8 +178,10 @@ export function StudyTools({
           `Conteúdo gerado, mas o salvamento falhou. Use o botão para tentar novamente. ${(error as Error).message}`,
         );
       }
-    } catch {
-      /* A mensagem de erro fica no painel; resultados anteriores continuam acessíveis. */
+    } catch (error) {
+      setGenerationError(
+        (error as Error).message || "Não foi possível gerar os cartões. Tente novamente.",
+      );
     }
   }
   async function save() {
@@ -358,7 +365,7 @@ export function StudyTools({
               </NativeSelect>
             </div>
           )}
-          {!topicOnly && action === "flashcards" && (
+          {action === "flashcards" && (
             <div className="space-y-1.5">
               <Label htmlFor="ai-card-collection">Coleção dos cartões</Label>
               <input
@@ -366,12 +373,12 @@ export function StudyTools({
                 className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
                 value={cardCollection}
                 maxLength={80}
-                disabled={saving || saved || savedCards.current.size > 0}
+                disabled={ai.busy || saving || saved || savedCards.current.size > 0}
                 onChange={(e) => setCardCollection(e.target.value)}
               />
             </div>
           )}
-          {!topicOnly && action === "flashcards" && (
+          {action === "flashcards" && (
             <div className="space-y-1.5">
               <Label htmlFor={`generated-subject-${initialAction}`}>Disciplina dos cartões</Label>
               <NativeSelect
@@ -453,9 +460,9 @@ export function StudyTools({
             ? "Confira o conteúdo gerado antes de começar a estudar."
             : "Materiais: até 60 mil caracteres. Texto colado: até 15 mil, salvo automaticamente. Revise os cartões antes de salvar."}
         </p>
-        {ai.error && (
+        {(generationError || ai.error) && (
           <p role="alert" className="text-sm text-destructive">
-            {ai.error}
+            {generationError || ai.error}
           </p>
         )}
         {result && (

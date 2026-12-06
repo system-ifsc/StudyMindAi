@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRemove, useUpdate } from "@/hooks/use-data";
 import type { Flashcard, Subject } from "@/lib/core/types";
 import {
@@ -17,7 +17,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { FlashcardEditor } from "./FlashcardEditor";
+import { FlashcardEditor, type FlashcardEditorHandle } from "./FlashcardEditor";
 import { FlashcardSetEditor } from "./FlashcardSetEditor";
 import { FlashcardTransfer } from "./FlashcardTransfer";
 
@@ -37,6 +37,17 @@ export function FlashcardLibrary({
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState(false);
   const [editor, setEditor] = useState<Flashcard | "new" | "set" | null>(null);
+  const editorHandle = useRef<FlashcardEditorHandle>(null);
+  const closing = useRef(false);
+  async function requestClose() {
+    if (closing.current) return;
+    closing.current = true;
+    try {
+      if (!editorHandle.current || (await editorHandle.current.prepareClose())) setEditor(null);
+    } finally {
+      closing.current = false;
+    }
+  }
   const [transfer, setTransfer] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -154,7 +165,7 @@ export function FlashcardLibrary({
       <Dialog
         open={editor !== null}
         onOpenChange={(open) => {
-          if (!open) setEditor(null);
+          if (!open) void requestClose();
         }}
       >
         <DialogContent>
@@ -175,6 +186,7 @@ export function FlashcardLibrary({
           ) : (
             editor !== null && (
               <FlashcardEditor
+                ref={editorHandle}
                 key={editor === "new" ? "new" : editor.id}
                 card={editor === "new" ? null : editor}
                 subjects={subjects}

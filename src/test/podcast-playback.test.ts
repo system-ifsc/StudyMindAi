@@ -28,7 +28,7 @@ function wav() {
   v.setUint32(40, 4, true);
   return bytes;
 }
-function setup() {
+function setup(kind: "podcast" | "flashcard" = "podcast") {
   const contexts: { state: string }[] = [];
   const nodes: { playbackRate: { value: number } }[] = [];
   vi.stubGlobal(
@@ -69,7 +69,7 @@ function setup() {
     id: crypto.randomUUID(),
     content: "Tutor: Vamos estudar a estrutura de uma página HTML. ".repeat(60),
   };
-  const hook = renderHook(({ speed }) => usePodcastAudio(episode, speed), {
+  const hook = renderHook(({ speed }) => usePodcastAudio(episode, speed, kind), {
     initialProps: { speed: 1 },
   });
   return { ...hook, network, contexts, episode, nodes };
@@ -201,4 +201,27 @@ it("ajusta a velocidade durante a reprodução sem reiniciar o episódio", async
   expect(nodes[0]!.playbackRate.value).toBe(1.5);
   expect(result.current.playing).toBe(true);
   expect(result.current.position).toBe(0);
+});
+
+it("reproduz a resposta do flashcard pelo endpoint autenticado sem depender de voz nativa", async () => {
+  const { result, network, episode } = setup("flashcard");
+  await act(async () => {
+    await result.current.seek(0);
+  });
+  expect(result.current.playing).toBe(true);
+  const [url, init] = network.mock.calls[0]!;
+  expect(url).toBe("/api/assistant");
+  expect(JSON.parse(init.body as string)).toEqual({
+    action: "flashcard_audio",
+    flashcard_id: episode.id,
+    part: 0,
+  });
+  expect(init.headers).toMatchObject({ Authorization: "Bearer test-bearer" });
+  await act(async () => {
+    result.current.stop();
+    await result.current.seek(0);
+  });
+  expect(
+    network.mock.calls.filter((call) => JSON.parse(call[1].body as string).part === 0),
+  ).toHaveLength(1);
 });

@@ -34,6 +34,7 @@ import type { Grade } from "@/lib/core/srs";
 import { today } from "@/lib/core/dates";
 import type { Flashcard } from "@/lib/core/types";
 import { useStudyAI } from "@/hooks/use-study-ai";
+import { usePodcastAudio } from "@/hooks/use-podcast-audio";
 
 import { modes, modeDetails, type Mode } from "./flashcard-modes";
 export type FlashcardPracticeHandle = { finish: () => Promise<boolean> };
@@ -70,6 +71,11 @@ export function FlashcardPractice({
   const run = useRef({ id: "", start: 0, attempts: 0 });
   const card = queue[index];
   const active = !!queue.length && !finished;
+  const narration = usePodcastAudio(
+    mode === "spell" && active && card ? { id: card.id, content: card.back } : null,
+    1,
+    "flashcard",
+  );
   useEffect(() => {
     onActiveChange?.(active);
     return () => onActiveChange?.(false);
@@ -121,6 +127,7 @@ export function FlashcardPractice({
     completing.current = true;
     try {
       await complete.mutateAsync();
+      narration.stop();
       setFinished(true);
       if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
       return true;
@@ -178,6 +185,7 @@ export function FlashcardPractice({
   }
   function visit(next: number) {
     if (marking.current || ai.busy || complete.isPending) return;
+    narration.stop();
     const previous = marked.current.get(next);
     setIndex(next);
     setAnswer("");
@@ -217,11 +225,27 @@ export function FlashcardPractice({
       setError((e as Error).message);
     }
   }
+  async function speakWithAI() {
+    setError("");
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    try {
+      await narration.toggle();
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  }
   function speak() {
-    if (!card || !("speechSynthesis" in window)) {
+    if (!card) return;
+    if (!("speechSynthesis" in window) || !window.speechSynthesis.getVoices().length) {
+      if (ai.podcastAudio) {
+        void speakWithAI();
+        return;
+      }
       setError("Síntese de voz indisponível neste navegador.");
       return;
     }
+    narration.stop();
+    setError("");
     speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(card.back);
     speech.lang = "pt-BR";
@@ -339,7 +363,30 @@ export function FlashcardPractice({
             </Button>
             {!reviewMode && <FlashcardMedia card={card} audioOnly={mode === "spell"} />}
             {mode === "spell" ? (
-              <Button onClick={speak}>Ouvir palavra ou resposta</Button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={narration.preparing} onClick={speak}>
+                    {narration.preparing ? "Preparando áudio…" : "Ouvir palavra ou resposta"}
+                  </Button>
+                  {ai.podcastAudio && (
+                    <Button
+                      variant="outline"
+                      disabled={narration.preparing}
+                      onClick={() => void speakWithAI()}
+                    >
+                      {narration.playing && !narration.paused
+                        ? "Pausar áudio IA"
+                        : "Ouvir com áudio IA"}
+                    </Button>
+                  )}
+                </div>
+                {ai.podcastAudio && (
+                  <p className="text-xs text-muted-foreground">
+                    Sem voz no dispositivo, use o áudio IA. A primeira geração usa créditos da sua
+                    conta; repetir o mesmo áudio nesta sessão usa o cache.
+                  </p>
+                )}
+              </div>
             ) : (
               <div className="fc-study-card flex items-center justify-center p-8 text-center">
                 <span className="fc-card-side">{reviewMode && flipped ? "Verso" : "Frente"}</span>
@@ -526,7 +573,7 @@ export function FlashcardPractice({
                 role="status"
                 className={`space-y-3 rounded-2xl border p-5 ${result ? "border-primary/20 bg-primary/5" : "border-amber-500/20 bg-amber-500/5"}`}
               >
-                <p>{feedback}</p>
+                <MarkdownContent content={feedback} />
                 <MarkdownContent content={card.back} />
                 {mode === "blocks" && !result && (
                   <Button
@@ -562,9 +609,9 @@ export function FlashcardPractice({
               : "está salvo na sua conta."}
           </p>
         )}
-        {(error || ai.error) && (
+        {(error || narration.error || ai.error) && (
           <p role="alert" className="text-sm text-destructive">
-            {error || ai.error}
+            {error || narration.error || ai.error}
           </p>
         )}
       </div>

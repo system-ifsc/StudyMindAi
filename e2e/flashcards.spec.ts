@@ -125,3 +125,38 @@ test("permite colar JSON e importar cartões para estudar", async ({ page }) => 
   await expect(page.getByText("Resposta correta!", { exact: true })).toBeVisible();
   await expect(page.getByText("Quebra-cabeça resolvido!", { exact: true })).toBeVisible();
 });
+
+test("fechar o editor salva a edição pendente e excluir um conjunto vazio volta a todos os cartões", async ({
+  page,
+}) => {
+  await expect(
+    page.getByRole("button", { name: "Editar cartão", exact: true }).first(),
+  ).toBeVisible();
+  const initial = await page.getByRole("button", { name: "Editar cartão", exact: true }).count();
+  await page.getByRole("button", { name: "Criar conjunto", exact: true }).click();
+  await page.getByLabel("Título do conjunto").fill("Conjunto temporário de regressão");
+  await page.getByLabel("Pergunta 1", { exact: true }).fill("Cartão temporário de regressão");
+  await page.getByLabel("Resposta 1", { exact: true }).fill("Resposta original");
+  await page.getByRole("button", { name: "Pré-visualizar conjunto" }).click();
+  await page.getByRole("button", { name: "Confirmar e salvar conjunto" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const selection = page.getByLabel("Conjunto de flashcards");
+  await selection.selectOption({
+    label: "Conjunto temporário de regressão · 1 cartões · 0% dominado",
+  });
+  await page.getByRole("button", { name: "Editar cartão", exact: true }).click();
+  await page.getByLabel("Verso (resposta)").fill("Alteração salva ao fechar");
+  await page.getByRole("dialog").getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Alteração salva ao fechar", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Excluir cartão", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmar exclusão", exact: true }).click();
+  await expect(selection).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Editar cartão", exact: true })).toHaveCount(
+    initial,
+  );
+  await expect(page.getByText("Nenhum cartão encontrado.", { exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});

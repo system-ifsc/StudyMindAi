@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { auth } from "@/lib/auth/client";
 import { mergePodcastWav, podcastAudioSegments } from "@/lib/core/podcast";
 
-export function usePodcastAudio(episode: { id: string; content: string } | null, rate: number) {
+export function usePodcastAudio(
+  episode: { id: string; content: string } | null,
+  rate: number,
+  kind: "podcast" | "flashcard" = "podcast",
+) {
   const context = useRef<AudioContext | null>(null);
   const source = useRef<AudioBufferSourceNode | null>(null);
   const playbackRate = useRef(rate);
@@ -66,7 +70,7 @@ export function usePodcastAudio(episode: { id: string; content: string } | null,
       buffers.clear();
       requests.clear();
     };
-  }, [episode?.id]);
+  }, [episode?.id, episode?.content, kind]);
   useEffect(
     () => () => {
       void context.current?.close();
@@ -94,7 +98,11 @@ export function usePodcastAudio(episode: { id: string; content: string } | null,
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ action: "podcast_audio", material_id: episode.id, part }),
+        body: JSON.stringify(
+          kind === "flashcard"
+            ? { action: "flashcard_audio", flashcard_id: episode.id, part }
+            : { action: "podcast_audio", material_id: episode.id, part },
+        ),
       });
       if (!response.ok) {
         const payload = await response.json();

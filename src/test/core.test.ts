@@ -2229,7 +2229,14 @@ it("valida formatos e múltiplas fontes do podcast com limites", async () => {
 it("adapta formatos e mantém podcasts com fontes restritos ao material", async () => {
   const { podcastFormats, podcastFormatInstructions } = await import("@/lib/core/podcast");
   const { studyPrompt } = await import("@/lib/core/study-tools");
-  expect(Object.keys(podcastFormats)).toHaveLength(4);
+  expect(Object.keys(podcastFormats)).toEqual([
+    "deep_dive",
+    "brief",
+    "critique",
+    "debate",
+    "questions",
+    "exam",
+  ]);
   expect(podcastFormatInstructions("brief")).toContain("única voz");
   expect(podcastFormatInstructions("debate", "comparar", true)).toContain(
     "não crie falsa equivalência",
@@ -2484,4 +2491,50 @@ it("o histórico mantém todas as revisões e a fila de erros exclui cartões re
   expect(history).toHaveLength(3);
   expect(history[0]).toMatchObject({ cardId: "recovered", grade: 2, on: "2026-12-02" });
   expect(recovered.reviews).toHaveLength(2);
+});
+
+it("aceita fonte de flashcards apenas para podcast e recupera uma seleção removida", async () => {
+  const { generationRequestSchema } = await import("@/lib/core/assistant");
+  const { resolveFlashcardSet } = await import("@/lib/core/flashcards");
+  const id = crypto.randomUUID();
+  expect(
+    generationRequestSchema.safeParse({ action: "generate", tool: "podcast", flashcard_ids: [id] })
+      .success,
+  ).toBe(true);
+  expect(
+    generationRequestSchema.safeParse({ action: "generate", tool: "podcast", flashcard_ids: [] })
+      .success,
+  ).toBe(false);
+  expect(
+    generationRequestSchema.safeParse({
+      action: "generate",
+      tool: "flashcards",
+      flashcard_ids: [id],
+    }).success,
+  ).toBe(false);
+  const card = { ...practiceCard(id), collection: "Conjunto" };
+  const key = JSON.stringify([null, "Conjunto"]);
+  expect(resolveFlashcardSet([card], key)).toBe(key);
+  expect(resolveFlashcardSet([practiceCard("other")], key)).toBe("");
+});
+
+it("preserva episódios antigos e separa a identidade de cada podcast novo", async () => {
+  const { podcastAcademicKey, currentPodcasts, podcastStudyContext } =
+    await import("@/lib/core/podcast");
+  const { demoSeed } = await import("@/lib/repo/demo-seed");
+  const profile = demoSeed().profile;
+  const { scope } = podcastStudyContext(profile);
+  const base = {
+    id: "old",
+    name: "Anterior",
+    content: "Texto",
+    kind: "md" as const,
+    folder: "Podcasts",
+    subject_id: null,
+    academic_key: `${scope}podcast`,
+  };
+  const first = { ...base, id: "one", academic_key: podcastAcademicKey(scope, "one") };
+  const second = { ...base, id: "two", academic_key: podcastAcademicKey(scope, "two") };
+  expect(first.academic_key).not.toBe(second.academic_key);
+  expect(currentPodcasts([base, first, second], profile)).toEqual([base, first, second]);
 });

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { aiProviderConfig } from "./config.server";
 import { assistantRate } from "./assistant-http.server";
 import { reserveUsage, usageConfigured } from "./usage.server";
-import { podcastSpeechPart } from "@/lib/core/podcast";
+import { podcastSpeechPart, podcastAudioSegments } from "@/lib/core/podcast";
+import type { Material } from "@/lib/core/types";
 import type { Repo } from "@/lib/repo/types";
 
 export function podcastAudioConfig() {
@@ -26,14 +27,35 @@ export class PodcastAudioError extends Error {
   }
 }
 const pending = new Map<string, Promise<Blob>>();
+const flashcardCache = new Map<string, Blob>();
 export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _signal: AbortSignal) {
-  const body = z
-    .object({ material_id: z.string().uuid(), part: z.number().int().min(0).max(200) })
-    .parse(raw);
-  const material = await repo.get("materials", body.material_id);
-  if (!material || material.folder !== "Podcasts")
-    throw new Error("Podcast não encontrado nesta conta.");
-  const part = podcastSpeechPart(material.content, body.part);
+  const isFlashcard =
+    !!raw && typeof raw === "object" && "action" in raw && raw.action === "flashcard_audio";
+  let material: Material | undefined;
+  let sourceId: string;
+  let content: string;
+  let part: { text: string; dialogue: boolean } | undefined;
+  if (isFlashcard) {
+    const body = z
+      .object({ flashcard_id: z.string().uuid(), part: z.number().int().min(0).max(200) })
+      .parse(raw);
+    const card = await repo.get("flashcards", body.flashcard_id);
+    if (!card) throw new Error("Cartão não encontrado nesta conta.");
+    sourceId = card.id;
+    content = card.back;
+    const text = podcastAudioSegments(content)[body.part];
+    part = text ? { text, dialogue: false } : undefined;
+  } else {
+    const body = z
+      .object({ material_id: z.string().uuid(), part: z.number().int().min(0).max(200) })
+      .parse(raw);
+    material = (await repo.get("materials", body.material_id)) ?? undefined;
+    if (!material || material.folder !== "Podcasts")
+      throw new Error("Podcast não encontrado nesta conta.");
+    sourceId = material.id;
+    content = material.content;
+    part = podcastSpeechPart(content, body.part) ?? undefined;
+  }
   const text = part?.text;
   if (!text || text.length > 675)
     throw new Error("Trecho de áudio inválido ou longo demais para a narração.");
@@ -50,21 +72,26 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
     )
     .digest("hex");
   const name = `podcast-${hash}.wav`;
-  const files = await repo.list("material_files", { field: "material_id", values: [material.id] });
-  const cached = files.find(
-    (file) => file.material_id === material.id && file.original_name === name,
-  );
+  const cacheKey = `${owner}:${isFlashcard ? "card" : "podcast"}:${sourceId}:${hash}`;
+  const cachedCard = isFlashcard ? flashcardCache.get(cacheKey) : undefined;
+  if (cachedCard) return cachedCard;
+  const files = material
+    ? await repo.list("material_files", { field: "material_id", values: [sourceId] })
+    : [];
+  const cached = files.find((file) => file.material_id === sourceId && file.original_name === name);
   if (cached) return repo.downloadMaterialFile(cached.id);
-  const cacheKey = `${owner}:${material.id}:${hash}`;
   const existing = pending.get(cacheKey);
   if (existing) return existing;
   if (!assistantRate(owner, "chat"))
     throw new Error("Muitas solicitações de áudio. Aguarde um minuto.");
   const work = (async () => {
     const episodeKey = createHash("sha256")
-      .update(JSON.stringify([material.id, material.content, config.model]))
+      .update(JSON.stringify([sourceId, content, config.model]))
       .digest("hex");
-    const finalize = await reserveUsage(owner, `podcast-audio:${episodeKey}`);
+    const finalize = await reserveUsage(
+      owner,
+      `${isFlashcard ? "flashcard" : "podcast"}-audio:${episodeKey}`,
+    );
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent`,
@@ -161,7 +188,11 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
       header.write("data", 36);
       header.writeUInt32LE(pcm.length, 40);
       const file = new File([header, pcm], name, { type: "audio/wav" });
-      await repo.uploadMaterialFile(material.id, file);
+      if (material) await repo.uploadMaterialFile(material.id, file);
+      else {
+        if (flashcardCache.size >= 64) flashcardCache.delete(flashcardCache.keys().next().value!);
+        flashcardCache.set(cacheKey, file);
+      }
       return file;
     } finally {
       await finalize();

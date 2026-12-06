@@ -252,7 +252,12 @@ async function handleAssistantOperation(request: Request) {
       );
     }
   }
-  if (raw && typeof raw === "object" && "action" in raw && raw.action === "podcast_audio") {
+  if (
+    raw &&
+    typeof raw === "object" &&
+    "action" in raw &&
+    (raw.action === "podcast_audio" || raw.action === "flashcard_audio")
+  ) {
     try {
       const audio = await podcastAudio(raw, user.id, repo, request.signal);
       return new Response(audio, {

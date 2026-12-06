@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it } from "vitest";
 import { Flashcards } from "@/components/sections/Flashcards";
@@ -81,4 +81,60 @@ it("registra a sessão ao voltar aos modos depois de responder", async () => {
   expect(
     (await repo.list("study_sessions")).filter((s) => s.title === "Flashcards · Flashcards"),
   ).toHaveLength(1);
+});
+
+async function singleCardLibrary() {
+  const seed = demoSeed();
+  const card = seed.flashcards[0]!;
+  const repo = createMemoryRepo(() => ({ ...seed, flashcards: [card] }));
+  await act(async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DataProvider repo={repo}>
+          <Flashcards />
+        </DataProvider>
+      </QueryClientProvider>,
+    );
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Editar cartão" }));
+  return { repo, card };
+}
+it("salva a última edição ao fechar antes do temporizador automático", async () => {
+  const { repo, card } = await singleCardLibrary();
+  fireEvent.change(screen.getByLabelText("Verso (resposta)"), {
+    target: { value: "Edição imediatamente antes de fechar" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect((await repo.get("flashcards", card.id))?.back).toBe(
+    "Edição imediatamente antes de fechar",
+  );
+});
+it("mantém o editor aberto em falha de gravação e permite repetir o fechamento", async () => {
+  const { repo, card } = await singleCardLibrary();
+  const original = repo.update.bind(repo);
+  let fail = true;
+  repo.update = async (table, id, patch) => {
+    if (fail) throw new Error("Rede temporariamente indisponível");
+    await original(table, id, patch);
+  };
+  fireEvent.change(screen.getByLabelText("Verso (resposta)"), {
+    target: { value: "Correção preservada" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+  await screen.findByText(/Não salvo: Rede temporariamente indisponível/);
+  expect(screen.getByRole("dialog")).toBeVisible();
+  fail = false;
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect((await repo.get("flashcards", card.id))?.back).toBe("Correção preservada");
+});
+it("não descarta um cartão inválido silenciosamente ao fechar", async () => {
+  const { repo, card } = await singleCardLibrary();
+  fireEvent.change(screen.getByLabelText("Verso (resposta)"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+  await screen.findByText(/Corrija os campos ou descarte/);
+  fireEvent.click(screen.getByRole("button", { name: "Descartar alterações pendentes" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect((await repo.get("flashcards", card.id))?.back).toBe(card.back);
 });

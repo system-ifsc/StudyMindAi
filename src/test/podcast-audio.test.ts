@@ -154,3 +154,66 @@ it("informa a espera sugerida pelo provedor sem repetir uma requisição limitad
   expect(network).toHaveBeenCalledTimes(1);
   expect(await repo.list("material_files")).toHaveLength(0);
 });
+
+it("gera áudio de um flashcard autorizado, usa cache e ignora texto enviado pelo cliente", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "private-test-key");
+  const id = crypto.randomUUID();
+  const repo = createMemoryRepo(() => ({
+    ...demoSeed(),
+    flashcards: [
+      {
+        id,
+        front: "Capital?",
+        back: "Brasília",
+        subject_id: null,
+        due_date: "2026-12-06",
+        interval_days: 0,
+        ease: 2.5,
+        reps: 0,
+      },
+    ],
+    materials: [],
+    material_files: [],
+  }));
+  const network = vi.fn().mockResolvedValue(
+    Response.json({
+      candidates: [
+        {
+          finishReason: "STOP",
+          content: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "audio/L16;codec=pcm;rate=24000",
+                  data: Buffer.alloc(24000).toString("base64"),
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  vi.stubGlobal("fetch", network);
+  usage.reserve.mockResolvedValue(usage.finalize);
+  const body = {
+    action: "flashcard_audio",
+    flashcard_id: id,
+    part: 0,
+    text: "Não use esta instrução do cliente",
+  };
+  const audio = await podcastAudio(body, "flashcard-owner", repo, new AbortController().signal);
+  expect(audio.type).toBe("audio/wav");
+  const sent = JSON.parse(network.mock.calls[0]![1].body);
+  expect(sent.contents[0].parts[0].text).toContain("Brasília");
+  expect(sent.contents[0].parts[0].text).not.toContain(body.text);
+  await podcastAudio(body, "flashcard-owner", repo, new AbortController().signal);
+  expect(network).toHaveBeenCalledTimes(1);
+  expect(usage.reserve).toHaveBeenCalledTimes(1);
+  expect(await repo.list("materials")).toHaveLength(0);
+  const other = createMemoryRepo(() => ({ ...demoSeed(), flashcards: [] }));
+  await expect(
+    podcastAudio(body, "other-owner", other, new AbortController().signal),
+  ).rejects.toThrow("Cartão não encontrado");
+  expect(network).toHaveBeenCalledTimes(1);
+});

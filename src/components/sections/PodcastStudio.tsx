@@ -40,6 +40,7 @@ import {
   podcastAudioSegments,
   podcastStudyContext,
   currentPodcasts,
+  podcastAcademicKey,
 } from "@/lib/core/podcast";
 
 import {
@@ -139,7 +140,7 @@ export function PodcastStudio() {
           kind: "md",
           folder: "Podcasts",
           subject_id: null,
-          academic_key: `${context.scope}podcast`,
+          academic_key: podcastAcademicKey(context.scope, row.id),
         });
     },
     { invalidate: ["materials"], success: "Podcast salvo" },

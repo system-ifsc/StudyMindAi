@@ -115,9 +115,17 @@ export const generationRequestSchema = z
     count: z.number().int().min(1).max(20).default(10),
     ...source,
   })
-  .refine((b) => !!b.topic || !!b.material_id || !!b.material || !!b.material_ids?.length, {
-    message: "Informe um tema para estudar.",
-  });
+  .refine(
+    (b) =>
+      !!b.topic ||
+      !!b.material_id ||
+      !!b.material ||
+      !!b.material_ids?.length ||
+      (b.tool === "podcast" && !!b.flashcard_ids?.length),
+    {
+      message: "Informe um tema para estudar.",
+    },
+  );
 export const gradeRequestSchema = z
   .object({
     action: z.literal("grade"),

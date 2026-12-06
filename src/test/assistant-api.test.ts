@@ -383,6 +383,31 @@ describe("API autenticada de estudos", () => {
     expect(JSON.stringify(call.messages)).toContain("não crie falsa equivalência");
     expect(JSON.stringify(call.messages)).toContain("Compare estrutura e apresentação");
   });
+  it("aceita flashcards como fonte de podcast sem exigir tema e valida a propriedade", async () => {
+    mocks.profile.mockResolvedValue({ course: "Biotecnologia" });
+    mocks.list.mockImplementation(async (table) =>
+      table === "flashcards"
+        ? [{ id, front: "Qual gás?", back: "Dióxido de carbono", reviews: [] }]
+        : [],
+    );
+    const response = await handleAssistant(
+      request({
+        action: "generate",
+        tool: "podcast",
+        flashcard_ids: [id],
+        podcast_format: "brief",
+        reading_minutes: 1,
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(mocks.stream.mock.calls[0]![0].messages)).toContain("Dióxido de carbono");
+    mocks.stream.mockClear();
+    const denied = await handleAssistant(
+      request({ action: "generate", tool: "podcast", flashcard_ids: [crypto.randomUUID()] }),
+    );
+    expect(denied.status).toBe(404);
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
   it("recusa fontes de podcast inacessíveis antes de chamar ou cobrar o provedor", async () => {
     mocks.profile.mockResolvedValue({ course: "Informática para Internet" });
     mocks.get.mockResolvedValue(null);

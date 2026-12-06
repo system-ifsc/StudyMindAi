@@ -22,6 +22,13 @@ export const cardOrganizationSchema = z.object({
 });
 export const portableCardSchema = cardDraftSchema.extend(cardOrganizationSchema.shape);
 export type PortableCard = z.infer<typeof portableCardSchema>;
+/** Removed or renamed groups fall back to the same all-cards selection shown by the control. */
+export function resolveFlashcardSet(cards: Flashcard[], selected: string) {
+  return selected &&
+    cards.some((card) => JSON.stringify([card.subject_id, card.collection ?? ""]) === selected)
+    ? selected
+    : "";
+}
 export function normalizeAnswer(text: string) {
   return text
     .normalize("NFD")

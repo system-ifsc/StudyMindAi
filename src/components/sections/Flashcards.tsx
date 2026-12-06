@@ -9,6 +9,7 @@ import { FlashcardSetEditor } from "./FlashcardSetEditor";
 import { StudyTools } from "./StudyTools";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/app/ui";
+import { resolveFlashcardSet } from "@/lib/core/flashcards";
 import { modes } from "./flashcard-modes";
 import type { Mode } from "./flashcard-modes";
 
@@ -22,14 +23,15 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
   const cards = useTable("flashcards");
   const materials = useTable("materials");
   const subjects = useTable("subjects");
+  const activeSet = cards.data ? resolveFlashcardSet(cards.data, selectedSet) : selectedSet;
   const matchingCards =
     cards.data?.filter(
-      (card) => JSON.stringify([card.subject_id, card.collection ?? ""]) === selectedSet,
+      (card) => JSON.stringify([card.subject_id, card.collection ?? ""]) === activeSet,
     ) ?? [];
   const selectedCards =
     createdIds && mode
       ? (cards.data ?? []).filter((card) => createdIds.includes(card.id))
-      : selectedSet
+      : activeSet
         ? matchingCards
         : (cards.data ?? []);
 
@@ -153,7 +155,7 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
           ) : selectedCards.length > 0 ? (
             <FlashcardPractice
               ref={practice}
-              key={`${mode}-${createdIds?.join(",") ?? selectedSet}`}
+              key={`${mode}-${createdIds?.join(",") ?? activeSet}`}
               cards={selectedCards}
               initialMode={mode}
             />
@@ -173,7 +175,7 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
             cards={cards.data ?? []}
             materials={materials.data ?? []}
             subjects={subjects.data ?? []}
-            selectedSet={selectedSet}
+            selectedSet={activeSet}
             onSetChange={chooseSet}
             onMode={(next) => {
               setSource(null);
@@ -189,8 +191,8 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
                 setMode("cards");
               }}
               subjects={subjects.data ?? []}
-              collection={selectedSet ? (matchingCards[0]?.collection ?? "") : ""}
-              subject={selectedSet ? (matchingCards[0]?.subject_id ?? null) : null}
+              collection={activeSet ? (matchingCards[0]?.collection ?? "") : ""}
+              subject={activeSet ? (matchingCards[0]?.subject_id ?? null) : null}
             />
           )}
         </>

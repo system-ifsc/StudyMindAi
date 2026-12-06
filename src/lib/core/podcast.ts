@@ -49,10 +49,17 @@ export function podcastStudyContext(profile?: Profile | null) {
   return { course, phase, subjects, scope };
 }
 
+export function podcastAcademicKey(scope: string | null, id: string) {
+  return scope ? `${scope}podcast|${id}` : undefined;
+}
+
 export function currentPodcasts(materials: Material[], profile?: Profile | null) {
   const { scope } = podcastStudyContext(profile);
   return materials.filter(
-    (m) => m.folder === "Podcasts" && !!scope && m.academic_key === `${scope}podcast`,
+    (m) =>
+      m.folder === "Podcasts" &&
+      !!scope &&
+      (m.academic_key === `${scope}podcast` || m.academic_key === podcastAcademicKey(scope, m.id)),
   );
 }
 

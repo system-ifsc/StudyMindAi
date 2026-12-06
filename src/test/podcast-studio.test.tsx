@@ -303,3 +303,20 @@ it("mostra um caminho para criar o primeiro episódio na biblioteca vazia", asyn
   fireEvent.click(screen.getByRole("button", { name: "Criar meu primeiro episódio" }));
   expect(screen.getByLabelText("Tema do episódio")).toBeVisible();
 });
+
+it("salva mais de um episódio no mesmo curso com identidades distintas", async () => {
+  const repo = setup();
+  await screen.findByText(/Informática para Internet/);
+  fireEvent.change(screen.getByLabelText("Tema do episódio"), { target: { value: "HTML" } });
+  fireEvent.click(screen.getByRole("button", { name: "Criar meu podcast" }));
+  await screen.findByRole("button", { name: "Salvo na biblioteca" });
+  fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+  fireEvent.change(screen.getByLabelText("Tema do episódio"), { target: { value: "CSS" } });
+  fireEvent.click(screen.getByRole("button", { name: "Gerar novo episódio" }));
+  await screen.findByRole("button", { name: "Salvo na biblioteca" });
+  const episodes = (await repo.list("materials")).filter((m) => m.folder === "Podcasts");
+  expect(episodes).toHaveLength(2);
+  expect(new Set(episodes.map((m) => m.academic_key)).size).toBe(2);
+  fireEvent.click(screen.getByRole("button", { name: /^Biblioteca/ }));
+  expect(screen.getAllByRole("button", { name: /HTML.*Abrir episódio/ })).toHaveLength(2);
+});

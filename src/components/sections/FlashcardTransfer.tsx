@@ -16,6 +16,7 @@ export function FlashcardTransfer({
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<(PortableCard & { id: string })[]>([]);
   const [error, setError] = useState("");
+  const [downloadError, setDownloadError] = useState("");
   const [saved, setSaved] = useState(false);
   const [format, setFormat] = useState<"json" | "csv" | "txt">("txt");
   const imported = useRef(new Set<string>());
@@ -49,16 +50,28 @@ export function FlashcardTransfer({
     }
   }
   function download(format: "json" | "csv") {
-    const url = URL.createObjectURL(
-      new Blob([exportCards(cards, format)], {
-        type: format === "json" ? "application/json" : "text/csv;charset=utf-8",
-      }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `flashcards.${format}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setDownloadError("");
+    try {
+      const url = URL.createObjectURL(
+        new Blob([exportCards(cards, format)], {
+          type: format === "json" ? "application/json" : "text/csv;charset=utf-8",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `flashcards.${format}`;
+      document.body.appendChild(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+    } catch {
+      setDownloadError(
+        "Não foi possível exportar os cartões. Verifique se o navegador permite downloads e tente novamente.",
+      );
+    }
   }
   return (
     <div className="space-y-5">
@@ -190,6 +203,11 @@ export function FlashcardTransfer({
         </div>
       </Panel>
       <Panel title="Exportar cartões">
+        {downloadError && (
+          <p role="alert" className="text-sm text-destructive">
+            {downloadError}
+          </p>
+        )}
         <p className="mb-4 text-sm text-muted-foreground">
           Baixe os {cards.length} cartões da seleção. JSON preserva os campos de mídia; CSV pode ser
           aberto em planilhas.

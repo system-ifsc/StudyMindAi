@@ -94,6 +94,10 @@ it.each(["learn", "exam", "write", "spell", "blocks", "blast"] as Mode[])(
   async (mode) => {
     const { repo, cards } = await setup(mode);
     fireEvent.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+    if (mode === "blocks") {
+      fireEvent.click(screen.getByRole("button", { name: /^Selecionar peça 1,/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Linha 1, coluna 1, vazia" }));
+    }
     const current = cards.find((c) => screen.queryByText(c.front));
     const input = screen.queryByRole("textbox", { name: "Sua resposta" });
     if (input) {
@@ -104,7 +108,9 @@ it.each(["learn", "exam", "write", "spell", "blocks", "blast"] as Mode[])(
       expect(current).toBeDefined();
       fireEvent.click(screen.getByRole("button", { name: current!.back }));
     }
-    await screen.findByRole("button", { name: "Próximo cartão" });
+    await screen.findByRole("button", {
+      name: mode === "blocks" ? "Continuar jogando" : "Próximo cartão",
+    });
     expect((await repo.list("flashcards")).flatMap((c) => c.reviews ?? [])).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Encerrar e salvar sessão" }));
     await screen.findByText(/Sessão concluída:/);
@@ -144,19 +150,23 @@ it("permite autoavaliar uma resposta com outras palavras sem IA e sem revisão d
   expect(reviews[0]?.grade).toBe(2);
 });
 
-it("permite continuar Blocos depois de errar sem reiniciar as peças", async () => {
+it("Blocos alterna encaixe e pergunta, preserva o tabuleiro após erro e salva revisões", async () => {
   const { repo, cards } = await setup("blocks");
   fireEvent.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+  expect(screen.queryByText(cards[0]!.front)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Selecionar peça 1,/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Linha 1, coluna 1, vazia" }));
+  const occupied = screen.getAllByRole("button", { name: /ocupada$/ }).length;
+  expect(occupied).toBeGreaterThan(0);
+  expect(screen.getByRole("button", { name: /^Selecionar peça 2,/ })).toBeDisabled();
   const current = cards.find((c) => screen.queryByText(c.front))!;
-  fireEvent.change(screen.getByLabelText("Sua resposta"), { target: { value: "Resposta errada" } });
-  fireEvent.click(screen.getByRole("button", { name: "Conferir localmente" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente este cartão" }));
-  expect(screen.getByText(current.front)).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Sua resposta"), { target: { value: current.back } });
-  fireEvent.click(screen.getByRole("button", { name: "Conferir localmente" }));
-  await screen.findByText("Resposta correta!");
-  expect(screen.getByRole("button", { name: /Peça 1, posição/ })).toBeEnabled();
-  expect((await repo.get("flashcards", current.id))?.reviews).toHaveLength(2);
+  const wrong = cards.find((c) => c.back !== current.back)!;
+  fireEvent.click(screen.getByRole("button", { name: wrong.back }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continuar jogando" }));
+  expect(screen.queryByText(current.front)).not.toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /ocupada$/ })).toHaveLength(occupied);
+  expect(screen.getByRole("button", { name: /^Selecionar peça 2,/ })).toBeEnabled();
+  expect((await repo.get("flashcards", current.id))?.reviews).toHaveLength(1);
 });
 
 it("Soletrar permite se avaliar mesmo sem síntese de voz", async () => {

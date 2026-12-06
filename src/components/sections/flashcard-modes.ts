@@ -36,6 +36,9 @@ export const modeDetails = {
   match: { icon: Link2, description: "Encontre os pares de perguntas e respostas." },
   write: { icon: PencilLine, description: "Digite a resposta antes de conferir." },
   spell: { icon: Volume2, description: "Ouça e escreva a palavra ou a resposta." },
-  blocks: { icon: Puzzle, description: "Acerte respostas e libere peças do quebra-cabeça." },
+  blocks: {
+    icon: Puzzle,
+    description: "Encaixe peças, complete linhas e responda a um flashcard a cada jogada.",
+  },
   blast: { icon: Rocket, description: "Associe conceitos em um cenário espacial." },
 } as const;

@@ -9,6 +9,14 @@ import {
   Check,
   Minus,
 } from "lucide-react";
+import { BlockBoard } from "./BlockBoard";
+import {
+  createBlockGame,
+  placeBlock,
+  hasBlockMove,
+  blockAnswerBonus,
+  type BlockGame,
+} from "@/lib/core/block-game";
 import { MatchingGame } from "./MatchingGame";
 import { FlashcardMedia } from "./FlashcardMedia";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
@@ -23,10 +31,7 @@ import {
   trueFalsePrompt,
   flashcardSessionMinutes,
   sameAnswer,
-  shuffled,
-  swapPuzzle,
   adaptiveRetry,
-  retryPracticeCard,
 } from "@/lib/core/flashcards";
 import { reviewWithHistory } from "@/lib/core/study-workspace";
 import { gradingSchema } from "@/lib/core/study-tools";
@@ -65,8 +70,13 @@ export function FlashcardPractice({
   const [correct, setCorrect] = useState(0);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState("");
-  const [puzzle, setPuzzle] = useState<number[]>([]);
-  const [selectedPiece, setSelectedPiece] = useState<number | null>(null);
+  const [blockGame, setBlockGame] = useState<BlockGame | null>(null);
+  const [blockQuestion, setBlockQuestion] = useState(false);
+  const blockPrompt = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode === "blocks" && blockQuestion)
+      blockPrompt.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [mode, blockQuestion]);
   const [elapsed, setElapsed] = useState(0);
   const run = useRef({ id: "", start: 0, attempts: 0 });
   const card = queue[index];
@@ -144,13 +154,8 @@ export function FlashcardPractice({
     marked.current.clear();
     marking.current = false;
     setQueue(practiceSelection(cards, mode, today(), Date.now()));
-    setPuzzle(
-      shuffled(
-        Array.from({ length: Math.min(9, cards.length) }, (_, i) => i),
-        42,
-      ),
-    );
-    setSelectedPiece(null);
+    setBlockGame(mode === "blocks" ? createBlockGame(Date.now()) : null);
+    setBlockQuestion(false);
     setIndex(0);
     setCorrect(0);
     setAnswer("");
@@ -174,6 +179,7 @@ export function FlashcardPractice({
       marked.current.set(index, { right, feedback: message });
       setFeedback(message);
       if (right) setCorrect((n) => n + 1);
+      if (mode === "blocks") setBlockGame((game) => game && blockAnswerBonus(game, right));
       // Adaptive queue retries missed cards at most twice, preventing an endless session.
       if (mode === "learn") setQueue((q) => adaptiveRetry(q, card, right));
       run.current.attempts++;
@@ -294,43 +300,46 @@ export function FlashcardPractice({
           </>
         )}
         {mode === "match" && <MatchingGame cards={cards} />}
-        {mode === "blocks" && puzzle.length > 0 && (
-          <section className="space-y-2" aria-label="Quebra-cabeça">
-            <p className="text-sm">
-              Cada acerto libera uma peça. Selecione duas peças liberadas para trocar suas posições
-              e ordenar os números.
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {puzzle.map((piece, position) => (
+        {mode === "blocks" && blockGame && active && (
+          <>
+            <BlockBoard
+              game={blockGame}
+              locked={blockQuestion}
+              onPlace={(slot, row, column) => {
+                if (blockQuestion) return;
+                const next = placeBlock(blockGame, slot, row, column);
+                if (next === blockGame) return;
+                setBlockGame(next);
+                setBlockQuestion(true);
+              }}
+            />
+            {!blockQuestion && (
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  key={position}
-                  variant={selectedPiece === position ? "default" : "outline"}
-                  className={`min-h-16 ${piece === position ? "border-primary bg-primary/10" : ""}`}
-                  disabled={piece >= correct}
-                  aria-label={`Peça ${piece + 1}, posição ${position + 1}`}
-                  aria-pressed={selectedPiece === position}
-                  onClick={() => {
-                    if (selectedPiece === null) setSelectedPiece(position);
-                    else {
-                      setPuzzle((p) => swapPuzzle(p, selectedPiece, position, correct));
-                      setSelectedPiece(null);
-                    }
-                  }}
+                  variant="outline"
+                  disabled={complete.isPending || !run.current.attempts}
+                  onClick={() => void finish()}
                 >
-                  {piece < correct ? piece + 1 : "Bloqueada"}
+                  Encerrar e salvar sessão
                 </Button>
-              ))}
-            </div>
-            <p role="status" className="text-sm">
-              {puzzle.every((piece, position) => piece === position) && correct >= puzzle.length
-                ? "Quebra-cabeça resolvido!"
-                : `${Math.min(correct, puzzle.length)}/${puzzle.length} peças liberadas`}
-            </p>
-          </section>
+                {!hasBlockMove(blockGame) && (
+                  <Button
+                    disabled={complete.isPending}
+                    onClick={async () => {
+                      if (await finish()) start();
+                    }}
+                  >
+                    Jogar novamente
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
         )}
-        {active && card && (
+        {active && card && (mode !== "blocks" || blockQuestion) && (
           <>
             <div
+              ref={blockPrompt}
               className="flex flex-wrap items-center justify-between gap-3 text-sm"
               role="status"
             >
@@ -451,7 +460,10 @@ export function FlashcardPractice({
                   </div>
                 )}
               </>
-            ) : (mode === "learn" || mode === "blast" || (mode === "exam" && examKind === 0)) &&
+            ) : (mode === "learn" ||
+                mode === "blocks" ||
+                mode === "blast" ||
+                (mode === "exam" && examKind === 0)) &&
               options.length > 1 ? (
               <div
                 className={`grid gap-3 sm:grid-cols-2 ${mode === "blast" ? "rounded-3xl bg-muted p-5" : ""}`}
@@ -575,27 +587,27 @@ export function FlashcardPractice({
               >
                 <MarkdownContent content={feedback} />
                 <MarkdownContent content={card.back} />
-                {mode === "blocks" && !result && (
-                  <Button
-                    variant="outline"
-                    disabled={complete.isPending}
-                    onClick={() => {
-                      setQueue((q) => retryPracticeCard(q, index));
-                      visit(index + 1);
-                    }}
-                  >
-                    Tentar novamente este cartão
-                  </Button>
-                )}
                 <Button
                   disabled={complete.isPending}
                   onClick={async () => {
-                    if (index + 1 >= queue.length) {
+                    if (mode === "blocks") {
+                      if (index + 1 >= queue.length)
+                        setQueue((q) => [
+                          ...q,
+                          ...practiceSelection(cards, mode, today(), index + 1),
+                        ]);
+                      visit(index + 1);
+                      setBlockQuestion(false);
+                    } else if (index + 1 >= queue.length) {
                       await finish();
                     } else visit(index + 1);
                   }}
                 >
-                  {index + 1 >= queue.length ? "Concluir e salvar sessão" : "Próximo cartão"}
+                  {mode === "blocks"
+                    ? "Continuar jogando"
+                    : index + 1 >= queue.length
+                      ? "Concluir e salvar sessão"
+                      : "Próximo cartão"}
                 </Button>
               </div>
             )}

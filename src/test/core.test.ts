@@ -2584,3 +2584,52 @@ it("usa uma só voz por trecho quando apenas um apresentador fala", async () => 
   expect(part.dialogue).toBe(false);
   expect(part.voice).toBe("Puck");
 });
+it("blocos gera rodadas determinísticas, recusa colisões e repõe três peças após usá-las", async () => {
+  const { createBlockGame, placeBlock, canPlaceBlock, hasBlockMove, blockAnswerBonus } =
+    await import("@/lib/core/block-game");
+  const game = createBlockGame(42);
+  expect(game).toEqual(createBlockGame(42));
+  expect(game.tray).toHaveLength(3);
+  expect(hasBlockMove(game)).toBe(true);
+  expect(canPlaceBlock(game.board, game.tray[0]!, -1, 0)).toBe(false);
+  const next = placeBlock(game, 0, 0, 0);
+  expect(game.board.every((c) => c === 0)).toBe(true);
+  expect(next.moves).toBe(1);
+  expect(next.tray[0]).toBeNull();
+  expect(placeBlock(next, 0, 0, 0)).toBe(next);
+  const single = { cells: [[0, 0]] as const, color: 1 };
+  const fixture = { ...game, tray: [single, null, null] };
+  const dealt = placeBlock(fixture, 0, 0, 0);
+  expect(dealt.tray.every(Boolean)).toBe(true);
+  expect(dealt.seed).not.toBe(fixture.seed);
+  expect(placeBlock(dealt, 1, 0, 0)).toBe(dealt);
+  expect(blockAnswerBonus(next, false)).toBe(next);
+  expect(blockAnswerBonus(next, true).score).toBe(next.score + 10);
+});
+it("blocos elimina linhas e colunas simultaneamente e detecta fim de jogo por formato", async () => {
+  const { createBlockGame, placeBlock, hasBlockMove, canPlaceBlock } =
+    await import("@/lib/core/block-game");
+  const game = createBlockGame(7);
+  game.tray = [{ cells: [[0, 0]], color: 1 }, null, null];
+  for (let i = 1; i < 8; i++) {
+    game.board[i] = 2;
+    game.board[i * 8] = 2;
+  }
+  const next = placeBlock(game, 0, 0, 0);
+  expect(next.lines).toBe(2);
+  expect(next.board.every((c) => c === 0)).toBe(true);
+  expect(next.score).toBe(31);
+  const square = {
+    cells: [
+      [0, 0],
+      [0, 1],
+      [1, 0],
+      [1, 1],
+    ] as const,
+    color: 1,
+  };
+  const board = Array.from({ length: 64 }, (_, i) => (Math.floor(i / 8) + (i % 8)) % 2);
+  expect(hasBlockMove({ ...game, board, tray: [square, null, null] })).toBe(false);
+  expect(canPlaceBlock(Array(64).fill(0), square, 7, 7)).toBe(false);
+  expect(placeBlock(game, 0, 0.5, 0)).toBe(game);
+});

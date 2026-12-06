@@ -23,6 +23,36 @@ test("cards cabem no celular, tablet e desktop", async ({ page }) => {
   }
 });
 
+test("Blocos permite arrastar no desktop e encaixar por toque no celular", async ({
+  page,
+}, info) => {
+  await page.getByRole("button", { name: "Estudar: Blocos", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
+  const piece = page.getByRole("button", { name: /^Selecionar peça 1,/ });
+  const cell = page.getByRole("button", { name: "Linha 1, coluna 1, vazia" });
+  if (info.project.name === "mobile") {
+    await piece.tap();
+    await cell.tap();
+  } else {
+    await piece.scrollIntoViewIfNeeded();
+    const source = (await piece.boundingBox())!;
+    const target = (await cell.boundingBox())!;
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+    await page.mouse.up();
+  }
+  await expect(page.getByText(/Cartão 1 de/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Selecionar peça 2,/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /ocupada$/ }).first()).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page
+    .locator(".block-game")
+    .screenshot({ path: `test-results/block-board-${info.project.name}.png` });
+});
+
 test("podcast abre seu estúdio e funciona no celular sem simular IA", async ({ page }) => {
   await page.getByRole("button", { name: "Criar podcast", exact: true }).click();
   await expect(page.getByLabel("Tema do episódio")).toBeVisible();
@@ -117,13 +147,19 @@ test("permite colar JSON e importar cartões para estudar", async ({ page }) => 
     .selectOption({ label: "Importação JSON · 1 cartões · 0% dominado" });
   await page.getByRole("button", { name: "Estudar: Blocos", exact: true }).click();
   await page.getByRole("button", { name: "Iniciar sessão" }).click();
+  await page.getByRole("button", { name: /^Selecionar peça 1,/ }).click();
+  await page.getByRole("button", { name: "Linha 1, coluna 1, vazia" }).click();
   await page.getByLabel("Sua resposta").fill("Errada");
   await page.getByRole("button", { name: "Conferir localmente" }).click();
-  await page.getByRole("button", { name: "Tentar novamente este cartão" }).click();
+  await page.getByRole("button", { name: "Continuar jogando" }).click();
+  await page.getByRole("button", { name: /^Selecionar peça 2,/ }).click();
+  await page.getByRole("button", { name: "Linha 5, coluna 5, vazia" }).click();
   await page.getByLabel("Sua resposta").fill("Resposta JSON");
   await page.getByRole("button", { name: "Conferir localmente" }).click();
   await expect(page.getByText("Resposta correta!", { exact: true })).toBeVisible();
-  await expect(page.getByText("Quebra-cabeça resolvido!", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar jogando" }).click();
+  await expect(page.getByRole("group", { name: "Tabuleiro 8 por 8" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Selecionar peça 3,/ })).toBeEnabled();
 });
 
 test("fechar o editor salva a edição pendente e excluir um conjunto vazio volta a todos os cartões", async ({

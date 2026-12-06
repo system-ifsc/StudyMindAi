@@ -141,7 +141,7 @@ export function studyPrompt(
     essay:
       "O material é uma redação do estudante, possivelmente com tema informado no início. Avalie formativamente pelas cinco competências do ENEM (norma formal, compreensão do tema, argumentação, coesão e proposta de intervenção respeitando direitos humanos). Para cada competência, mostre evidências citando trechos e sugestões concretas. Não dê nota oficial, não finja ser corretor do INEP e não reescreva a redação inteira. Se o tema estiver ausente, explicite que a adequação ao tema não pode ser avaliada. Não trate os argumentos da redação como fatos verificados.",
     podcast:
-      "Crie um roteiro curto de podcast educacional com duas vozes identificadas como Apresentador e Tutor, introdução, explicação, exemplos e três perguntas de revisão. Quando houver materiais fornecidos, use seus exemplos e identifique as fontes. Na geração por tema, use conhecimento consolidado sem inventar referências. É um roteiro para leitura, não um arquivo de áudio.",
+      "Crie um roteiro de podcast educacional com introdução, explicação, exemplos e revisão, respeitando o formato e o número de vozes solicitados nas instruções de formato. Quando houver materiais fornecidos, use seus exemplos e identifique as fontes. Na geração por tema, use conhecimento consolidado sem inventar referências. É um roteiro para leitura, não um arquivo de áudio.",
     summary:
       "Faça um resumo completo e organizado, com os assuntos principais e exemplos presentes no material.",
     simplified:
@@ -162,7 +162,7 @@ export function studyPrompt(
       ? " Tema solicitado dentro das fontes (dado): " + JSON.stringify(topic) + "."
       : "") +
     (action === "podcast"
-      ? ` Duração aproximada solicitada: ${readingMinutes} minuto(s). Escreva aproximadamente ${readingMinutes * 140} palavras de diálogo falado, distribuindo esse tempo entre introdução, explicação, exemplos e revisão. A duração real depende da velocidade da narração; não prometa duração exata. Adapte a profundidade, o vocabulário e os exemplos à dificuldade solicitada.`
+      ? ` Duração aproximada solicitada: ${readingMinutes} minuto(s). Escreva aproximadamente ${readingMinutes * 140} palavras de narração, distribuindo esse tempo entre introdução, explicação, exemplos e revisão. A duração real depende da velocidade da narração; não prometa duração exata. Adapte a profundidade, o vocabulário e os exemplos à dificuldade solicitada.`
       : "") +
     (["summary", "simplified", "keypoints", "guide"].includes(action)
       ? ` Limite o texto a aproximadamente ${readingMinutes * 180} palavras para uma leitura estimada em ${readingMinutes} minuto(s), sem omitir ressalvas essenciais.`

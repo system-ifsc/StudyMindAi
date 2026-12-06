@@ -2193,7 +2193,7 @@ it("usa duração e dificuldade nas instruções de geração do podcast", async
   for (const minutes of [3, 5, 8]) {
     const prompt = studyPrompt("podcast", 5, minutes, "advanced", "HTML");
     expect(prompt).toContain(`Duração aproximada solicitada: ${minutes} minuto(s)`);
-    expect(prompt).toContain(`${minutes * 140} palavras de diálogo falado`);
+    expect(prompt).toContain(`${minutes * 140} palavras de narração`);
     expect(prompt).toContain("Dificuldade solicitada: avançada");
   }
   expect(studyPrompt("podcast", 5, 3, "simple", "HTML")).toContain(
@@ -2537,4 +2537,30 @@ it("preserva episódios antigos e separa a identidade de cada podcast novo", asy
   const second = { ...base, id: "two", academic_key: podcastAcademicKey(scope, "two") };
   expect(first.academic_key).not.toBe(second.academic_key);
   expect(currentPodcasts([base, first, second], profile)).toEqual([base, first, second]);
+});
+
+it("resumo breve usa uma única voz sem instruções contraditórias", async () => {
+  const { normalizePodcastNarration, podcastFormatInstructions, podcastSpeechPart } =
+    await import("@/lib/core/podcast");
+  const { studyPrompt } = await import("@/lib/core/study-tools");
+  expect(studyPrompt("podcast", 5)).not.toContain("com duas vozes");
+  expect(podcastFormatInstructions("brief")).toContain("Use somente Apresentador");
+  const content = "Apresentador: A luz fornece energia.\nTutor: A clorofila absorve luz.";
+  const brief = normalizePodcastNarration(content, "brief");
+  expect(brief).not.toContain("Tutor:");
+  expect(brief).toContain("A clorofila absorve luz.");
+  expect(podcastSpeechPart(brief, 0)?.dialogue).toBe(false);
+  expect(normalizePodcastNarration(content, "debate")).toBe(content);
+});
+
+it("usa trechos menores para narração e preserva a divisão dos clientes antigos", async () => {
+  const { podcastAudioSegments } = await import("@/lib/core/podcast");
+  const text = "Apresentador: A fotossíntese converte energia luminosa em energia química. ".repeat(
+    40,
+  );
+  const current = podcastAudioSegments(text);
+  const legacy = podcastAudioSegments(text, 660);
+  expect(current.every((part) => part.length <= 380)).toBe(true);
+  expect(current.length).toBeGreaterThan(legacy.length);
+  expect(current.join(" ")).toBe(legacy.join(" "));
 });

@@ -31,6 +31,9 @@ const flashcardCache = new Map<string, Blob>();
 export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _signal: AbortSignal) {
   const isFlashcard =
     !!raw && typeof raw === "object" && "action" in raw && raw.action === "flashcard_audio";
+  // Open tabs from the previous version keep their original part boundaries.
+  const maxCharacters =
+    raw && typeof raw === "object" && "audio_version" in raw && raw.audio_version === 3 ? 380 : 660;
   let material: Material | undefined;
   let sourceId: string;
   let content: string;
@@ -43,7 +46,7 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
     if (!card) throw new Error("Cartão não encontrado nesta conta.");
     sourceId = card.id;
     content = card.back;
-    const text = podcastAudioSegments(content)[body.part];
+    const text = podcastAudioSegments(content, maxCharacters)[body.part];
     part = text ? { text, dialogue: false } : undefined;
   } else {
     const body = z
@@ -54,7 +57,7 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
       throw new Error("Podcast não encontrado nesta conta.");
     sourceId = material.id;
     content = material.content;
-    part = podcastSpeechPart(content, body.part) ?? undefined;
+    part = podcastSpeechPart(content, body.part, maxCharacters) ?? undefined;
   }
   const text = part?.text;
   if (!text || text.length > 675)
@@ -194,6 +197,14 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
         flashcardCache.set(cacheKey, file);
       }
       return file;
+    } catch (cause) {
+      if (cause instanceof Error && ["TimeoutError", "AbortError"].includes(cause.name))
+        throw new PodcastAudioError(
+          "O provedor de áudio demorou para responder. Aguarde alguns segundos e tente ouvir novamente; seu episódio continua salvo.",
+          503,
+          10,
+        );
+      throw cause;
     } finally {
       await finalize();
     }

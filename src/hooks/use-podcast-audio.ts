@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { auth } from "@/lib/auth/client";
-import { mergePodcastWav, podcastAudioSegments } from "@/lib/core/podcast";
+import { mergePodcastWav, podcastAudioSegments, PODCAST_AUDIO_VERSION } from "@/lib/core/podcast";
 
 export function usePodcastAudio(
   episode: { id: string; content: string } | null,
@@ -100,8 +100,18 @@ export function usePodcastAudio(
         },
         body: JSON.stringify(
           kind === "flashcard"
-            ? { action: "flashcard_audio", flashcard_id: episode.id, part }
-            : { action: "podcast_audio", material_id: episode.id, part },
+            ? {
+                action: "flashcard_audio",
+                flashcard_id: episode.id,
+                part,
+                audio_version: PODCAST_AUDIO_VERSION,
+              }
+            : {
+                action: "podcast_audio",
+                material_id: episode.id,
+                part,
+                audio_version: PODCAST_AUDIO_VERSION,
+              },
         ),
       });
       if (!response.ok) {

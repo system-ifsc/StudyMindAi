@@ -217,3 +217,30 @@ it("gera áudio de um flashcard autorizado, usa cache e ignora texto enviado pel
   ).rejects.toThrow("Cartão não encontrado");
   expect(network).toHaveBeenCalledTimes(1);
 });
+
+it("explica em português quando o provedor de áudio excede o tempo de espera", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "private-test-key");
+  const repo = createMemoryRepo(() => ({ ...demoSeed(), materials: [], material_files: [] }));
+  const id = crypto.randomUUID();
+  await repo.insert("materials", {
+    id,
+    kind: "md",
+    name: "Teste",
+    content: "Apresentador: Teste de áudio.",
+    folder: "Podcasts",
+  });
+  usage.reserve.mockResolvedValue(usage.finalize);
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError")));
+  await expect(
+    podcastAudio(
+      { material_id: id, part: 0, audio_version: 3 },
+      "timeout-owner",
+      repo,
+      new AbortController().signal,
+    ),
+  ).rejects.toMatchObject({
+    status: 503,
+    message: expect.stringContaining("demorou para responder"),
+  });
+  expect(usage.finalize).toHaveBeenCalledTimes(1);
+});

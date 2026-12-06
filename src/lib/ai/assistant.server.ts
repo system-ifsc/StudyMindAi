@@ -5,6 +5,7 @@ import {
   flashcardPodcastSource,
   podcastFormatInstructions,
   podcastStudyContext,
+  normalizePodcastNarration,
 } from "@/lib/core/podcast";
 import { detectKind } from "@/lib/core/files";
 import { selectedEducationCourse, educationAllowsCourse } from "@/lib/core/education";
@@ -597,7 +598,10 @@ async function handleAssistantOperation(request: Request) {
       instructions:
         SYSTEM +
         (body.action === "generate" && body.tool === "podcast"
-          ? body.material_id || body.material || body.material_ids?.length
+          ? body.material_id ||
+            body.material ||
+            body.material_ids?.length ||
+            body.flashcard_ids?.length
             ? " O podcast deve usar exclusivamente os materiais selecionados como base factual. O curso e período adaptam a linguagem, sem restringir a análise das fontes. Não complete lacunas com conhecimento externo. Identifique as fontes por nome e separe conclusões e limitações."
             : " O podcast deve respeitar estritamente o curso, o período e a disciplina do perfil autenticado informados no contexto. O tema digitado não pode mudar esse escopo. Não gere episódios sobre assuntos incompatíveis; oriente o estudante a escolher um conteúdo do período. Não invente disciplinas nem ementas."
           : "") +
@@ -705,6 +709,8 @@ async function handleAssistantOperation(request: Request) {
     if (body.action === "generate") {
       try {
         const output = parseStudyOutput(text, body.tool);
+        if (body.tool === "podcast" && output.type === "text")
+          output.content = normalizePodcastNarration(output.content, body.podcast_format);
         if (
           output.type === "text" &&
           documents.some((d) => /\[\d{2,}:\d{2}:\d{2}\]/.test(d.content))

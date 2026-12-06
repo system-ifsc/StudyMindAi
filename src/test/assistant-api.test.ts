@@ -400,6 +400,9 @@ describe("API autenticada de estudos", () => {
       }),
     );
     expect(response.status).toBe(200);
+    expect(mocks.stream.mock.calls[0]![0].instructions).toContain(
+      "exclusivamente os materiais selecionados",
+    );
     expect(JSON.stringify(mocks.stream.mock.calls[0]![0].messages)).toContain("Dióxido de carbono");
     mocks.stream.mockClear();
     const denied = await handleAssistant(

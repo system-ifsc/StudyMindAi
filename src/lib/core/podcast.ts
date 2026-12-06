@@ -74,11 +74,12 @@ export function flashcardPodcastSource(cards: Flashcard[]) {
 }
 
 /** Bound speech requests to keep audio below the hosting response size limit. */
-export function podcastAudioSegments(markdown: string): string[] {
+export const PODCAST_AUDIO_VERSION = 3;
+export function podcastAudioSegments(markdown: string, maxCharacters = 380): string[] {
   const result: string[] = [];
   for (const part of podcastSegments(markdown)) {
     const previous = result.at(-1);
-    if (previous && previous.length + part.length + 1 <= 660)
+    if (previous && previous.length + part.length + 1 <= maxCharacters)
       result[result.length - 1] = previous + " " + part;
     else result.push(part);
   }
@@ -164,10 +165,17 @@ export const podcastFormats = {
   },
 } as const;
 export type PodcastFormat = keyof typeof podcastFormats;
+/** Speaker labels are presentation; a brief always uses one narrator without changing its facts. */
+export function normalizePodcastNarration(content: string, format: PodcastFormat) {
+  return format === "brief" ? content.replace(/\bTutor\s*:/g, "Apresentador:") : content;
+}
 export function podcastFormatInstructions(format: PodcastFormat, focus = "", hasSources = false) {
   return (
     podcastFormats[format].instruction +
-    " Use exatamente os nomes Apresentador e Tutor no início de cada fala. Não use nomes de pessoas reais nem atribua a elas falas inventadas." +
+    (format === "brief"
+      ? " Use somente Apresentador no início de cada fala. Não escreva falas do Tutor."
+      : " Use exatamente os nomes Apresentador e Tutor no início de cada fala.") +
+    " Não use nomes de pessoas reais nem atribua a elas falas inventadas." +
     (hasSources
       ? " Use exclusivamente as fontes selecionadas como base factual. Identifique as fontes pelo nome nas explicações e reconheça lacunas; não complete fatos ausentes com conhecimento externo."
       : " Na ausência de fontes, informe que o episódio foi criado a partir do tema com conhecimento geral.") +
@@ -179,8 +187,8 @@ export function podcastFormatInstructions(format: PodcastFormat, focus = "", has
 }
 
 /** Restore the speaker when a bounded audio chunk starts in the middle of a turn. */
-export function podcastSpeechPart(markdown: string, index: number) {
-  const parts = podcastAudioSegments(markdown);
+export function podcastSpeechPart(markdown: string, index: number, maxCharacters = 380) {
+  const parts = podcastAudioSegments(markdown, maxCharacters);
   const text = parts[index];
   if (!text) return null;
   const clean = podcastSegments(markdown).join(" ");

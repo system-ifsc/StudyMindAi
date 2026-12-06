@@ -32,12 +32,13 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
   const isFlashcard =
     !!raw && typeof raw === "object" && "action" in raw && raw.action === "flashcard_audio";
   // Open tabs from the previous version keep their original part boundaries.
-  const maxCharacters =
-    raw && typeof raw === "object" && "audio_version" in raw && raw.audio_version === 3 ? 380 : 660;
+  const version =
+    raw && typeof raw === "object" && "audio_version" in raw ? raw.audio_version : undefined;
+  const maxCharacters = version === 4 ? 120 : version === 3 ? 380 : 660;
   let material: Material | undefined;
   let sourceId: string;
   let content: string;
-  let part: { text: string; dialogue: boolean } | undefined;
+  let part: { text: string; dialogue: boolean; voice?: "Kore" | "Puck" } | undefined;
   if (isFlashcard) {
     const body = z
       .object({ flashcard_id: z.string().uuid(), part: z.number().int().min(0).max(200) })
@@ -50,7 +51,7 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
     part = text ? { text, dialogue: false } : undefined;
   } else {
     const body = z
-      .object({ material_id: z.string().uuid(), part: z.number().int().min(0).max(200) })
+      .object({ material_id: z.string().uuid(), part: z.number().int().min(0).max(1000) })
       .parse(raw);
     material = (await repo.get("materials", body.material_id)) ?? undefined;
     if (!material || material.folder !== "Podcasts")
@@ -69,7 +70,7 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
       JSON.stringify({
         text,
         model: config.model,
-        voices: part?.dialogue ? ["Kore", "Puck"] : ["Kore"],
+        voices: part?.dialogue ? ["Kore", "Puck"] : [part?.voice ?? "Kore"],
         version: 2,
       }),
     )
@@ -132,7 +133,7 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
                       ],
                     },
                   }
-                : { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
+                : { voiceConfig: { prebuiltVoiceConfig: { voiceName: part?.voice ?? "Kore" } } },
             },
           }),
         },

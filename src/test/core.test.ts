@@ -2560,7 +2560,18 @@ it("usa trechos menores para narração e preserva a divisão dos clientes antig
   );
   const current = podcastAudioSegments(text);
   const legacy = podcastAudioSegments(text, 660);
-  expect(current.every((part) => part.length <= 380)).toBe(true);
+  expect(current.every((part) => part.length <= 120)).toBe(true);
   expect(current.length).toBeGreaterThan(legacy.length);
   expect(current.join(" ")).toBe(legacy.join(" "));
+});
+
+it("usa uma só voz por trecho quando apenas um apresentador fala", async () => {
+  const { podcastSpeechPart } = await import("@/lib/core/podcast");
+  const text =
+    "Apresentador: Introdução. Tutor: " +
+    "A clorofila absorve luz e permite a fotossíntese. ".repeat(25);
+  const part = podcastSpeechPart(text, 2)!;
+  expect(part.text).toMatch(/^Tutor:/);
+  expect(part.dialogue).toBe(false);
+  expect(part.voice).toBe("Puck");
 });

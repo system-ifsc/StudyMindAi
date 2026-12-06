@@ -3,7 +3,7 @@ import { academicCourseName, phaseSubjects } from "./academic";
 import { selectedEducationCourse, schoolSubjects, educationScopeKey } from "./education";
 
 /** Short utterances avoid browser speech engines cutting off long scripts. */
-export function podcastSegments(markdown: string): string[] {
+export function podcastSegments(markdown: string, maxCharacters = 220): string[] {
   const text = markdown
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/^\s*#{1,6}\s+/gm, "")
@@ -16,7 +16,7 @@ export function podcastSegments(markdown: string): string[] {
   const segments: string[] = [];
   let current = "";
   for (const word of words) {
-    if (current && current.length + word.length + 1 > 220) {
+    if (current && current.length + word.length + 1 > maxCharacters) {
       segments.push(current);
       current = "";
     }
@@ -74,10 +74,10 @@ export function flashcardPodcastSource(cards: Flashcard[]) {
 }
 
 /** Bound speech requests to keep audio below the hosting response size limit. */
-export const PODCAST_AUDIO_VERSION = 3;
-export function podcastAudioSegments(markdown: string, maxCharacters = 380): string[] {
+export const PODCAST_AUDIO_VERSION = 4;
+export function podcastAudioSegments(markdown: string, maxCharacters = 120): string[] {
   const result: string[] = [];
-  for (const part of podcastSegments(markdown)) {
+  for (const part of podcastSegments(markdown, Math.min(220, maxCharacters))) {
     const previous = result.at(-1);
     if (previous && previous.length + part.length + 1 <= maxCharacters)
       result[result.length - 1] = previous + " " + part;
@@ -187,14 +187,16 @@ export function podcastFormatInstructions(format: PodcastFormat, focus = "", has
 }
 
 /** Restore the speaker when a bounded audio chunk starts in the middle of a turn. */
-export function podcastSpeechPart(markdown: string, index: number, maxCharacters = 380) {
+export function podcastSpeechPart(markdown: string, index: number, maxCharacters = 120) {
   const parts = podcastAudioSegments(markdown, maxCharacters);
   const text = parts[index];
   if (!text) return null;
   const clean = podcastSegments(markdown).join(" ");
-  const dialogue = /Apresentador:/i.test(clean) && /Tutor:/i.test(clean);
   const preceding = parts.slice(0, index).join(" ");
   const previousSpeaker = [...preceding.matchAll(/(Apresentador|Tutor):/gi)].at(-1)?.[1];
   const speaker = previousSpeaker?.toLowerCase() === "tutor" ? "Tutor" : "Apresentador";
-  return { text: /^(Apresentador|Tutor):/i.test(text) ? text : `${speaker}: ${text}`, dialogue };
+  const spoken = /^(Apresentador|Tutor):/i.test(text) ? text : `${speaker}: ${text}`;
+  const dialogue = /Apresentador:/i.test(spoken) && /Tutor:/i.test(spoken);
+  const voice = /^Tutor:/i.test(spoken) ? ("Puck" as const) : ("Kore" as const);
+  return { text: spoken, dialogue, voice };
 }

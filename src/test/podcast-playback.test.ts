@@ -215,7 +215,7 @@ it("reproduz a resposta do flashcard pelo endpoint autenticado sem depender de v
     action: "flashcard_audio",
     flashcard_id: episode.id,
     part: 0,
-    audio_version: 3,
+    audio_version: 4,
   });
   expect(init.headers).toMatchObject({ Authorization: "Bearer test-bearer" });
   await act(async () => {

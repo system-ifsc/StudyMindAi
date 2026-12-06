@@ -101,7 +101,8 @@ export function createCreditsRepo(owner: string): Credits {
           const state = balance(now);
           if (!canSpendCredit(state.balance, state.daily, dailyCap ?? Infinity))
             throw new Error("USAGE_LIMIT");
-          const bonus = state.balance.planRemaining === 0 ? 1 : 0;
+          const bonus =
+            state.balance.planRemaining === 0 || state.daily >= (dailyCap ?? Infinity) ? 1 : 0;
           if (bonus)
             db.prepare(
               "UPDATE account_credit_wallets SET balance=balance-1 WHERE owner=? AND balance>0",

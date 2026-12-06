@@ -68,5 +68,8 @@ export function creditBalance(
 /** Each user-triggered AI operation costs one credit, regardless of provider tokens or chunks. */
 export const AI_OPERATION_CREDITS = 1;
 export function canSpendCredit(balance: CreditBalance, dailyUsed: number, dailyLimit: number) {
-  return balance.remaining >= AI_OPERATION_CREDITS && dailyUsed < dailyLimit;
+  return (
+    balance.remaining >= AI_OPERATION_CREDITS &&
+    (dailyUsed < dailyLimit || (balance.bonusRemaining ?? 0) >= AI_OPERATION_CREDITS)
+  );
 }

@@ -114,3 +114,15 @@ it("usa a franquia antes dos extras, impede saldo negativo e preserva extras ent
   vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
   expect(await repo.balance()).toMatchObject({ used: 0, bonusRemaining: 8, remaining: 208 });
 });
+
+it("usa créditos concedidos após atingir o limite diário e cobra só uma vez", async () => {
+  vi.stubEnv("AI_DAILY_REQUEST_LIMIT", "1");
+  const repo = createCreditsRepo(owner);
+  await reserveUsage(owner);
+  await repo.grant(190, randomUUID());
+  expect(await repo.balance()).toMatchObject({ bonusRemaining: 190, planRemaining: 14 });
+  await withUsageOperation(async () => {
+    await Promise.all([reserveUsage(owner), reserveUsage(owner)]);
+  });
+  expect(await repo.balance()).toMatchObject({ bonusRemaining: 189, planRemaining: 14, used: 2 });
+});

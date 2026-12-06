@@ -23,8 +23,8 @@ const desired = {
     (process.env.AI_BASE_URL?.includes("generativelanguage.googleapis.com")
       ? process.env.AI_MODEL
       : undefined),
-  AI_DAILY_REQUEST_LIMIT: process.env.AI_DAILY_REQUEST_LIMIT || "20",
-  AI_MONTHLY_REQUEST_LIMIT: process.env.AI_MONTHLY_REQUEST_LIMIT || "200",
+  AI_DAILY_REQUEST_LIMIT: process.env.AI_DAILY_REQUEST_LIMIT || "",
+  AI_MONTHLY_REQUEST_LIMIT: process.env.AI_MONTHLY_REQUEST_LIMIT || "",
 };
 const mandatory = [
   "VITE_SUPABASE_URL",

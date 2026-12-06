@@ -2413,6 +2413,12 @@ describe("créditos mensais por plano", () => {
     expect(canSpendCredit(creditBalance("free", 15, now), 0, 20)).toBe(false);
     expect(canSpendCredit(creditBalance("premium", 0, now), 3, 3)).toBe(false);
   });
+  it("permite gastar saldo concedido mesmo após o limite diário do plano", () => {
+    expect(canSpendCredit(creditBalance("free", 25, now, undefined, 190, 10), 20, 20)).toBe(true);
+    expect(canSpendCredit(creditBalance("free", 25, now, undefined, 0, 10), 20, 20)).toBe(false);
+    expect(canSpendCredit(creditBalance("premium", 1, now, undefined, 1), 20, 20)).toBe(true);
+    expect(canSpendCredit(creditBalance("premium", 1, now), 20, 20)).toBe(false);
+  });
   it("renova no mês UTC, inclusive na virada do ano, sem acumular saldo", () => {
     expect(creditBalance("free", 0, now).renewsAt).toBe("2027-01-01T00:00:00.000Z");
     expect(creditPeriod(new Date("2027-01-01T00:00:00Z")).month).toBe(

@@ -1,3 +1,4 @@
+import bonusDailySchema from "../../supabase/migrations/202612060001_bonus_credit_daily_limit.sql?raw";
 import grantSchema from "../../supabase/migrations/202612050002_admin_credit_grants.sql?raw";
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
@@ -22,6 +23,7 @@ it("migra créditos cloud sem apagar o histórico e protege planos e saldo contr
     await db.query("SELECT reserve_ai_usage($1,$2,1)", [id, request]);
     await db.exec(creditSchema);
     await db.exec(grantSchema);
+    await db.exec(bonusDailySchema);
     const result = await db.transaction(async (tx) => {
       await tx.exec("SET LOCAL ROLE service_role");
       await tx.query("INSERT INTO account_plans(user_id,plan) VALUES($1,'premium')", [id]);
@@ -67,6 +69,47 @@ it("migra créditos cloud sem apagar o histórico e protege planos e saldo contr
         }),
       ).rejects.toThrow(/permission denied/i);
     }
+  } finally {
+    await db.close();
+  }
+}, 30000);
+
+it("créditos administrativos ultrapassam o limite diário, com reserva idempotente e isolada", async () => {
+  const db = new PGlite();
+  const id = crypto.randomUUID(),
+    other = crypto.randomUUID();
+  try {
+    await db.exec(
+      "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY);",
+    );
+    await db.exec(usageSchema);
+    await db.exec(creditSchema);
+    await db.exec(grantSchema);
+    await db.exec(bonusDailySchema);
+    await db.query("INSERT INTO auth.users(id) VALUES($1),($2)", [id, other]);
+    await db.query("SELECT reserve_ai_credit($1,$2,15,1)", [id, crypto.randomUUID()]);
+    await expect(
+      db.query("SELECT reserve_ai_credit($1,$2,15,1)", [id, crypto.randomUUID()]),
+    ).rejects.toThrow("usage limit exceeded");
+    await db.query("SELECT grant_ai_credits($1,$2,190)", [id, crypto.randomUUID()]);
+    const request = crypto.randomUUID();
+    await db.query("SELECT reserve_ai_credit($1,$2,15,1)", [id, request]);
+    await db.query("SELECT reserve_ai_credit($1,$2,15,1)", [id, request]);
+    const totals = await db.query<{ totals: unknown }>("SELECT ai_credit_totals($1) AS totals", [
+      id,
+    ]);
+    expect(totals.rows[0]?.totals).toEqual({ used: 2, bonus: 189, bonus_used: 1 });
+    expect(
+      (await db.query<{ totals: unknown }>("SELECT ai_credit_totals($1) AS totals", [other]))
+        .rows[0]?.totals,
+    ).toEqual({ used: 0, bonus: 0, bonus_used: 0 });
+    await db.query(
+      "INSERT INTO ai_usage_limits(user_id,daily_units,monthly_units,enabled) VALUES($1,1,15,false)",
+      [id],
+    );
+    await expect(
+      db.query("SELECT reserve_ai_credit($1,$2,15,1)", [id, crypto.randomUUID()]),
+    ).rejects.toThrow("usage disabled");
   } finally {
     await db.close();
   }

@@ -25,6 +25,12 @@ gradle -PstudyMindServerUrl=https://estudos.seudominio.com lintDebug assembleDeb
 
 O APK fica em `app/build/outputs/apk/debug/app-debug.apk`. Para criar um Gradle Wrapper local com o Gradle instalado, execute `gradle wrapper --gradle-version 8.11.1`. Depois é possível abrir esta pasta no Android Studio e executar no emulador ou celular.
 
+## Recuperação da abertura (1.0.4)
+
+A versão 1.0.4 (código 5) evita reutilizar o cache HTTP antigo do WebView. Se a página não terminar de inicializar em 25 segundos, tenta uma única recarga limpando apenas o cache, sem remover cookies ou armazenamento da conta. Se a tentativa também falhar, mostra controles para tentar novamente, abrir o site no navegador ou atualizar o provedor WebView pela Play Store. Erros HTTP da página principal e encerramento do renderizador também recebem uma tela de recuperação.
+
+Esta proteção roda no Android, inclusive quando o JavaScript da plataforma não inicializa. É necessário gerar e instalar o novo APK; publicar apenas o site não altera o código nativo já instalado. Não é preciso apagar os dados do aplicativo. A compatibilidade com um WebView desatualizado depende da atualização desse componente no aparelho.
+
 ## Escopo e validação no aparelho
 
 A versão 1.0.3 (código 4) declara a permissão `CAMERA` no Android e solicita a autorização do sistema ao abrir a câmera no assistente. Assim, a câmera também fica disponível nas permissões do aplicativo. O WebView libera apenas vídeo para a origem HTTPS configurada, após autorização do Android; pedidos de outras origens e de microfone são recusados. Solicitações pendentes são descartadas ao navegar, cancelar ou destruir a tela. Atualizar apenas o site não corrige a permissão de um APK anterior: é necessário instalar este novo APK.

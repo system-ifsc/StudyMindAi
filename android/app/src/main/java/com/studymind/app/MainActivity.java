@@ -10,6 +10,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -23,6 +25,9 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceResponse;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebSettings;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -39,6 +44,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest cameraRequest;
     private boolean cameraPermissionPending;
+    private final Handler startupHandler = new Handler(Looper.getMainLooper());
+    private Runnable startupCheck;
+    private LinearLayout connectionMessage;
+    private boolean recoveredStartup;
+    private int navigationId;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -121,6 +131,8 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(SHELL_COLOR);
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
         web.getSettings().setJavaScriptEnabled(true);
+        // Revalidate the installed client's files instead of reusing an old HTML shell.
+        web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
@@ -130,6 +142,22 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 denyCameraRequest();
+                watchStartup();
+            }
+
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                    WebResourceResponse response) {
+                if (request.isForMainFrame()) showConnectionError();
+            }
+
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                cancelStartupCheck();
+                denyCameraRequest();
+                root.removeView(view);
+                if (web == view) web = null;
+                view.destroy();
+                showConnectionError();
+                return true;
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -191,25 +219,85 @@ public class MainActivity extends Activity {
             }
         });
         if (state == null || web.restoreState(state) == null) web.loadUrl(server + "/");
+        watchStartup();
+    }
+
+    private void cancelStartupCheck() {
+        if (startupCheck != null) startupHandler.removeCallbacks(startupCheck);
+        startupCheck = null;
+    }
+
+    private void watchStartup() {
+        cancelStartupCheck();
+        final int currentNavigation = ++navigationId;
+        startupCheck = () -> {
+            if (web == null || connectionMessage != null) return;
+            final WebView current = web;
+            // A frozen renderer may never invoke evaluateJavascript's callback.
+            startupCheck = () -> {
+                if (currentNavigation == navigationId) recoverStartup();
+            };
+            startupHandler.postDelayed(startupCheck, 5000);
+            current.evaluateJavascript(
+                    "(function(){return document.readyState === 'complete'"
+                    + " && !document.querySelector('.startup-screen')"
+                    + " && !document.querySelector('[aria-busy=\"true\"][inert]');})()",
+                    ready -> {
+                        if (currentNavigation != navigationId || web != current) return;
+                        cancelStartupCheck();
+                        if (!"true".equals(ready)) recoverStartup();
+                    });
+        };
+        startupHandler.postDelayed(startupCheck, 25000);
+    }
+
+    private void recoverStartup() {
+        cancelStartupCheck();
+        if (web == null) { showConnectionError(); return; }
+        if (!recoveredStartup) {
+            recoveredStartup = true;
+            // Cache only: keep cookies, the signed-in account and local storage intact.
+            web.stopLoading();
+            web.clearCache(true);
+            web.loadUrl(server + "/?android_recovery=1");
+        } else showConnectionError();
     }
 
     private void showConnectionError() {
-        web.setVisibility(android.view.View.GONE);
+        cancelStartupCheck();
+        navigationId++;
+        if (connectionMessage != null) return;
+        if (web != null) { web.stopLoading(); web.setVisibility(View.GONE); }
         LinearLayout message = new LinearLayout(this);
+        connectionMessage = message;
         message.setOrientation(LinearLayout.VERTICAL);
         message.setPadding(dp(24), dp(48), dp(24), dp(24));
         TextView title = new TextView(this);
-        title.setText("Não foi possível conectar ao StudyMind");
+        title.setText("Não foi possível abrir o StudyMind");
+        title.setTextColor(Color.WHITE);
         title.setTextSize(22);
         message.addView(title);
         TextView detail = new TextView(this);
-        detail.setText("Verifique sua conexão e tente novamente.");
+        detail.setText("Verifique a conexão. Se o site abre normalmente, atualize o Android System WebView e o Chrome na Play Store e tente novamente.");
+        detail.setTextColor(Color.LTGRAY);
         message.addView(detail);
         message.addView(button("Tentar novamente", () -> {
             root.removeView(message);
-            web.setVisibility(android.view.View.VISIBLE);
-            web.loadUrl(server + "/");
+            connectionMessage = null;
+            recoveredStartup = false;
+            if (web == null) showApp(null);
+            else {
+                web.setVisibility(View.VISIBLE);
+                web.clearCache(true);
+                web.loadUrl(server + "/");
+            }
         }));
+        message.addView(button("Abrir no navegador", () -> openExternal(server)));
+        android.content.pm.PackageInfo provider = WebView.getCurrentWebViewPackage();
+        if (provider != null) {
+            message.addView(button("Atualizar componente do app", () -> openExternal(
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + provider.packageName))));
+        }
         root.addView(message);
     }
 
@@ -288,6 +376,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        cancelStartupCheck();
         denyCameraRequest();
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         if (web != null) web.destroy();

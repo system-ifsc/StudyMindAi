@@ -184,21 +184,22 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
               setMode(next);
             }}
             onPodcast={() => setPodcastOpen(true)}
-          />
-          {!cards.isPending && !cards.error && (
-            <FlashcardLibrary
-              cards={selectedCards}
-              allCards={cards.data ?? []}
-              onReviewMissed={(ids) => {
-                setCreatedIds(ids);
-                setMode("cards");
-              }}
-              subjects={subjects.data ?? []}
-              collection={activeSet ? (matchingCards[0]?.collection ?? "") : ""}
-              onSetChange={chooseSet}
-              subject={activeSet ? (matchingCards[0]?.subject_id ?? null) : null}
-            />
-          )}
+          >
+            {!cards.isPending && !cards.error && (
+              <FlashcardLibrary
+                cards={selectedCards}
+                allCards={cards.data ?? []}
+                onReviewMissed={(ids) => {
+                  setCreatedIds(ids);
+                  setMode("cards");
+                }}
+                subjects={subjects.data ?? []}
+                collection={activeSet ? (matchingCards[0]?.collection ?? "") : ""}
+                onSetChange={chooseSet}
+                subject={activeSet ? (matchingCards[0]?.subject_id ?? null) : null}
+              />
+            )}
+          </FlashcardHub>
         </>
       )}
     </div>

@@ -35,11 +35,13 @@ test("organiza cartões em conjuntos e mantém a criação no conjunto escolhido
 });
 
 test("cards cabem no celular, tablet e desktop", async ({ page }) => {
+  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).waitFor();
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `test-results/flashcards-layout-${width}.png` });
   }
 });
 

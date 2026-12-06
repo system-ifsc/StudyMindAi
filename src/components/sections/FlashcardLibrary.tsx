@@ -1,3 +1,16 @@
+import {
+  Plus,
+  Eye,
+  FolderPlus,
+  Download,
+  History,
+  Star,
+  Pencil,
+  Trash2,
+  FolderOpen,
+  CheckSquare,
+  RotateCcw,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { useRemove, useUpdate, useSave } from "@/hooks/use-data";
 import type { Flashcard, Subject } from "@/lib/core/types";
@@ -47,6 +60,7 @@ export function FlashcardLibrary({
   const [moveError, setMoveError] = useState("");
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [editor, setEditor] = useState<Flashcard | "new" | "set" | null>(null);
   const editorHandle = useRef<FlashcardEditorHandle>(null);
   const closing = useRef(false);
@@ -88,34 +102,51 @@ export function FlashcardLibrary({
   const missed = missedFlashcards(cards);
   const stats = flashcardStats(cards);
   return (
-    <Panel title="Meus cartões">
-      <p className="mb-4 text-sm text-muted-foreground">
+    <Panel title="Meus cartões" className="fc-library">
+      <p className="fc-library-context">
         {collection
-          ? `Adicionando cartões ao conjunto: ${collection}.`
-          : "Escolha um conjunto para adicionar cartões ao mesmo conteúdo, ou crie um conjunto para um novo assunto."}
+          ? "Adicione, revise ou organize os cartões deste conjunto."
+          : "Seus conjuntos, perguntas e respostas em um só lugar."}
       </p>
-      <div className="flex flex-wrap gap-2 mb-4">
-        <Button onClick={() => setEditor("new")}>Adicionar cartão</Button>
+      <div className="fc-library-toolbar">
+        <Button onClick={() => setEditor("new")}>
+          <Plus aria-hidden />
+          Adicionar cartão
+        </Button>
         <Button variant="outline" onClick={() => setEditor("set")}>
+          <FolderPlus aria-hidden />
           Criar conjunto
         </Button>
-        <Button variant="outline" aria-expanded={transfer} onClick={() => setTransfer((v) => !v)}>
-          Importar / exportar
+        <Button
+          variant="ghost"
+          className="fc-icon-action"
+          aria-label="Importar / exportar"
+          title="Importar / exportar"
+          aria-expanded={transfer}
+          onClick={() => setTransfer((v) => !v)}
+        >
+          <Download aria-hidden />
         </Button>
         <Button
           variant="outline"
+          className="fc-icon-action"
+          aria-label="Histórico de revisões"
+          title="Histórico de revisões"
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen((v) => !v)}
         >
-          Histórico de revisões
+          <History aria-hidden />
         </Button>
         {onReviewMissed && (
           <Button
             variant="outline"
             disabled={!missed.length}
+            className="fc-review-errors"
+            aria-label={`Revisar cartões errados (${missed.length})`}
             onClick={() => onReviewMissed(missed.map((card) => card.id))}
           >
-            Revisar cartões errados ({missed.length})
+            <RotateCcw aria-hidden />
+            Revisar erros ({missed.length})
           </Button>
         )}
       </div>
@@ -142,7 +173,7 @@ export function FlashcardLibrary({
           )}
         </section>
       )}
-      <div className="my-4 flex flex-wrap gap-2">
+      <div className="fc-library-search">
         <Input
           aria-label="Buscar cartões"
           placeholder="Buscar pergunta, resposta ou pasta"
@@ -150,20 +181,22 @@ export function FlashcardLibrary({
           onChange={(e) => setQuery(e.target.value)}
         />
         <Button variant="outline" aria-pressed={favorites} onClick={() => setFavorites((v) => !v)}>
+          <Star aria-hidden />
           Somente favoritos
         </Button>
       </div>
-      <p className="mb-3 text-sm text-muted-foreground">
-        {visible.length} cartões em {groups.length} conjunto(s). Cada conjunto mantém seu conteúdo
-        separado.
+      <p className="fc-library-count">
+        {visible.length} cartões · {groups.length} {groups.length === 1 ? "conjunto" : "conjuntos"}
       </p>
       <Button
         variant="outline"
-        className="mb-3"
+        className="fc-select-all"
+        aria-label={selected.length ? "Limpar seleção" : "Selecionar cartões visíveis"}
         disabled={!visible.length}
         onClick={() => setSelectedIds(selected.length ? [] : visible.map((card) => card.id))}
       >
-        {selected.length ? "Limpar seleção" : "Selecionar cartões visíveis"}
+        <CheckSquare aria-hidden />
+        {selected.length ? "Limpar seleção" : "Selecionar"}
       </Button>
       {selected.length > 0 && (
         <section
@@ -212,30 +245,38 @@ export function FlashcardLibrary({
           {moveError && <p role="alert">{moveError}</p>}
         </section>
       )}
-      <div className="max-h-[36rem] space-y-5 overflow-y-auto">
+      <div className="fc-collection-list">
         {groups.map((group) => (
           <section
             key={group.key}
             aria-label={`Conjunto: ${group.name}`}
-            className="rounded-2xl border p-3"
+            className="fc-collection-group"
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div className="fc-collection-heading">
+              <FolderOpen aria-hidden />
               <div>
                 <h3 className="font-semibold">{group.name}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {group.subject} · {group.cards.length} cartões
+                  {group.subject !== "Sem disciplina" && group.subject !== group.name
+                    ? `${group.subject} · `
+                    : ""}
+                  {group.cards.length} {group.cards.length === 1 ? "cartão" : "cartões"}
                 </p>
               </div>
               {onSetChange && groups.length > 1 && (
-                <Button variant="outline" onClick={() => onSetChange(group.key)}>
-                  Abrir conjunto {group.name}
+                <Button
+                  variant="outline"
+                  aria-label={`Abrir conjunto ${group.name}`}
+                  onClick={() => onSetChange(group.key)}
+                >
+                  Abrir
                 </Button>
               )}
             </div>
-            <ul className="space-y-3">
+            <ul className="fc-card-list">
               {group.cards.map((card) => (
-                <li key={card.id} className="rounded-xl border p-3 space-y-2">
-                  <label className="flex items-start gap-2 text-sm">
+                <li key={card.id} className="fc-library-row">
+                  <label className="fc-row-selection">
                     <input
                       type="checkbox"
                       aria-label={`Selecionar cartão: ${card.front}`}
@@ -247,26 +288,58 @@ export function FlashcardLibrary({
                         )
                       }
                     />
-                    Selecionar
                   </label>
-                  {card.folder && (
-                    <p className="text-xs text-muted-foreground">Pasta: {card.folder}</p>
-                  )}
-                  <p className="font-medium">{card.front}</p>
-                  <p>{card.back}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => setEditor(card)}>
-                      Editar cartão
+                  <div className="fc-row-content">
+                    {card.folder && (
+                      <p className="text-xs text-muted-foreground">Pasta: {card.folder}</p>
+                    )}
+                    <p className="font-medium">{card.front}</p>
+                    <p
+                      className={`fc-answer-preview ${expanded.includes(card.id) ? "fc-answer-expanded" : ""}`}
+                    >
+                      {card.back}
+                    </p>
+                  </div>
+                  <div className="fc-row-actions">
+                    <Button
+                      variant="ghost"
+                      aria-label={
+                        expanded.includes(card.id) ? "Recolher resposta" : "Ver resposta completa"
+                      }
+                      title={
+                        expanded.includes(card.id) ? "Recolher resposta" : "Ver resposta completa"
+                      }
+                      aria-expanded={expanded.includes(card.id)}
+                      onClick={() =>
+                        setExpanded((ids) =>
+                          ids.includes(card.id)
+                            ? ids.filter((id) => id !== card.id)
+                            : [...ids, card.id],
+                        )
+                      }
+                    >
+                      <Eye aria-hidden />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      aria-label="Editar cartão"
+                      title="Editar cartão"
+                      onClick={() => setEditor(card)}
+                    >
+                      <Pencil aria-hidden />
                     </Button>
                     <Button
                       variant="outline"
+                      className="fc-icon-action"
+                      aria-label={card.favorite ? "Remover favorito" : "Favoritar"}
+                      title={card.favorite ? "Remover favorito" : "Favoritar"}
                       aria-pressed={!!card.favorite}
                       disabled={update.isPending}
                       onClick={() =>
                         update.mutate({ id: card.id, patch: { favorite: !card.favorite } })
                       }
                     >
-                      {card.favorite ? "Remover favorito" : "Favoritar"}
+                      <Star aria-hidden fill={card.favorite ? "currentColor" : "none"} />
                     </Button>
                     {deleting === card.id ? (
                       <>
@@ -288,8 +361,13 @@ export function FlashcardLibrary({
                         </Button>
                       </>
                     ) : (
-                      <Button variant="ghost" onClick={() => setDeleting(card.id)}>
-                        Excluir cartão
+                      <Button
+                        variant="ghost"
+                        aria-label="Excluir cartão"
+                        title="Excluir cartão"
+                        onClick={() => setDeleting(card.id)}
+                      >
+                        <Trash2 aria-hidden />
                       </Button>
                     )}
                   </div>

@@ -2,14 +2,14 @@ import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useTable } from "@/hooks/use-data";
 import { FlashcardHub } from "./FlashcardHub";
-import { FlashcardLibrary } from "./FlashcardLibrary";
 import { FlashcardPractice, type FlashcardPracticeHandle } from "./FlashcardPractice";
 import { PodcastStudio } from "./PodcastStudio";
 import { FlashcardSetEditor } from "./FlashcardSetEditor";
 import { StudyTools } from "./StudyTools";
 import { Button } from "@/components/ui/button";
-import { Panel } from "@/components/app/ui";
-import { resolveFlashcardSet } from "@/lib/core/flashcards";
+import { NativeSelect, Panel } from "@/components/app/ui";
+import { today } from "@/lib/core/dates";
+import { flashcardCollections, resolveFlashcardSet } from "@/lib/core/flashcards";
 import { modes } from "./flashcard-modes";
 import type { Mode } from "./flashcard-modes";
 
@@ -88,6 +88,26 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
             Modo de estudo
           </h2>
           <Panel title={`Conteúdo para ${modes[mode]}`}>
+            <label htmlFor="practice-flashcard-set" className="mb-4 block space-y-2 text-sm">
+              <span>Conjunto de flashcards</span>
+              <NativeSelect
+                id="practice-flashcard-set"
+                value={activeSet}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  void leavePractice(() => chooseSet(value));
+                }}
+              >
+                <option value="">Todos os cartões ({cards.data?.length ?? 0})</option>
+                {flashcardCollections(cards.data ?? [], subjects.data ?? [], today()).map(
+                  (group) => (
+                    <option key={group.key} value={group.key}>
+                      {group.name} · {group.cards.length} cartões
+                    </option>
+                  ),
+                )}
+              </NativeSelect>
+            </label>
             <p className="mb-3 text-sm text-muted-foreground">
               {selectedCards.length
                 ? `${selectedCards.length} cartões disponíveis. Você também pode criar outro conjunto.`
@@ -179,21 +199,6 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
             }}
             onPodcast={() => setPodcastOpen(true)}
           />
-          {!cards.isPending && !cards.error && (
-            <FlashcardLibrary
-              cards={selectedCards}
-              allCards={cards.data ?? []}
-              selectedSet={activeSet}
-              onReviewMissed={(ids) => {
-                setCreatedIds(ids);
-                setMode("cards");
-              }}
-              subjects={subjects.data ?? []}
-              collection={activeSet ? (matchingCards[0]?.collection ?? "") : ""}
-              onSetChange={chooseSet}
-              subject={activeSet ? (matchingCards[0]?.subject_id ?? null) : null}
-            />
-          )}
         </>
       )}
     </div>

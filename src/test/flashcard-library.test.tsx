@@ -2,11 +2,34 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it } from "vitest";
 import { Flashcards } from "@/components/sections/Flashcards";
-import { DataProvider } from "@/hooks/use-data";
+import { useState } from "react";
+import { FlashcardLibrary } from "@/components/sections/FlashcardLibrary";
+import { DataProvider, useTable } from "@/hooks/use-data";
 import { createMemoryRepo } from "@/lib/repo/memory";
 import { demoSeed } from "@/lib/repo/demo-seed";
 
-// Exercise the real Repo contract and query invalidation through the whole screen.
+// Exercise the reusable library directly; it is no longer part of the flashcards home.
+function LibraryScreen() {
+  const cards = useTable("flashcards");
+  const subjects = useTable("subjects");
+  const [selected, setSelected] = useState("");
+  if (cards.isPending || subjects.isPending) return <p>Carregando…</p>;
+  const all = cards.data ?? [];
+  const visible = selected
+    ? all.filter((card) => JSON.stringify([card.subject_id, card.collection ?? ""]) === selected)
+    : all;
+  return (
+    <FlashcardLibrary
+      cards={visible}
+      allCards={all}
+      selectedSet={selected}
+      onSetChange={setSelected}
+      subjects={subjects.data ?? []}
+      collection={selected ? (visible[0]?.collection ?? "") : ""}
+      subject={selected ? (visible[0]?.subject_id ?? null) : null}
+    />
+  );
+}
 afterEach(cleanup);
 it("separa conjuntos e move apenas os cartões selecionados sem perder revisões", async () => {
   const seed = demoSeed();
@@ -16,7 +39,7 @@ it("separa conjuntos e move apenas os cartões selecionados sem perder revisões
   render(
     <QueryClientProvider client={new QueryClient()}>
       <DataProvider repo={repo}>
-        <Flashcards />
+        <LibraryScreen />
       </DataProvider>
     </QueryClientProvider>,
   );
@@ -45,7 +68,7 @@ it(
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <DataProvider repo={repo}>
-          <Flashcards />
+          <LibraryScreen />
         </DataProvider>
       </QueryClientProvider>,
     );
@@ -118,7 +141,7 @@ async function singleCardLibrary() {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <DataProvider repo={repo}>
-          <Flashcards />
+          <LibraryScreen />
         </DataProvider>
       </QueryClientProvider>,
     );

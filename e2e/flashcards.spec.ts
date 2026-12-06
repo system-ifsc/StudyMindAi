@@ -14,22 +14,16 @@ test("todos os modos abrem a prática sem exigir IA", async ({ page }) => {
   }
 });
 
-test("organiza cartões em conjuntos e mantém a criação no conjunto escolhido", async ({ page }) => {
-  const checkbox = page.getByRole("checkbox", { name: /^Selecionar cartão:/ }).first();
-  await checkbox.check();
-  await page.getByLabel("Nome do conjunto de destino").fill("Organização de teste");
-  await page.getByRole("button", { name: "Mover cartões selecionados", exact: true }).click();
-  await expect(
-    page.getByRole("region", { name: "Conjunto: Organização de teste", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Abrir conjunto Organização de teste", exact: true })
-    .click();
-  await expect(page.getByRole("checkbox", { name: /^Selecionar cartão:/ })).toHaveCount(1);
-  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).click();
-  await expect(page.getByLabel("Coleção", { exact: true })).toHaveValue("Organização de teste");
-  await page.getByRole("button", { name: "Fechar", exact: true }).click();
+test("a página inicial mostra podcast e modos sem a biblioteca removida", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Criar podcast", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meus cartões", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Adicionar cartão", exact: true })).toHaveCount(0);
+  await expect(page.getByText(/O planejador de revisão é determinístico/)).toHaveCount(0);
   await page.getByRole("button", { name: "Estudar: Flashcards", exact: true }).click();
+  const select = page.getByLabel("Conjunto de flashcards");
+  const value = await select.locator("option").nth(1).getAttribute("value");
+  await select.selectOption(value!);
+  await expect(select).toHaveValue(value!);
   await page.getByRole("button", { name: "Iniciar sessão", exact: true }).click();
   await expect(page.getByText("Cartão 1 de 1", { exact: true })).toBeVisible();
 });
@@ -90,35 +84,6 @@ test("podcast abre seu estúdio e funciona no celular sem simular IA", async ({ 
   await expect(page.getByRole("button", { name: "Criar podcast", exact: true })).toBeVisible();
 });
 
-test("biblioteca cria, edita, importa, exporta e exclui sem perder a seleção", async ({ page }) => {
-  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).click();
-  await page.getByLabel("Frente (pergunta)").fill("Pergunta navegador");
-  await page.getByLabel("Verso (resposta)").fill("Resposta navegador");
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByRole("textbox", { name: "Buscar cartões" }).fill("Pergunta navegador");
-  const row = page.getByRole("listitem").filter({ hasText: "Pergunta navegador" });
-  await row.getByRole("button", { name: "Editar cartão" }).click();
-  await page.getByLabel("Verso (resposta)").fill("Resposta atualizada");
-  await page.getByRole("button", { name: "Atualizar", exact: true }).click();
-  await expect(row).toContainText("Resposta atualizada");
-  await row.getByRole("button", { name: "Favoritar", exact: true }).click();
-  await expect(row.getByRole("button", { name: "Remover favorito" })).toBeVisible();
-  await page.getByRole("button", { name: "Importar / exportar" }).click();
-  await page.getByLabel("Cartões para importar").fill("Importação navegador\tResposta importada");
-  await page.getByRole("button", { name: "Prévia do texto" }).click();
-  await page.getByRole("button", { name: "Confirmar importação" }).click();
-  await expect(page.getByRole("button", { name: "Importado", exact: true })).toBeDisabled();
-  const downloadEvent = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar JSON" }).click();
-  expect((await downloadEvent).suggestedFilename()).toBe("flashcards.json");
-  await row.getByRole("button", { name: "Excluir cartão", exact: true }).click();
-  await row.getByRole("button", { name: "Confirmar exclusão" }).click();
-  await expect(row).toHaveCount(0);
-  await page.getByRole("textbox", { name: "Buscar cartões" }).fill("Importação navegador");
-  await expect(page.getByText("Resposta importada", { exact: true }).last()).toBeVisible();
-});
-
 test("cria um conjunto no modo, estuda apenas seus cartões e retoma os erros", async ({ page }) => {
   await page.getByRole("button", { name: "Estudar: Escrever", exact: true }).click();
   await page.getByRole("button", { name: "Criar conjunto manualmente" }).click();
@@ -136,83 +101,11 @@ test("cria um conjunto no modo, estuda apenas seus cartões e retoma os erros", 
   await expect(page.getByRole("button", { name: "Concluir e salvar sessão" })).toBeVisible();
   // Returning must save the session without requiring a separate completion click.
   await page.getByRole("button", { name: "← Voltar aos modos" }).click();
-  await page.getByRole("button", { name: "Histórico de revisões", exact: true }).click();
-  const history = page.getByRole("region", { name: "Histórico de revisões" });
-  await expect(history).toContainText("Qual é a resposta exclusiva?");
-  await expect(history).toContainText("Não sei");
-  await page.getByRole("button", { name: /^Revisar cartões errados/ }).click();
+  await page.getByRole("button", { name: "Estudar: Flashcards", exact: true }).click();
   await page.getByRole("button", { name: "Iniciar sessão" }).click();
   await expect(page.getByText("Cartão 1 de 1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Virar cartão" }).click();
   await page.getByRole("button", { name: "Sei", exact: true }).click();
   await page.getByRole("button", { name: "Concluir e salvar sessão" }).click();
   await expect(page.getByText(/Sessão concluída: 1\/1 acertos/)).toBeVisible();
-});
-
-test("permite colar JSON e importar cartões para estudar", async ({ page }) => {
-  await page.getByRole("button", { name: "Importar / exportar" }).click();
-  await page.getByLabel("Formato do texto").selectOption("json");
-  await page
-    .getByLabel("Cartões para importar")
-    .fill(
-      JSON.stringify([
-        { front: "Pergunta JSON", back: "Resposta JSON", collection: "Importação JSON" },
-      ]),
-    );
-  await page.getByRole("button", { name: "Prévia do texto" }).click();
-  await page.getByRole("button", { name: "Confirmar importação" }).click();
-  await expect(page.getByRole("button", { name: "Importado", exact: true })).toBeDisabled();
-  await page
-    .getByLabel("Conjunto de flashcards")
-    .selectOption({ label: "Importação JSON · 1 cartões · 0% dominado" });
-  await page.getByRole("button", { name: "Estudar: Blocos", exact: true }).click();
-  await page.getByRole("button", { name: "Iniciar sessão" }).click();
-  await page.getByRole("button", { name: /^Selecionar peça 1,/ }).click();
-  await page.getByRole("button", { name: "Linha 1, coluna 1, vazia" }).click();
-  await page.getByLabel("Sua resposta").fill("Errada");
-  await page.getByRole("button", { name: "Conferir localmente" }).click();
-  await page.getByRole("button", { name: "Continuar jogando" }).click();
-  await page.getByRole("button", { name: /^Selecionar peça 2,/ }).click();
-  await page.getByRole("button", { name: "Linha 5, coluna 5, vazia" }).click();
-  await page.getByLabel("Sua resposta").fill("Resposta JSON");
-  await page.getByRole("button", { name: "Conferir localmente" }).click();
-  await expect(page.getByText("Resposta correta!", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Continuar jogando" }).click();
-  await expect(page.getByRole("group", { name: "Tabuleiro 8 por 8" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Selecionar peça 3,/ })).toBeEnabled();
-});
-
-test("fechar o editor salva a edição pendente e excluir um conjunto vazio volta a todos os cartões", async ({
-  page,
-}) => {
-  await expect(
-    page.getByRole("button", { name: "Editar cartão", exact: true }).first(),
-  ).toBeVisible();
-  const initial = await page.getByRole("button", { name: "Editar cartão", exact: true }).count();
-  await page.getByRole("button", { name: "Criar conjunto", exact: true }).click();
-  await page.getByLabel("Título do conjunto").fill("Conjunto temporário de regressão");
-  await page.getByLabel("Pergunta 1", { exact: true }).fill("Cartão temporário de regressão");
-  await page.getByLabel("Resposta 1", { exact: true }).fill("Resposta original");
-  await page.getByRole("button", { name: "Pré-visualizar conjunto" }).click();
-  await page.getByRole("button", { name: "Confirmar e salvar conjunto" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  const selection = page.getByLabel("Conjunto de flashcards");
-  await selection.selectOption({
-    label: "Conjunto temporário de regressão · 1 cartões · 0% dominado",
-  });
-  await page.getByRole("button", { name: "Editar cartão", exact: true }).click();
-  await page.getByLabel("Verso (resposta)").fill("Alteração salva ao fechar");
-  await page.getByRole("dialog").getByRole("button", { name: "Fechar", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByText("Alteração salva ao fechar", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Excluir cartão", exact: true }).click();
-  await page.getByRole("button", { name: "Confirmar exclusão", exact: true }).click();
-  await expect(selection).toHaveValue("");
-  await expect(page.getByRole("button", { name: "Editar cartão", exact: true })).toHaveCount(
-    initial,
-  );
-  await expect(page.getByText("Nenhum cartão encontrado.", { exact: true })).toBeHidden();
-  await page.getByRole("button", { name: "Adicionar cartão", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Fechar", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
 });

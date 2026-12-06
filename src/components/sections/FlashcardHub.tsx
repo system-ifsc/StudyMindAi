@@ -1,4 +1,4 @@
-import { ArrowRight, Headphones, Target } from "lucide-react";
+import { ArrowRight, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { modes, modeDetails, type Mode } from "./flashcard-modes";
 
@@ -56,10 +56,6 @@ export function FlashcardHub({
           })}
         </div>
       </section>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Target className="size-4" aria-hidden /> O planejador de revisão é determinístico e salva
-        seu progresso por cartão.
-      </div>
     </div>
   );
 }

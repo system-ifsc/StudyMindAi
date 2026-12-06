@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, Headphones, Sparkles, Target } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, BookOpen, Headphones, Sparkles, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, Panel } from "@/components/app/ui";
@@ -11,13 +11,12 @@ import { modes, modeDetails, type Mode } from "./flashcard-modes";
 
 export function FlashcardHub({
   cards,
-  materials: _materials,
+  materials,
   subjects,
   selectedSet,
   onSetChange,
   onMode,
   onPodcast,
-  children,
 }: {
   cards: Flashcard[];
   materials: Material[];
@@ -26,7 +25,6 @@ export function FlashcardHub({
   onSetChange: (value: string) => void;
   onMode: (mode: Mode) => void;
   onPodcast: () => void;
-  children?: ReactNode;
 }) {
   const [aiOpen, setAiOpen] = useState(false);
   const collections = useMemo(
@@ -39,7 +37,7 @@ export function FlashcardHub({
 
   return (
     <div className="fc-hub space-y-6">
-      <Panel title="Seu conteúdo" className="fc-content-picker">
+      <Panel title="Escolha seu conteúdo">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div className="space-y-2">
             <Label htmlFor="flashcard-set">Conjunto de flashcards</Label>
@@ -68,11 +66,14 @@ export function FlashcardHub({
           <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
             <span className="rounded-full bg-primary/10 px-3 py-1">{stats.studied} estudados</span>
             <span className="rounded-full bg-primary/10 px-3 py-1">{stats.mastery}% domínio</span>
-            <Button disabled={!cards.length} onClick={() => onMode("cards")}>
-              Estudar conjunto <ArrowRight aria-hidden />
-            </Button>
           </div>
         </div>
+        {materials.length > 0 && (
+          <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+            <BookOpen className="size-4" aria-hidden />
+            {materials.length} material(is) disponível(is) para gerar novos cartões com IA.
+          </p>
+        )}
       </Panel>
 
       {aiOpen ? (
@@ -91,35 +92,31 @@ export function FlashcardHub({
         </Panel>
       ) : (
         <>
-          <div className="fc-quick-create">
-            <div className="fc-quick-create-copy">
-              <Sparkles aria-hidden />
-              <div>
-                <strong>Um novo assunto?</strong>
-                <span>Crie um conjunto a partir de um tema ou material.</span>
+          <section className="fc-create-section" aria-labelledby="fc-create-title">
+            <div className="fc-create-panel">
+              <Headphones className="fc-feature-icon" aria-hidden />
+              <h2 id="fc-create-title">Aprenda ouvindo</h2>
+              <p>Escolha um tema. A IA prepara seu podcast de estudo.</p>
+              <div className="fc-create-art fc-podcast-art" aria-hidden="true">
+                <Headphones className="fc-podcast-symbol" />
               </div>
-            </div>
-            <div className="fc-quick-create-actions">
-              <Button variant="outline" onClick={() => setAiOpen(true)}>
-                <Sparkles aria-hidden />
-                Criar com IA
+              <Button className="fc-create-button" onClick={onPodcast}>
+                Criar podcast
               </Button>
-              <section aria-label="Aprenda ouvindo">
-                <Button variant="ghost" onClick={onPodcast}>
-                  <Headphones aria-hidden />
-                  Criar podcast
-                </Button>
-              </section>
             </div>
+          </section>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
+            <div>
+              <p className="font-semibold">Quer estudar um material novo?</p>
+              <p className="text-sm text-muted-foreground">
+                Gere cartões revisáveis a partir de um material ou tema.
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => setAiOpen(true)}>
+              <Sparkles className="size-4" aria-hidden /> Criar com IA
+            </Button>
           </div>
-          {children}
-          <section className="fc-study-modes" aria-label="Modos de estudo">
-            <div className="fc-section-heading">
-              <div>
-                <h2>Escolha como estudar</h2>
-                <p>Pratique com os cartões do conjunto selecionado.</p>
-              </div>
-            </div>
+          <section aria-label="Modos de estudo">
             <div className="fc-home-mode-grid">
               {Object.entries(modes).map(([value, title]) => {
                 const mode = value as Mode;
@@ -133,6 +130,11 @@ export function FlashcardHub({
                     <Icon className="fc-feature-icon" aria-hidden />
                     <h3 id={`fc-home-${mode}`}>{title}</h3>
                     <p>{description}</p>
+                    <div className="fc-mode-art" aria-hidden="true">
+                      <span />
+                      <Icon />
+                      <span />
+                    </div>
                     <Button
                       className="fc-create-button"
                       onClick={() => onMode(mode)}
@@ -146,7 +148,7 @@ export function FlashcardHub({
               })}
             </div>
           </section>
-          <div className="fc-deterministic-note flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Target className="size-4" aria-hidden /> O planejador de revisão é determinístico e
             salva seu progresso por cartão.
           </div>

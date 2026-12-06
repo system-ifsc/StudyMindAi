@@ -43,10 +43,17 @@ export function StartupScreen({ children }: { children: ReactNode }) {
   const [register] = useState(() => (delta: number) => setBlockers((count) => count + delta));
   const [documentReady, setDocumentReady] = useState(false);
   const [minimumElapsed, setMinimumElapsed] = useState(false);
+  const [deadlineElapsed, setDeadlineElapsed] = useState(false);
   const [phase, setPhase] = useState<"loading" | "leaving" | "done">("loading");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setMinimumElapsed(true), 5000);
+    const timer = window.setTimeout(() => setMinimumElapsed(true), 800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // The splash is decorative: slow requests must never hide the app or its errors forever.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDeadlineElapsed(true), 8000);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -63,16 +70,13 @@ export function StartupScreen({ children }: { children: ReactNode }) {
     if (
       phase !== "loading" ||
       !minimumElapsed ||
-      !documentReady ||
-      routing ||
-      pending ||
-      blockers > 0
+      (!deadlineElapsed && (!documentReady || routing || pending || blockers > 0))
     )
       return;
     // A quiet interval allows newly mounted sections to register their queries.
     const timer = window.setTimeout(() => setPhase("leaving"), 450);
     return () => window.clearTimeout(timer);
-  }, [minimumElapsed, documentReady, routing, pending, blockers, phase]);
+  }, [minimumElapsed, deadlineElapsed, documentReady, routing, pending, blockers, phase]);
 
   useEffect(() => {
     if (phase !== "leaving") return;

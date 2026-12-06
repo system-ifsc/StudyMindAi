@@ -14,6 +14,7 @@ export async function adminFetch(input: AdminRequest): Promise<Response> {
   const response = await fetch("/api/admin", {
     method: "POST",
     credentials: "same-origin",
+    signal: AbortSignal.timeout(15000),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${data.session.access_token}`,

@@ -221,17 +221,17 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
               </Link>
             </div>
           )}
-          <header className="app-topbar sticky top-0 z-10 flex h-20 items-center gap-3 px-5 sm:px-6">
+          <header className="app-topbar sticky top-0 z-10 flex h-20 items-center gap-1.5 px-3 sm:gap-3 sm:px-6">
             <SidebarTrigger aria-label="Abrir ou recolher menu" />
-            <nav aria-label="Trilha" className="min-w-0 flex-1 truncate text-sm">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+            <nav aria-label="Trilha" className="app-topbar-heading min-w-0 flex-1 text-sm">
+              <span className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:block">
                 Seu espaço de estudo
               </span>
-              <span className="mt-0.5 block text-base font-bold text-foreground">
+              <span className="block break-words text-sm font-bold leading-tight text-foreground sm:mt-0.5 sm:text-base">
                 {sec.key === "painel" ? "StudyMind" : sec.label}
               </span>
             </nav>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
               <CreditBalance compact />
               <Button
                 size="icon"

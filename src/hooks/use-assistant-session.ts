@@ -27,7 +27,6 @@ export function useAssistantSession() {
   const repo = useRepo();
   const mats = useTable("materials");
   const attachmentInput = useRef<HTMLInputElement>(null);
-  const [sentImageId, setSentImageId] = useState("");
   const [uploadPreview, setUploadPreview] = useState<File | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [attachmentStatus, setAttachmentStatus] = useState("");
@@ -269,6 +268,17 @@ export function useAssistantSession() {
     if (!text || busy || attaching || deleteConversation.isPending || status !== "ready" || unsaved)
       return;
     const lastUserIndex = msgs.map((m) => m.role).lastIndexOf("user");
+    const previousImage = regenerateText
+      ? msgs[lastUserIndex]?.sources
+          ?.map((source) =>
+            mats.data?.find(
+              (material) => material.id === source.id && detectKind(material.name) === "image",
+            ),
+          )
+          .find(Boolean)
+      : undefined;
+    const material = previousImage ?? activeMaterial;
+    const image = material && detectKind(material.name) === "image";
     const history = regenerateText ? msgs.slice(0, lastUserIndex) : msgs;
     const next = [...history, { role: "user" as const, content: text }];
     setError("");
@@ -282,7 +292,7 @@ export function useAssistantSession() {
         await repo.insert("study_conversations", {
           id: activeId,
           subject_id: subjectId || null,
-          material_id: mat || null,
+          material_id: image ? null : mat || null,
           task_id: null,
           title: text.slice(0, 200),
           mode: mode === "review" ? "review" : mode === "evaluator" ? "questions" : "tutor",
@@ -301,7 +311,7 @@ export function useAssistantSession() {
           content: text,
           model: null,
         });
-        const attached = mats.data?.find((m) => m.id === mat);
+        const attached = material;
         if (attached && detectKind(attached.name) === "image") {
           await repo.insert("study_message_sources", {
             id: messageSourceId(userMessageId, 0),
@@ -312,13 +322,14 @@ export function useAssistantSession() {
             excerpt: "",
             page_number: null,
           });
-          setSentImageId(attached.id);
+          // Photos belong to this message, never to the next message's composer.
+          setMat("");
+          await repo.update("study_conversations", activeId, { material_id: null });
         }
       }
       setInput("");
       await qc.invalidateQueries({ queryKey: [repo.mode] });
       const { data } = await auth.getSession();
-      const material = mats.data?.find((m) => m.id === mat);
       const r = await fetch("/api/assistant", {
         method: "POST",
         signal: abort.current.signal,
@@ -387,17 +398,7 @@ export function useAssistantSession() {
     attachmentInput,
     attachmentStatus,
     uploadPreview,
-    activeMaterial:
-      activeMaterial &&
-      detectKind(activeMaterial.name) === "image" &&
-      (sentImageId === activeMaterial.id ||
-        msgs.some(
-          (message) =>
-            message.role === "user" &&
-            message.sources?.some((source) => source.id === activeMaterial.id),
-        ))
-        ? undefined
-        : activeMaterial,
+    activeMaterial,
     attaching,
     partial,
     status,

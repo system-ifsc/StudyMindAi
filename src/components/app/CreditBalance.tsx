@@ -22,20 +22,39 @@ export function CreditBalance({ compact = false }: { compact?: boolean }) {
         Demonstração: nenhum crédito real é consumido.
       </p>
     );
-  if (compact)
+  if (compact) {
+    const label = query.data
+      ? `${query.data.remaining.toLocaleString("pt-BR")} créditos disponíveis`
+      : query.isError
+        ? "Saldo indisponível"
+        : "Consultando saldo";
     return (
       <span
-        className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1.5 text-xs font-semibold"
-        title="Créditos de IA restantes neste mês. Cada função de IA custa 1 crédito."
+        className="credit-badge inline-flex max-w-16 shrink-0 items-center gap-1 rounded-full border bg-card px-2 py-1.5 text-xs font-semibold sm:max-w-none sm:gap-1.5 sm:px-2.5"
+        aria-label={label}
+        title={`${label}. Cada função de IA custa 1 crédito.`}
       >
-        <Coins className="size-3.5 text-primary" />
-        {query.data
-          ? `${query.data.remaining} créditos`
-          : query.isError
-            ? "Saldo indisponível"
-            : "…"}
+        <Coins className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <span className="min-w-0 truncate sm:hidden" aria-hidden="true">
+          {query.data
+            ? new Intl.NumberFormat("pt-BR", {
+                notation: "compact",
+                maximumFractionDigits: 1,
+              }).format(query.data.remaining)
+            : query.isError
+              ? "—"
+              : "…"}
+        </span>
+        <span className="hidden whitespace-nowrap sm:inline" aria-hidden="true">
+          {query.data
+            ? `${query.data.remaining.toLocaleString("pt-BR")} créditos`
+            : query.isError
+              ? "Saldo indisponível"
+              : "…"}
+        </span>
       </span>
     );
+  }
   const balance = query.data;
   return (
     <div className="space-y-4">

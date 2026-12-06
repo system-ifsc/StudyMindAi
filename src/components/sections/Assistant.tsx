@@ -69,6 +69,7 @@ export function Assistant() {
     renameConversation,
     deleteConversation,
     repo,
+    mats,
     attachmentInput,
     attachmentStatus,
     uploadPreview,
@@ -126,7 +127,12 @@ export function Assistant() {
     setError("");
     if (!conversation) return;
     setSubjectId(conversation.subject_id ?? "");
-    setMat(conversation.material_id ?? "");
+    const storedMaterial = mats.data?.find((material) => material.id === conversation.material_id);
+    setMat(
+      storedMaterial && detectKind(storedMaterial.name) === "image"
+        ? ""
+        : (conversation.material_id ?? ""),
+    );
     setMode(
       conversation.mode === "review"
         ? "review"

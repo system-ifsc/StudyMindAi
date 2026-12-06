@@ -108,7 +108,13 @@ it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", asy
   const repo = { ...createMemoryRepo(demoSeed), mode: "real" as const };
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ configured: true })),
+    vi.fn(async (_url: string, options?: RequestInit) =>
+      Response.json(
+        options?.method === "POST"
+          ? { text: "Explicação da foto.", sources: [] }
+          : { configured: true },
+      ),
+    ),
   );
   render(
     <QueryClientProvider
@@ -149,6 +155,34 @@ it("oferece câmera, fotos e arquivos e guarda a foto para análise visual", asy
   expect(await screen.findByAltText(file.name)).toBeInTheDocument();
   const sentSources = await repo.list("study_message_sources");
   expect(sentSources.some((source) => source.material_id === material?.id)).toBe(true);
+  await screen.findByText("Explicação da foto.");
+  await waitFor(() => expect(screen.getByLabelText("Pergunta")).not.toBeDisabled());
+  fireEvent.change(screen.getByLabelText("Pergunta"), {
+    target: { value: "Agora explique outro assunto" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await waitFor(() =>
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([, options]) => options?.method === "POST"),
+    ).toHaveLength(2),
+  );
+  const requests = vi
+    .mocked(fetch)
+    .mock.calls.filter(([, options]) => options?.method === "POST")
+    .map(([, options]) => JSON.parse(options!.body as string));
+  expect(requests[0].material_id).toBe(material?.id);
+  expect(requests[1].material_id).toBeNull();
+  await waitFor(async () => {
+    const users = (await repo.list("study_messages")).filter((message) => message.role === "user");
+    expect(users).toHaveLength(2);
+    const sources = await repo.list("study_message_sources");
+    expect(sources.filter((source) => source.message_id === users[1]!.id)).toHaveLength(0);
+  });
+  expect(
+    (await repo.list("study_conversations")).find(
+      (conversation) => conversation.title === "Explique a foto",
+    )?.material_id,
+  ).toBeNull();
 }, 15000);
 
 it("mostra a imagem enviada ao reabrir a conversa", async () => {

@@ -2,7 +2,7 @@ import {
   visibleEducationSubjects,
   visibleEducationMaterials,
   filterEducationReferences,
-  educationScopeKey,
+  manualEducationKey,
 } from "@/lib/core/education";
 import {
   prioritizeAcademicSubjects,
@@ -97,9 +97,11 @@ export const useInsert = <T extends TableName>(t: T, success = "Salvo") =>
   useSave<NewRow<T>>(
     async (r, row) => {
       if (t === "subjects" || t === "materials") {
-        const scope = educationScopeKey(await r.getProfile());
-        if (scope && !(row as { academic_key?: string }).academic_key)
-          row = { ...row, academic_key: `${scope}manual` };
+        if (!(row as { academic_key?: string }).academic_key) {
+          const id = row.id ?? crypto.randomUUID();
+          const academicKey = manualEducationKey(await r.getProfile(), id);
+          if (academicKey) row = { ...row, id, academic_key: academicKey };
+        }
       }
       await r.insert(t, row);
     },

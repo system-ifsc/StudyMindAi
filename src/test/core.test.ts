@@ -2,6 +2,8 @@ import {
   educationSchema,
   educationQuestions,
   educationScopeKey,
+  manualEducationKey,
+  visibleEducationMaterials,
   filterEducationReferences,
   selectedEducationCourse,
   educationAllowsCourse,
@@ -1793,6 +1795,31 @@ describe("isolamento do curso escolhido", () => {
       { subject_id: "school" },
       { subject_id: null },
     ]);
+  });
+  it("atribui chaves distintas a materiais manuais do mesmo curso sem perder o isolamento", () => {
+    const first = {
+      id: "material-1",
+      name: "Resumo",
+      kind: "txt" as const,
+      content: "Primeiro",
+      subject_id: null,
+      academic_key: manualEducationKey(profile, "material-1")!,
+    };
+    const second = {
+      ...first,
+      id: "material-2",
+      academic_key: manualEducationKey(profile, "material-2")!,
+    };
+    expect(first.academic_key).not.toBe(second.academic_key);
+    expect(manualEducationKey(profile, "material-1")).toBe(first.academic_key);
+    expect(visibleEducationMaterials([first, second], profile)).toEqual([first, second]);
+    expect(
+      visibleEducationMaterials([first, second], {
+        ...profile,
+        education: { ...profile.education, year: 3 },
+      }),
+    ).toEqual([]);
+    expect(manualEducationKey({ ...profile, education: undefined }, "material-1")).toBeNull();
   });
   it("mantém disciplinas manuais somente no curso e período em que foram criadas", () => {
     const technical = {

@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it } from "vitest";
-import { DataProvider, useTable } from "@/hooks/use-data";
+import { DataProvider, useInsert, useTable } from "@/hooks/use-data";
 import { createMemoryRepo } from "@/lib/repo/memory";
 import { demoSeed } from "@/lib/repo/demo-seed";
 
@@ -46,4 +46,48 @@ it("preserva sessões e cartões sem referências órfãs após excluir discipli
   await repo.remove("tasks", task.id);
   expect((await repo.list("study_sessions"))[0]!.task_id).toBeNull();
   expect(await repo.list("study_sessions")).toHaveLength(seed.study_sessions.length);
+});
+
+it("salva dois materiais manuais com identidades distintas e preserva o primeiro", async () => {
+  const seed = demoSeed();
+  seed.profile.education = {
+    level: "secondary",
+    year: 2,
+    course_name: "Ensino médio",
+    extra_subjects: [],
+  };
+  const repo = createMemoryRepo(() => seed);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { result, unmount } = renderHook(() => useInsert("materials"), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <DataProvider repo={repo}>{children}</DataProvider>
+      </QueryClientProvider>
+    ),
+  });
+  const initial = (await repo.list("materials")).length;
+  await act(async () => {
+    await result.current.mutateAsync({
+      name: "Primeiro resumo",
+      kind: "txt",
+      content: "Um",
+      subject_id: null,
+    });
+    await result.current.mutateAsync({
+      name: "Segundo resumo",
+      kind: "txt",
+      content: "Dois",
+      subject_id: null,
+    });
+  });
+  const rows = await repo.list("materials");
+  expect(rows).toHaveLength(initial + 2);
+  const first = rows.find((r) => r.name === "Primeiro resumo")!;
+  const second = rows.find((r) => r.name === "Segundo resumo")!;
+  expect(first.academic_key).toContain(`manual|${first.id}`);
+  expect(second.academic_key).toContain(`manual|${second.id}`);
+  expect(first.academic_key).not.toBe(second.academic_key);
+  expect(first.content).toBe("Um");
+  unmount();
+  client.clear();
 });

@@ -122,6 +122,11 @@ export function educationScopeKey(profile: Profile): string | null {
   const e = profile.education;
   return e ? `study|${e.level}|${academicCourseName(e.course_name)}|${e.year}|` : null;
 }
+/** Each manual record has its own identity while retaining course/year filtering. */
+export function manualEducationKey(profile: Profile, recordId: string): string | null {
+  const scope = educationScopeKey(profile);
+  return scope ? `${scope}manual|${recordId}` : null;
+}
 export function educationQuestions<T extends { topic: string }>(
   questions: T[],
   profile?: Profile | null,

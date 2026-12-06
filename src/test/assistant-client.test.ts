@@ -25,3 +25,20 @@ it("limita respostas e propaga erros sem salvar uma resposta incompleta", async 
     readAssistantReply(stream('{"type":"error","error":"Cota indisponível"}'), () => {}),
   ).rejects.toThrow("Cota indisponível");
 });
+
+it("explica uma queda de conexão durante a leitura sem salvar uma resposta parcial", async () => {
+  let reads = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (reads++ === 0)
+        controller.enqueue(new TextEncoder().encode('{"type":"delta","text":"Parcial"}\n'));
+      else controller.error(Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }));
+    },
+  });
+  await expect(
+    readAssistantReply(
+      new Response(body, { headers: { "content-type": "application/x-ndjson" } }),
+      () => {},
+    ),
+  ).rejects.toThrow("Sua pergunta continua salva");
+});

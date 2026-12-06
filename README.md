@@ -223,11 +223,13 @@ Escolha um provedor compatível com **Chat Completions** e configure no ambiente
 AI_BASE_URL=https://seu-provedor.example/v1
 AI_MODEL=identificador-do-modelo
 AI_API_KEY=sua-chave-privada
-AI_DAILY_REQUEST_LIMIT=20
-AI_MONTHLY_REQUEST_LIMIT=200
+AI_DAILY_REQUEST_LIMIT=
+AI_MONTHLY_REQUEST_LIMIT=
 ```
 
-A URL e o modelo acima são exemplos: substitua pelos valores reais do provedor. As cotas devem ser inteiros positivos, com limite mensal maior ou igual ao diário. No backend local, 20 e 200 são os padrões.
+A URL e o modelo acima são exemplos: substitua pelos valores reais do provedor. As franquias mensais são Free: 15, Premium: 200 e Premium Plus: 600 créditos. Cada operação de IA custa 1 crédito, independentemente dos tokens e chamadas internas. Uma operação despachada ao provedor é contabilizada mesmo se falhar ou for cancelada. Conteúdos salvos, cache e ferramentas manuais não descontam créditos. Roteiro e narração são funções separadas; os trechos de uma mesma narração compartilham um crédito. A renovação ocorre no primeiro dia de cada mês UTC, sem acumular saldo. As variáveis opcionais de limite devem ser inteiros positivos e só restringem a franquia do plano.
+
+O administrador concede créditos extras em qualquer quantidade inteira suportada e atribui planos a qualquer conta em Administrar → Gerenciar conta → Plano e créditos, com motivo auditado. Os extras não expiram, acumulam e são consumidos após a franquia mensal. Reenviar a mesma concessão não duplica o saldo. A expiração opcional se aplica apenas ao plano. Contas sem atribuição ou com plano expirado usam Free. Alterar plano preserva o consumo do mês. Esta configuração não ativa pagamentos. As migrações SQLite `0010` e `0011` são aplicadas na abertura do banco; no Supabase, aplique também `202612050001_plan_credits.sql` e `202612050002_admin_credit_grants.sql`. O saldo fica disponível em Configurações → Plano e créditos.
 
 No modo Supabase, configure também `SUPABASE_SERVICE_ROLE_KEY` para as cotas no servidor. Essa chave administrativa não é necessária para cadastro/login e nunca deve ser exposta ao navegador.
 

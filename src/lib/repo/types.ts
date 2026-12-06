@@ -52,6 +52,17 @@ export interface MediaRepo {
 /** Contrato único usado pela interface. Implementações: SQLite local ou Supabase (dados reais) e memória (modo demonstração). */
 export interface Repo {
   mode: "real" | "demo";
+  getCredits?(): Promise<import("@/lib/core/credits").CreditBalance>;
+  /** Server-only billing repository; never exposed by generic CRUD or demo storage. */
+  credits?: {
+    balance(): Promise<import("@/lib/core/credits").CreditBalance>;
+    grant(amount: number, requestId: string): Promise<void>;
+    reserve(requestId: string): Promise<() => Promise<void>>;
+    setPlan(
+      plan: import("@/lib/core/commercial").IndividualPlan,
+      expiresAt: string | null,
+    ): Promise<void>;
+  };
   /** Deletes only the authenticated account. Absent in demo mode. */
   deleteAccount?(confirmation: string): Promise<void>;
   /** Owner-scoped temporary video bytes; never available in demo mode. */

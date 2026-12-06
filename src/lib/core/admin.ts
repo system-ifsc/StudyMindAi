@@ -1,3 +1,4 @@
+import { MAX_CREDIT_BALANCE } from "./credits";
 import { z } from "zod";
 import { TABLES, type TableName } from "./types";
 
@@ -48,6 +49,21 @@ export const adminRequestSchema = z.discriminatedUnion("action", [
     page: z.number().int().min(1).max(100000).default(1),
   }),
   z.object({ action: z.literal("detail"), id: z.uuid() }),
+  z.object({ action: z.literal("plan_status"), id: z.uuid() }),
+  z.object({
+    action: z.literal("credit_grant"),
+    id: z.uuid(),
+    amount: z.number().int().positive().max(MAX_CREDIT_BALANCE),
+    request_id: z.uuid(),
+    reason: z.string().trim().min(3).max(500),
+  }),
+  z.object({
+    action: z.literal("plan"),
+    id: z.uuid(),
+    plan: z.enum(["free", "premium", "premium_plus"]),
+    expires_at: z.iso.datetime().nullable(),
+    reason: z.string().trim().min(3).max(500),
+  }),
   z.object({
     action: z.literal("records"),
     id: z.uuid(),

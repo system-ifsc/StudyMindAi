@@ -22,8 +22,8 @@ export function useSceneMotion() {
       const y = (event.clientY - bounds.top) / bounds.height - 0.5;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        scene.style.setProperty("--scene-x", `${-y * 9}deg`);
-        scene.style.setProperty("--scene-y", `${x * 9}deg`);
+        scene.style.setProperty("--scene-x", `${-y * 3}deg`);
+        scene.style.setProperty("--scene-y", `${x * 3}deg`);
       });
     };
     scene.addEventListener("pointermove", move);

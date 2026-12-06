@@ -270,6 +270,47 @@ describe("administração autenticada e isolada", () => {
     expect(result.data.total).toBe(1);
     expect(result.data.rows[0].message).toBe("Melhorar o calendário");
   });
+  it("somente admin concede créditos a qualquer conta e muda planos com auditoria", async () => {
+    const { createCreditsRepo } = await import("@/lib/repo/credits.server");
+    const payload = {
+      action: "credit_grant",
+      id: other.id,
+      amount: 1234,
+      request_id: crypto.randomUUID(),
+      reason: "Concessão administrativa",
+    };
+    expect((await call(payload, other)).status).toBe(403);
+    expect((await call(payload, owner)).status).toBe(200);
+    expect((await call(payload, owner)).status).toBe(200);
+    expect((await createCreditsRepo(other.id).balance()).bonusRemaining).toBe(1234);
+    expect(
+      (await call({ ...payload, request_id: crypto.randomUUID(), amount: 0 }, owner)).status,
+    ).toBe(400);
+    expect(
+      (await call({ ...payload, id: owner.id, request_id: crypto.randomUUID(), amount: 20 }, owner))
+        .status,
+    ).toBe(200);
+    expect((await createCreditsRepo(owner.id).balance()).bonusRemaining).toBe(20);
+    expect(
+      (
+        await call(
+          {
+            action: "plan",
+            id: owner.id,
+            plan: "premium_plus",
+            expires_at: null,
+            reason: "Plano administrativo",
+          },
+          owner,
+        )
+      ).status,
+    ).toBe(200);
+    expect((await createCreditsRepo(owner.id).balance()).plan).toBe("premium_plus");
+    const audit = localDatabase()
+      .prepare("SELECT reason FROM admin_audit WHERE action='credit_grant:completed' AND target=?")
+      .get(other.id);
+    expect(audit?.["reason"]).toContain("1234");
+  });
   it("sem configuração não há acesso administrativo", async () => {
     vi.stubEnv("ADMIN_EMAILS", "");
     expect((await call({ action: "accounts" }, owner)).status).toBe(403);

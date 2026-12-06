@@ -1,3 +1,4 @@
+import { AdminPlanEditor } from "./AdminPlanEditor";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -786,6 +787,11 @@ export function Admin() {
                         </button>
                       ))}
                     </div>
+                    <AdminPlanEditor
+                      key={detail.data.user.id}
+                      id={detail.data.user.id}
+                      disabled={false}
+                    />
                     <div className="admin-actions">
                       <Button
                         variant="outline"
@@ -837,8 +843,8 @@ export function Admin() {
                     </div>
                     {protectedAccount && (
                       <p className="admin-hint">
-                        Contas administradoras são protegidas contra alteração, bloqueio e exclusão
-                        pelo painel.
+                        Plano e créditos podem ser ajustados nesta conta. Alterações de perfil,
+                        bloqueio e exclusão permanecem protegidos.
                       </p>
                     )}
                   </>

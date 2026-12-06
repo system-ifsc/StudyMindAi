@@ -1,3 +1,4 @@
+import { readCreditBalance } from "./credits-client";
 import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core/full-backup";
 import { supabase } from "@/integrations/supabase/client";
 import { educationSchema } from "@/lib/core/education";
@@ -16,6 +17,7 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
   const from = (t: string) => (client as any).from(t);
   return {
     mode: "real",
+    getCredits: readCreditBalance,
     async deleteAccount(confirmation) {
       if (confirmation !== "APAGAR") throw new Error("Digite APAGAR para confirmar.");
       const { data: identity, error: identityError } = await client.auth.getUser();

@@ -1,3 +1,4 @@
+import { CreditBalance } from "./CreditBalance";
 import { useAccountPresence, useAdminAccess } from "@/hooks/use-admin";
 import { StartupPending } from "@/components/brand/StartupScreen";
 import { useReveal } from "@/hooks/use-reveal";
@@ -231,6 +232,7 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
               </span>
             </nav>
             <div className="ml-auto flex items-center gap-1">
+              <CreditBalance compact />
               <Button
                 size="icon"
                 variant="ghost"

@@ -45,6 +45,14 @@ beforeEach(() => {
         total: 1,
         overview: { total: 1, online: 0, banned: 0, unconfirmed: 0, sessions: 2, materials: 3 },
       };
+    if (body.action === "plan_status")
+      return {
+        plan: "free",
+        allowance: 15,
+        used: 2,
+        remaining: 13,
+        renewsAt: "2027-01-01T00:00:00Z",
+      };
     if (body.action === "detail")
       return {
         user: student,
@@ -226,4 +234,55 @@ it("mantém apenas falhas selecionadas e não repete operações concluídas", a
   expect(
     mocks.request.mock.calls.filter(([body]) => body.action === "ban" && body.id === second.id),
   ).toHaveLength(2);
+});
+
+it("atribui um plano com motivo e prazo sem oferecer alteração pelo perfil", async () => {
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Gerenciar" }));
+  await screen.findByText("Free: 13 de 15 créditos disponíveis.");
+  const apply = screen.getByRole("button", { name: "Aplicar plano" });
+  expect(apply).toBeDisabled();
+  fireEvent.change(screen.getByRole("combobox", { name: "Novo plano" }), {
+    target: { value: "premium_plus" },
+  });
+  fireEvent.change(screen.getByLabelText("Válido até (opcional, UTC)"), {
+    target: { value: "2027-03-01" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Motivo da alteração do plano" }), {
+    target: { value: "Licença confirmada" },
+  });
+  fireEvent.click(apply);
+  await waitFor(() =>
+    expect(mocks.request).toHaveBeenCalledWith({
+      action: "plan",
+      id: student.id,
+      plan: "premium_plus",
+      expires_at: "2027-03-01T23:59:59.000Z",
+      reason: "Licença confirmada",
+    }),
+  );
+});
+
+it("permite informar quantidade livre de créditos extras com motivo", async () => {
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Gerenciar" }));
+  await screen.findByText("Free: 13 de 15 créditos disponíveis.");
+  const add = screen.getByRole("button", { name: "Adicionar créditos" });
+  expect(add).toBeDisabled();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Quantidade de créditos" }), {
+    target: { value: "5000" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Motivo da concessão de créditos" }), {
+    target: { value: "Bônus de estudos" },
+  });
+  fireEvent.click(add);
+  await waitFor(() =>
+    expect(mocks.request).toHaveBeenCalledWith({
+      action: "credit_grant",
+      id: student.id,
+      amount: 5000,
+      request_id: expect.any(String),
+      reason: "Bônus de estudos",
+    }),
+  );
 });

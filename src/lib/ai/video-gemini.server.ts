@@ -176,7 +176,7 @@ async function processFile(state: State, repo: Repo, signal: AbortSignal) {
   const pending = generating.get(state.id);
   if (pending) return pending;
   const work = (async () => {
-    const finalize = await reserveUsage(state.owner);
+    const finalize = await reserveUsage(state.owner, `video-transcription:${state.id}`);
     try {
       const result = await request(
         `${origin}/v1beta/models/${configuration().model}:generateContent`,

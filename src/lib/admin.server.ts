@@ -1,3 +1,4 @@
+import { createCreditsRepo } from "@/lib/repo/credits.server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { backendMode } from "@/lib/auth-config";
@@ -115,6 +116,10 @@ export async function handleAdmin(request: Request, suppliedRepo?: AdminRepo) {
     const targetRepo = repo.userRepo(target.id);
     const log = async (action: string, reason: string) =>
       repo!.audit({ actor, target: target.id, action, reason });
+    if (body.action === "plan_status") {
+      await log("plan_status", "Consulta de plano e créditos");
+      return json({ data: await createCreditsRepo(target.id).balance() });
+    }
     if (body.action === "detail") {
       await log("detail", "Consulta administrativa do perfil e indicadores");
       const profile = await targetRepo.getProfile();
@@ -145,11 +150,28 @@ export async function handleAdmin(request: Request, suppliedRepo?: AdminRepo) {
       });
     }
     const protectedTarget = adminTargetError(actor, target);
-    if (protectedTarget) throw new LocalError(protectedTarget, 403);
-    audit = { actor, target: target.id, action: body.action, reason: body.reason };
+    if (protectedTarget && body.action !== "plan" && body.action !== "credit_grant")
+      throw new LocalError(protectedTarget, 403);
+    audit = {
+      actor,
+      target: target.id,
+      action: body.action,
+      reason:
+        body.action === "plan"
+          ? `${body.reason} | plano=${body.plan}; expiração=${body.expires_at ?? "sem prazo"}`
+          : body.action === "credit_grant"
+            ? `${body.reason} | créditos=+${body.amount}; concessão=${body.request_id}`
+            : body.reason,
+    };
     // Refuse the operation if its intention cannot first be recorded.
     await repo.audit({ ...audit, action: `${body.action}:requested` });
     switch (body.action) {
+      case "credit_grant":
+        await createCreditsRepo(target.id).grant(body.amount, body.request_id);
+        break;
+      case "plan":
+        await createCreditsRepo(target.id).setPlan(body.plan, body.expires_at);
+        break;
       case "ban":
         await repo.ban(target.id, new Date(now + body.days * 86400000).toISOString());
         break;

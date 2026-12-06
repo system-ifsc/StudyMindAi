@@ -1,3 +1,4 @@
+import { reserveUsage } from "./usage.server";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, open, rm, readFile, readdir, stat, unlink } from "node:fs/promises";
@@ -182,7 +183,12 @@ async function processJob(owner: string, id: string, controller: AbortController
       if (partDuration <= 0) break;
       if (!raw) {
         repo.reserveSeconds(Math.ceil(partDuration));
-        raw = await requestTimedTranscript(bytes, name, signal);
+        const finalize = await reserveUsage(owner, `video-transcription:${id}`);
+        try {
+          raw = await requestTimedTranscript(bytes, name, signal);
+        } finally {
+          await finalize();
+        }
         // Validate before caching; unsupported/invented times cannot poison the cache.
         offsetTranscript(parseTranscript(raw), offset, partDuration);
         repo.cache(partKey, raw);

@@ -1,8 +1,10 @@
+import { readCreditBalance } from "./credits-client";
 import { localRequest } from "@/lib/local/client";
 import type { Repo } from "./types";
 export function createLocalHttpRepo(): Repo {
   return {
     mode: "real",
+    getCredits: readCreditBalance,
     deleteAccount: (confirmation) => localRequest({ op: "auth:delete-account", confirmation }),
     getProfile: () => localRequest({ op: "profile" }),
     updateProfile: (patch) => localRequest({ op: "profile:update", patch }),

@@ -1,0 +1,14 @@
+BEGIN IMMEDIATE;
+CREATE TABLE account_credit_wallets (
+ owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0 AND balance <= 9007199253740991)
+);
+CREATE TABLE credit_grants (
+ id TEXT PRIMARY KEY,
+ owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ amount INTEGER NOT NULL CHECK(amount > 0 AND amount <= 9007199253740991),
+ created_at TEXT NOT NULL
+);
+ALTER TABLE ai_usage ADD COLUMN bonus_units INTEGER NOT NULL DEFAULT 0 CHECK(bonus_units IN (0,1));
+PRAGMA user_version=11;
+COMMIT;

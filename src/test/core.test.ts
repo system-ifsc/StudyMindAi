@@ -2364,3 +2364,55 @@ describe("operações administrativas em lote", () => {
     expect(() => adminBulkRequests(actor, [], "ban", "Moderação", 7, "")).toThrow();
   });
 });
+
+it("migra o design clássico e valida a escolha de plasma", () => {
+  expect(parsePreferences({ color: "blue" }).design).toBe("classic");
+  expect(parsePreferences({ design: "plasma" }).design).toBe("plasma");
+  expect(parsePreferences({ design: "invalid" })).toEqual(defaultPreferences);
+  expect(
+    preferenceChanges(defaultPreferences, { ...defaultPreferences, design: "plasma" }),
+  ).toEqual(["design"]);
+});
+
+import { creditBalance, creditPeriod, effectivePlan, canSpendCredit } from "@/lib/core/credits";
+describe("créditos mensais por plano", () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  it("oferece 15, 200 e 600 créditos e desconta uma unidade por operação", () => {
+    expect(
+      ["free", "premium", "premium_plus"].map(
+        (plan) => creditBalance(plan as "free" | "premium" | "premium_plus", 1, now).remaining,
+      ),
+    ).toEqual([14, 199, 599]);
+    expect(canSpendCredit(creditBalance("free", 15, now), 0, 20)).toBe(false);
+    expect(canSpendCredit(creditBalance("premium", 0, now), 3, 3)).toBe(false);
+  });
+  it("renova no mês UTC, inclusive na virada do ano, sem acumular saldo", () => {
+    expect(creditBalance("free", 0, now).renewsAt).toBe("2027-01-01T00:00:00.000Z");
+    expect(creditPeriod(new Date("2027-01-01T00:00:00Z")).month).toBe(
+      Date.parse("2027-01-01T00:00:00Z"),
+    );
+  });
+  it("reverte assinaturas expiradas para Free e limita o saldo após downgrade", () => {
+    expect(effectivePlan("premium_plus", "2026-12-05T12:00:00Z", now)).toBe("free");
+    expect(effectivePlan("premium", null, now)).toBe("premium");
+    expect(effectivePlan("premium", "inválida", now)).toBe("free");
+    expect(creditBalance("free", 30, now).remaining).toBe(0);
+    expect(creditBalance("premium_plus", 10, now, 100).remaining).toBe(90);
+  });
+});
+
+it("preserva créditos extras ao renovar e desconta apenas a franquia usada do plano", () => {
+  const now = new Date("2026-12-05T00:00:00Z");
+  expect(creditBalance("free", 17, now, undefined, 8, 2)).toMatchObject({
+    planRemaining: 0,
+    bonusRemaining: 8,
+    remaining: 8,
+  });
+  expect(creditBalance("premium", 17, now, undefined, 8, 2)).toMatchObject({
+    planRemaining: 185,
+    bonusRemaining: 8,
+    remaining: 193,
+  });
+  expect(creditBalance("free", 0, now, undefined, 8, 0).remaining).toBe(23);
+  expect(() => creditBalance("free", 1, now, undefined, 1, 2)).toThrow("INVALID_CREDIT_BONUS");
+});

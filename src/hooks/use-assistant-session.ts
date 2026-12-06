@@ -1,3 +1,4 @@
+import { isNetworkFailure, connectionInterruptedMessage } from "@/lib/connection-error";
 import { detectKind } from "@/lib/core/files";
 import { conversationTitleSchema } from "@/lib/core/local-validation";
 import { removeConversation } from "@/lib/repo/conversations";
@@ -365,8 +366,10 @@ export function useAssistantSession() {
       setUnsaved(answer);
       await persistAnswer(answer);
     } catch (err) {
-      if ((err as Error).name !== "AbortError") setError((err as Error).message);
+      if ((err as Error).name !== "AbortError")
+        setError(isNetworkFailure(err) ? connectionInterruptedMessage : (err as Error).message);
     } finally {
+      void qc.invalidateQueries({ queryKey: ["credit-balance"] });
       setBusy(false);
       setPartial("");
     }

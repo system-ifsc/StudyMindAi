@@ -1,12 +1,14 @@
 import { z } from "zod";
 
 export const preferenceOptions = {
+  design: ["classic", "plasma"],
   color: ["violet", "rose", "blue", "green", "amber"],
   font: ["manrope", "arial", "georgia", "mono"],
   shape: ["rounded", "soft", "crisp"],
 } as const;
 
 export const preferenceSchema = z.object({
+  design: z.enum(preferenceOptions.design).default("classic"),
   color: z.enum(preferenceOptions.color).default("green"),
   font: z.enum(preferenceOptions.font).default("manrope"),
   shape: z.enum(preferenceOptions.shape).default("rounded"),

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { auth } from "@/lib/auth/client";
 import { useRepo } from "./use-data";
@@ -5,6 +6,7 @@ import { useRepo } from "./use-data";
 /** O modo demo nunca chama a API autenticada. */
 export function useStudyAI() {
   const repo = useRepo();
+  const qc = useQueryClient();
   const [status, setStatus] = useState<"checking" | "ready" | "off">("checking");
   const [podcastAudio, setPodcastAudio] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,7 @@ export function useStudyAI() {
     } finally {
       controller.current = null;
       setBusy(false);
+      void qc.invalidateQueries({ queryKey: ["credit-balance"] });
     }
   }
   return {

@@ -1,3 +1,5 @@
+import grantSchema from "../../../supabase/migrations/sqlite/0011_admin_credit_grants.sql?raw";
+import creditSchema from "../../../supabase/migrations/sqlite/0010_plan_credits.sql?raw";
 import adminSchema from "../../../supabase/migrations/sqlite/0009_admin.sql?raw";
 import flashcardSchema from "../../../supabase/migrations/sqlite/0008_flashcard_organization.sql?raw";
 import authEmailSchema from "../../../supabase/migrations/sqlite/0007_auth_email.sql?raw";
@@ -24,7 +26,7 @@ export function localDatabase() {
   db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
   const version = (db.prepare("PRAGMA user_version").get() as { user_version: number })
     .user_version;
-  if (version > 9) {
+  if (version > 11) {
     db.close();
     throw new Error("O banco local foi criado por uma versão mais nova do aplicativo.");
   }
@@ -63,6 +65,10 @@ export function localDatabase() {
   if (version < 8) db.exec(flashcardSchema);
 
   if (version < 9) db.exec(adminSchema);
+
+  if (version < 10) db.exec(creditSchema);
+
+  if (version < 11) db.exec(grantSchema);
 
   database = db;
   location = path;

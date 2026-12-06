@@ -1,3 +1,5 @@
+import { withUsageOperation } from "./usage-context.server";
+import { createCreditsRepo } from "@/lib/repo/credits.server";
 import { podcastAudio, podcastAudioConfig, PodcastAudioError } from "./podcast-audio.server";
 import {
   flashcardPodcastSource,
@@ -61,7 +63,10 @@ export function assistantStatus() {
   });
 }
 
-export async function handleAssistant(request: Request) {
+export function handleAssistant(request: Request) {
+  return withUsageOperation(() => handleAssistantOperation(request));
+}
+async function handleAssistantOperation(request: Request) {
   const config = aiProviderConfig();
 
   let auth: Awaited<ReturnType<typeof verifyUser>>;
@@ -84,9 +89,11 @@ export async function handleAssistant(request: Request) {
       return json(
         {
           error:
-            error instanceof Error && !error.message.startsWith("[")
-              ? error.message
-              : "Parte inválida ou envio indisponível.",
+            error instanceof Error && error.message === "USAGE_LIMIT"
+              ? "Seus créditos de IA acabaram ou o limite diário foi atingido. Consulte Plano e créditos nas configurações."
+              : error instanceof Error && !error.message.startsWith("[")
+                ? error.message
+                : "Parte inválida ou envio indisponível.",
         },
         400,
       );
@@ -107,6 +114,13 @@ export async function handleAssistant(request: Request) {
     );
   }
 
+  if (raw && typeof raw === "object" && "action" in raw && raw.action === "credits") {
+    try {
+      return json(await createCreditsRepo(user.id).balance());
+    } catch {
+      return json({ error: "Saldo indisponível. Verifique a configuração de créditos." }, 503);
+    }
+  }
   if (
     raw &&
     typeof raw === "object" &&
@@ -127,9 +141,11 @@ export async function handleAssistant(request: Request) {
       return json(
         {
           error:
-            error instanceof Error && !error.message.startsWith("[")
-              ? error.message
-              : "Envio inválido ou indisponível.",
+            error instanceof Error && error.message === "USAGE_LIMIT"
+              ? "Seus créditos de IA acabaram ou o limite diário foi atingido. Consulte Plano e créditos nas configurações."
+              : error instanceof Error && !error.message.startsWith("[")
+                ? error.message
+                : "Envio inválido ou indisponível.",
         },
         400,
       );
@@ -222,9 +238,11 @@ export async function handleAssistant(request: Request) {
       return json(
         {
           error:
-            error instanceof Error && !error.message.startsWith("[")
-              ? error.message
-              : "Arquivo de mídia inválido ou transcritor indisponível.",
+            error instanceof Error && error.message === "USAGE_LIMIT"
+              ? "Seus créditos de IA acabaram ou o limite diário foi atingido. Consulte Plano e créditos nas configurações."
+              : error instanceof Error && !error.message.startsWith("[")
+                ? error.message
+                : "Arquivo de mídia inválido ou transcritor indisponível.",
         },
         400,
       );
@@ -252,9 +270,11 @@ export async function handleAssistant(request: Request) {
       return json(
         {
           error:
-            error instanceof Error && !error.message.startsWith("[")
-              ? error.message
-              : "Não foi possível preparar o áudio.",
+            error instanceof Error && error.message === "USAGE_LIMIT"
+              ? "Seus créditos de IA acabaram ou o limite diário foi atingido. Consulte Plano e créditos nas configurações."
+              : error instanceof Error && !error.message.startsWith("[")
+                ? error.message
+                : "Não foi possível preparar o áudio.",
         },
         400,
       );
@@ -555,12 +575,13 @@ export async function handleAssistant(request: Request) {
     return json(
       {
         error: limited
-          ? "Seu limite diário ou mensal de IA foi atingido."
+          ? "Seus créditos de IA acabaram ou o limite diário do servidor foi atingido. Consulte seu saldo em Configurações → Plano e créditos."
           : "Os limites de uso da IA não estão configurados ou estão indisponíveis.",
       },
       limited ? 429 : 503,
     );
   }
+  const responseAbort = new AbortController();
   try {
     const result = streamText({
       model: provider.chat(config.model),
@@ -585,7 +606,11 @@ export async function handleAssistant(request: Request) {
         mat || progress || mathContext
           ? [{ role: "user", content: mat + progress + mathContext }, ...messages]
           : messages,
-      abortSignal: AbortSignal.any([request.signal, AbortSignal.timeout(60000)]),
+      abortSignal: AbortSignal.any([
+        request.signal,
+        responseAbort.signal,
+        AbortSignal.timeout(60000),
+      ]),
       onError: ({ error }: { error: unknown }) => {
         failure = error;
       },
@@ -597,16 +622,26 @@ export async function handleAssistant(request: Request) {
     ) {
       streaming = true;
       const encoder = new TextEncoder();
+      let connected = true;
       const stream = new ReadableStream({
         async start(controller) {
           let text = "";
-          const send = (event: unknown) =>
-            controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+          const send = (event: unknown) => {
+            if (!connected) return;
+            try {
+              controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+            } catch {
+              connected = false;
+              responseAbort.abort();
+            }
+          };
           try {
             for await (const delta of result.textStream) {
+              if (!connected || request.signal.aborted) break;
               text += delta;
               send({ type: "delta", text: delta });
             }
+            if (!connected || request.signal.aborted) return;
             if (failure || !text.trim()) throw new Error("Resposta indisponível.");
             const quotes = verifiedQuotes(text, documents);
             send({
@@ -630,13 +665,18 @@ export async function handleAssistant(request: Request) {
               /* disconnected */
             }
           } finally {
+            responseAbort.abort();
             await finalize().catch(() => {});
             try {
-              controller.close();
+              if (connected) controller.close();
             } catch {
               /* disconnected */
             }
           }
+        },
+        cancel() {
+          connected = false;
+          responseAbort.abort();
         },
       });
       return new Response(stream, {

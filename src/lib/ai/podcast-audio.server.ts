@@ -61,7 +61,10 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
   if (!assistantRate(owner, "chat"))
     throw new Error("Muitas solicitações de áudio. Aguarde um minuto.");
   const work = (async () => {
-    const finalize = await reserveUsage(owner);
+    const episodeKey = createHash("sha256")
+      .update(JSON.stringify([material.id, material.content, config.model]))
+      .digest("hex");
+    const finalize = await reserveUsage(owner, `podcast-audio:${episodeKey}`);
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent`,

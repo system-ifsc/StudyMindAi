@@ -278,7 +278,7 @@ function Plans() {
                         <WandSparkles />
                         <span>
                           <strong>{data.aiCredits.toLocaleString("pt-BR")} créditos</strong> de IA
-                          por mês
+                          por mês · 1 por uso
                         </span>
                       </li>
                       <li>
@@ -339,7 +339,7 @@ function Plans() {
               ],
               [
                 "O que são os créditos de IA?",
-                "São a franquia mensal prevista para os recursos de inteligência artificial. Os custos por operação e as condições de uso serão apresentados antes da disponibilização comercial dos planos.",
+                "Cada uso de uma função de IA consome 1 crédito: mensagem ao assistente, geração de conteúdo, correção, pesquisa acadêmica com IA, transcrição ou narração de podcast. Chamadas internas não cobram créditos extras. Os tokens do provedor não alteram esse valor. Créditos renovam no primeiro dia de cada mês (UTC), sem acumular. Ferramentas manuais e abrir conteúdos salvos não consomem créditos. Uma solicitação enviada ao provedor consome o crédito mesmo se houver falha ou cancelamento.",
               ],
               [
                 "Como funcionam renovação e cancelamento?",

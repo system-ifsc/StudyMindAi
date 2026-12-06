@@ -1,3 +1,4 @@
+import { isNetworkFailure, connectionInterruptedMessage } from "./connection-error";
 export type AssistantSource = { name: string; id: string | null; excerpt?: string };
 export type AssistantReply = { text?: string; error?: string; sources?: AssistantSource[] };
 
@@ -45,6 +46,7 @@ export async function readAssistantReply(
     return result;
   } catch (error) {
     await reader.cancel().catch(() => {});
+    if (isNetworkFailure(error)) throw new Error(connectionInterruptedMessage);
     throw error;
   } finally {
     reader.releaseLock();

@@ -37,6 +37,7 @@ const colors = [
   ["amber", "Âmbar", "oklch(0.53 0.14 65)"],
 ] as const;
 const labels = {
+  design: "Design da plataforma",
   color: "Cor do tema",
   font: "Fonte do texto",
   shape: "Estilo",
@@ -44,6 +45,8 @@ const labels = {
   vibration: "Vibração",
 };
 const values: Record<string, string> = {
+  classic: "Clássico",
+  plasma: "Plasma Vidro",
   violet: "Violeta",
   rose: "Rosa",
   blue: "Azul",
@@ -300,6 +303,45 @@ export function PreferencesSettings({ sections = [] }: { sections?: SettingsSect
       )}
       {page === "appearance" && (
         <>
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-xs font-semibold uppercase tracking-widest">
+              Design da plataforma
+            </legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(["classic", "plasma"] as const).map((design) => (
+                <button
+                  key={design}
+                  aria-label={values[design]}
+                  aria-pressed={draft.design === design}
+                  onClick={() => update("design", design)}
+                  className={`design-choice ${draft.design === design ? "design-choice-selected" : ""}`}
+                >
+                  <span className={`design-preview design-preview-${design}`} aria-hidden="true">
+                    <span className="design-preview-nav" />
+                    <span className="design-preview-content">
+                      <span className="design-preview-hero" />
+                      <span className="design-preview-tiles">
+                        <span />
+                        <span />
+                      </span>
+                    </span>
+                  </span>
+                  <span className="flex items-center justify-between gap-2 font-semibold">
+                    {values[design]}
+                    {draft.design === design && <Check className="size-4 text-primary" />}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {design === "plasma"
+                      ? "Vidro translúcido, reflexos e luzes de plasma em toda a plataforma."
+                      : "Superfícies sólidas e um visual tranquilo para estudar."}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Combine com sua cor favorita e com o modo claro ou escuro.
+            </p>
+          </fieldset>
           <div className="rounded-xl border bg-card p-5">
             <span className="mb-3 inline-flex rounded-lg bg-primary/10 p-2 text-primary">
               <Palette />
@@ -323,7 +365,7 @@ export function PreferencesSettings({ sections = [] }: { sections?: SettingsSect
                   aria-label={label}
                   aria-pressed={draft.color === key}
                   onClick={() => update("color", key)}
-                  className="grid size-10 place-items-center rounded-full border-2 border-transparent text-white outline-offset-4 focus-visible:outline-2"
+                  className="theme-color-swatch grid size-10 place-items-center rounded-full border-2 border-transparent text-white outline-offset-4 focus-visible:outline-2"
                   style={{
                     background: color,
                     outline: draft.color === key ? `2px solid ${color}` : undefined,

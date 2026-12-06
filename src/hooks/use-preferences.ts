@@ -18,6 +18,7 @@ export function readPreferences() {
 }
 export function applyPreferences(prefs: Preferences) {
   const root = document.documentElement;
+  root.dataset["design"] = prefs.design;
   root.dataset["color"] = prefs.color;
   root.dataset["font"] = prefs.font;
   delete root.dataset["textSize"];

@@ -1,3 +1,4 @@
+import { CreditBalance } from "@/components/app/CreditBalance";
 import { accountDeletionConfirmed } from "@/lib/core/account-deletion";
 import { auth } from "@/lib/auth/client";
 import { AcademicProfile } from "./AcademicProfile";
@@ -164,6 +165,13 @@ export function Settings() {
       <PageHeader title="Configurações" />
       <PreferencesSettings
         sections={[
+          {
+            key: "credits",
+            title: "Plano e créditos",
+            detail: "Saldo mensal e consumo de IA",
+            icon: <Database className="size-4" />,
+            content: <CreditBalance />,
+          },
           ...(!p?.education || p.education.level === "technical"
             ? [
                 {

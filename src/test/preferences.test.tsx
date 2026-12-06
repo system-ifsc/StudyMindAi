@@ -138,3 +138,22 @@ it("pré-visualiza e descarta a fonte sem alterar as outras preferências", () =
   fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
   expect(document.documentElement.dataset["font"]).toBe("manrope");
 });
+
+it("pré-visualiza, descarta e restaura o design plasma salvo na inicialização", async () => {
+  render(<PreferencesSettings />);
+  fireEvent.click(screen.getByRole("button", { name: /Aparência/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Plasma Vidro" }));
+  expect(document.documentElement.dataset["design"]).toBe("plasma");
+  expect(localStorage.getItem("studymind-preferences")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+  expect(document.documentElement.dataset["design"]).toBe("classic");
+  fireEvent.click(screen.getByRole("button", { name: "Plasma Vidro" }));
+  fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Design da plataforma");
+  fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(readPreferences().design).toBe("plasma");
+  document.documentElement.dataset["design"] = "classic";
+  new Function(preferencesInitScript)();
+  expect(document.documentElement.dataset["design"]).toBe("plasma");
+});

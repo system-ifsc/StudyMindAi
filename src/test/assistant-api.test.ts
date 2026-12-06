@@ -399,4 +399,47 @@ describe("API autenticada de estudos", () => {
     expect((await response.json()).sources[0].excerpt).toBe("O núcleo contém DNA.");
     expect(mocks.stream.mock.calls[0]![0].messages[0].content).toContain('"discriminant":1');
   });
+  it("interrompe o provedor quando o leitor cancela a resposta e finaliza uma única reserva", async () => {
+    let signal: AbortSignal;
+    const finalize = vi.fn().mockResolvedValue(undefined);
+    mocks.reserve.mockResolvedValueOnce(finalize);
+    mocks.stream.mockImplementationOnce((options) => {
+      signal = options.abortSignal;
+      return {
+        textStream: (async function* () {
+          yield "Parte inicial";
+          await new Promise<void>((resolve) => {
+            if (signal.aborted) resolve();
+            else signal.addEventListener("abort", () => resolve(), { once: true });
+          });
+        })(),
+      };
+    });
+    const req = request({ messages: [{ role: "user", content: "Explique" }] });
+    req.headers.set("accept", "application/x-ndjson");
+    const response = await handleAssistant(req);
+    const reader = response.body!.getReader();
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain("Parte inicial");
+    await reader.cancel();
+    expect(signal!.aborted).toBe(true);
+    await vi.waitFor(() => expect(finalize).toHaveBeenCalledOnce());
+    expect(mocks.reserve).toHaveBeenCalledOnce();
+  });
+  it("transforma reset do provedor em erro do chat e finaliza o stream sem rejeição solta", async () => {
+    mocks.stream.mockReturnValueOnce({
+      textStream: (async function* () {
+        yield "Parcial";
+        throw Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" });
+      })(),
+    });
+    const req = request({ messages: [{ role: "user", content: "Explique" }] });
+    req.headers.set("accept", "application/x-ndjson");
+    const response = await handleAssistant(req);
+    const events = (await response.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(events.map((event) => event.type)).toEqual(["delta", "error"]);
+    expect(events[1].error).toContain("interrompida");
+  });
 });

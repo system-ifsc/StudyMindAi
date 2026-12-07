@@ -1083,3 +1083,602 @@
 .welcome-screen.welcome-start .scene-progress {
   margin-top: 12px;
 }
+
+/* The maintenance scene is decorative; the announcement remains still and readable. */
+.maintenance-screen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.maintenance-glow {
+  position: absolute;
+  z-index: -1;
+  width: min(70vw, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 18%, transparent),
+    transparent 68%
+  );
+  animation: maintenance-drift 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.maintenance-glow-one {
+  top: -20%;
+  left: -15%;
+}
+.maintenance-glow-two {
+  bottom: -20%;
+  right: -15%;
+  animation-delay: -7s;
+}
+.maintenance-card {
+  position: relative;
+  box-shadow: 0 24px 90px color-mix(in srgb, var(--primary) 10%, transparent);
+  animation: maintenance-arrive 900ms ease-out both;
+}
+.maintenance-universe {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 24px;
+  display: grid;
+  place-items: center;
+}
+.maintenance-core {
+  display: grid;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 28px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  animation: maintenance-float 5s ease-in-out infinite;
+}
+.maintenance-core svg {
+  width: 48px;
+  height: 48px;
+}
+.maintenance-orbit {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border-radius: 50%;
+  animation: maintenance-orbit 18s linear infinite;
+}
+.maintenance-orbit span {
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.maintenance-orbit-two {
+  inset: 22px;
+  animation-duration: 12s;
+  animation-direction: reverse;
+}
+.maintenance-orbit-two span {
+  width: 6px;
+  height: 6px;
+  left: -3px;
+  opacity: 0.6;
+}
+.maintenance-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 28px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.maintenance-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: maintenance-pulse 3s ease-in-out infinite;
+}
+@keyframes maintenance-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes maintenance-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes maintenance-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes maintenance-drift {
+  to {
+    transform: translate(12%, 10%) scale(1.15);
+  }
+}
+@keyframes maintenance-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-card,
+  .maintenance-glow,
+  .maintenance-core,
+  .maintenance-orbit,
+  .maintenance-status-dot {
+    animation: none;
+  }
+}
+
+.maintenance-screen {
+  background-image: radial-gradient(
+    ellipse at 50% 10%,
+    color-mix(in srgb, var(--primary) 9%, transparent),
+    transparent 65%
+  );
+}
+.maintenance-stars {
+  position: absolute;
+  inset: -80px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.4;
+  background-image:
+    radial-gradient(circle, var(--primary) 1px, transparent 1.8px),
+    radial-gradient(circle, var(--primary) 1px, transparent 1.6px);
+  background-size:
+    93px 113px,
+    157px 173px;
+  background-position:
+    0 0,
+    43px 67px;
+  mask-image: radial-gradient(ellipse, transparent 15%, black 85%);
+  animation: maintenance-star-drift 24s ease-in-out infinite alternate;
+}
+.maintenance-comet {
+  position: absolute;
+  top: 12%;
+  left: -30%;
+  width: 180px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--primary));
+  border-radius: 50%;
+  opacity: 0;
+  animation: maintenance-comet-flight 11s ease-in infinite;
+}
+.maintenance-card {
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  border-radius: 32px;
+}
+.maintenance-card > p,
+.maintenance-card > h1,
+.maintenance-return {
+  animation: maintenance-arrive 1s ease-out 200ms both;
+}
+.maintenance-universe {
+  width: 220px;
+  height: 220px;
+  perspective: 600px;
+}
+.maintenance-halo {
+  position: absolute;
+  inset: 24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 23%, transparent),
+    transparent 70%
+  );
+  animation: maintenance-breathe 6s ease-in-out infinite;
+}
+.maintenance-core {
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--primary) 20%, transparent),
+    0 16px 40px color-mix(in srgb, var(--primary) 18%, transparent);
+  animation: maintenance-levitate 7s ease-in-out infinite;
+}
+.maintenance-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  border-radius: 50%;
+  transform: rotateX(65deg) rotate(-25deg);
+}
+.maintenance-ring-two {
+  transform: rotateY(65deg) rotate(25deg);
+  inset: 12px;
+}
+.maintenance-ring span {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  animation: maintenance-orbit 9s linear infinite;
+}
+.maintenance-ring-two span {
+  animation-direction: reverse;
+  animation-duration: 13s;
+}
+.maintenance-ring span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 14px var(--primary);
+}
+.maintenance-orbit {
+  opacity: 0.45;
+  border-style: dashed;
+}
+.maintenance-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  margin-top: 24px;
+}
+.maintenance-wave span {
+  height: 20px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--primary);
+  opacity: 0.35;
+  animation: maintenance-wave-flow 2.8s ease-in-out infinite;
+}
+@keyframes maintenance-wave-flow {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.65;
+  }
+}
+@keyframes maintenance-levitate {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(5deg);
+  }
+}
+@keyframes maintenance-breathe {
+  50% {
+    transform: scale(1.2);
+    opacity: 0.6;
+  }
+}
+@keyframes maintenance-star-drift {
+  to {
+    transform: translateY(35px);
+  }
+}
+@keyframes maintenance-comet-flight {
+  0%,
+  70% {
+    transform: translate(0, 0) rotate(25deg);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.6;
+  }
+  90%,
+  100% {
+    transform: translate(130vw, 40vh) rotate(25deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-screen *,
+  .maintenance-screen *::after {
+    animation: none !important;
+  }
+  .maintenance-comet {
+    display: none;
+  }
+}
+
+/* Keep the original brand mark crisp while the surrounding light moves. */
+.maintenance-core {
+  background: var(--brand, var(--primary));
+  color: var(--primary-foreground);
+  border-radius: 26px;
+  border-color: color-mix(in srgb, var(--primary-foreground) 18%, transparent);
+  animation: maintenance-brand-float 6s ease-in-out infinite;
+}
+.maintenance-core svg {
+  width: 46px;
+  height: 46px;
+}
+.maintenance-universe::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 65%,
+    color-mix(in srgb, var(--primary) 25%, transparent) 92%,
+    transparent
+  );
+  mask-image: radial-gradient(circle, transparent 64%, black 65%, black 69%, transparent 70%);
+  animation: maintenance-orbit 16s linear infinite;
+}
+.maintenance-ring-one {
+  transform: rotateX(62deg) rotate(-28deg);
+}
+.maintenance-ring-two {
+  transform: rotateY(62deg) rotate(28deg);
+}
+.maintenance-ring span::after {
+  width: 6px;
+  height: 6px;
+  top: -3px;
+  box-shadow:
+    0 0 6px var(--primary),
+    0 0 18px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+.maintenance-orbit-one {
+  animation-duration: 32s;
+  opacity: 0.22;
+}
+.maintenance-orbit-two {
+  animation-duration: 24s;
+  opacity: 0.3;
+}
+@keyframes maintenance-brand-float {
+  0%,
+  100% {
+    transform: translateY(3px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-universe::before,
+  .maintenance-core {
+    animation: none;
+  }
+}
+
+@property --maintenance-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.maintenance-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--maintenance-border-angle),
+    transparent 0% 55%,
+    color-mix(in srgb, var(--primary) 20%, transparent) 68%,
+    var(--primary) 80%,
+    color-mix(in srgb, var(--primary) 65%, white) 84%,
+    transparent 96%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: maintenance-border-travel 7s linear infinite;
+}
+.maintenance-core {
+  animation: maintenance-logo-hover 5s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes maintenance-border-travel {
+  to {
+    --maintenance-border-angle: 360deg;
+  }
+}
+@keyframes maintenance-logo-hover {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-card::before,
+  .maintenance-core {
+    animation: none;
+  }
+}
+
+/* The opaque card occludes the moving field, keeping all text clear. */
+.maintenance-card {
+  z-index: 1;
+  background: var(--card);
+}
+.maintenance-asteroids {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.maintenance-asteroid {
+  --flight-duration: 17s;
+  --flight-delay: -4s;
+  --rock-size: 12px;
+  --flight-y: 0vh;
+  position: absolute;
+  left: -240px;
+  top: 0;
+  width: 180px;
+  height: var(--rock-size);
+  opacity: 0;
+  animation: maintenance-asteroid-flight var(--flight-duration) linear var(--flight-delay) infinite;
+}
+.maintenance-asteroid::before {
+  content: "";
+  position: absolute;
+  inset: 25% 5px 25% 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--primary) 8%, transparent) 40%,
+    color-mix(in srgb, var(--primary) 45%, transparent)
+  );
+}
+.maintenance-asteroid span {
+  position: absolute;
+  right: 0;
+  width: var(--rock-size);
+  height: var(--rock-size);
+  border-radius: 38% 55% 42% 60%;
+  background:
+    radial-gradient(circle at 35% 30%, #ffffff70 0 9%, transparent 12%),
+    radial-gradient(circle at 65% 65%, #00000050 0 18%, transparent 23%),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary) 55%, white),
+      color-mix(in srgb, var(--primary) 45%, #252235)
+    );
+  box-shadow: -3px 0 12px color-mix(in srgb, var(--primary) 35%, transparent);
+  animation: maintenance-rock-spin 7s linear infinite;
+}
+.maintenance-asteroid-1 {
+  --flight-y: -12vh;
+}
+.maintenance-asteroid-2 {
+  --flight-y: 12vh;
+  --flight-delay: -11s;
+  --flight-duration: 23s;
+  --rock-size: 7px;
+}
+.maintenance-asteroid-3 {
+  --flight-y: 30vh;
+  --flight-delay: -6s;
+  --flight-duration: 15s;
+  --rock-size: 16px;
+}
+.maintenance-asteroid-4 {
+  --flight-y: 48vh;
+  --flight-delay: -18s;
+  --flight-duration: 26s;
+  --rock-size: 6px;
+}
+.maintenance-asteroid-5 {
+  --flight-y: 64vh;
+  --flight-delay: -9s;
+  --flight-duration: 19s;
+  --rock-size: 11px;
+}
+.maintenance-asteroid-6 {
+  --flight-y: -30vh;
+  --flight-delay: -14s;
+  --flight-duration: 21s;
+  --rock-size: 9px;
+}
+.maintenance-asteroid-7 {
+  --flight-y: 78vh;
+  --flight-delay: -3s;
+  --flight-duration: 28s;
+  --rock-size: 5px;
+}
+@keyframes maintenance-asteroid-flight {
+  0% {
+    transform: translate3d(0, var(--flight-y), 0) rotate(24deg);
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 480px), calc(var(--flight-y) + 55vh), 0) rotate(24deg);
+    opacity: 0;
+  }
+}
+@keyframes maintenance-rock-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-asteroids {
+    display: none;
+  }
+}
+
+.maintenance-core {
+  width: 108px;
+  height: 108px;
+  border-radius: 30px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--primary-foreground) 20%, transparent),
+    0 12px 36px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.maintenance-core svg {
+  width: 60px;
+  height: 60px;
+  stroke-width: 2.2;
+}
+.maintenance-brand-name {
+  letter-spacing: -0.035em;
+  color: var(--foreground);
+}
+.maintenance-brand-name span {
+  text-shadow: 0 0 22px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+/* Maintenance always uses the platform's original green palette. */
+.maintenance-screen {
+  --theme-hue: 145;
+  --primary: oklch(0.45 0.135 145);
+  --primary-foreground: oklch(0.99 0 0);
+  --brand: var(--primary);
+  --background: oklch(0.975 0.006 145);
+  --foreground: oklch(0.235 0.018 145);
+  --card: oklch(0.995 0.003 145);
+  --muted-foreground: oklch(0.445 0.018 145);
+}
+.dark .maintenance-screen {
+  --primary: oklch(0.78 0.16 145);
+  --primary-foreground: oklch(0.18 0.025 145);
+  --background: oklch(0.16 0.012 145);
+  --foreground: oklch(0.95 0.008 145);
+  --card: oklch(0.25 0.018 145);
+  --muted-foreground: oklch(0.77 0.018 145);
+}

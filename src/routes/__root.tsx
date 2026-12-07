@@ -1,5 +1,6 @@
 import { shouldReloadPageModule } from "@/lib/core/page-recovery";
 import { StartupScreen } from "@/components/brand/StartupScreen";
+import { Brain } from "lucide-react";
 import { finishPasswordRecovery } from "@/lib/auth/recovery";
 import { redirectPasswordRecovery } from "@/lib/auth/recovery-routing";
 import { useMonitoring, reportClientError } from "@/hooks/use-monitoring";
@@ -23,6 +24,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { auth } from "@/lib/auth/client";
 import { preferencesInitScript } from "@/hooks/use-preferences";
 import { themeInitScript } from "@/hooks/use-theme";
+
+const maintenanceMode = true;
 
 function NotFoundComponent() {
   return (
@@ -145,7 +148,47 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript + preferencesInitScript }} />
       </head>
       <body>
-        <StartupScreen>{children}</StartupScreen>
+        {maintenanceMode ? (
+          <main className="maintenance-screen flex min-h-dvh items-center justify-center bg-background px-6 py-12 text-foreground">
+            <div className="maintenance-glow maintenance-glow-one" aria-hidden="true" />
+            <div className="maintenance-glow maintenance-glow-two" aria-hidden="true" />
+            <div className="maintenance-stars" aria-hidden="true" />
+            <div className="maintenance-asteroids" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, index) => (
+                <div
+                  key={index}
+                  className={`maintenance-asteroid maintenance-asteroid-${index + 1}`}
+                >
+                  <span />
+                </div>
+              ))}
+            </div>
+            <section
+              aria-labelledby="maintenance-title"
+              className="maintenance-card w-full max-w-xl rounded-2xl border border-primary/20 bg-card p-8 text-center shadow-sm sm:p-12"
+            >
+              <div className="mb-8 flex justify-center" aria-hidden="true">
+                <div className="maintenance-core bg-brand text-primary-foreground">
+                  <Brain aria-hidden="true" />
+                </div>
+              </div>
+              <p className="maintenance-brand-name mb-8 font-display text-3xl font-bold leading-none sm:text-4xl">
+                StudyMind <span className="text-primary">AI</span>
+              </p>
+              <h1 id="maintenance-title" className="text-xl leading-relaxed sm:text-2xl">
+                <span className="font-semibold">Servidor temporariamente parado.</span>{" "}
+                <span className="font-normal text-muted-foreground">
+                  Voltaremos em janeiro com novas funcionalidades e recursos.
+                </span>
+              </h1>
+              <p className="mt-4 text-lg leading-relaxed text-muted-foreground sm:text-xl">
+                Agradecemos pela paciência e esperamos você na reabertura!
+              </p>
+            </section>
+          </main>
+        ) : (
+          <StartupScreen>{children}</StartupScreen>
+        )}
         <Scripts />
       </body>
     </html>

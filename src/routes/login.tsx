@@ -1,21 +1,14 @@
-import { isAuthConfigured } from "@/lib/auth-config";
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { auth } from "@/lib/auth/client";
+import { createFileRoute } from "@tanstack/react-router";
 import { AuthCard } from "@/components/auth/AuthCard";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { deleted?: true } =>
     search["deleted"] === "1" || search["deleted"] === true ? { deleted: true } : {},
-  beforeLoad: async () => {
-    if (!isAuthConfigured()) return;
-    const { data } = await auth.getSession();
-    if (data.session) throw redirect({ to: "/app/$section", params: { section: "painel" } });
-  },
   head: () => ({
     meta: [
-      { title: "Entrar — StudyMind AI" },
-      { name: "description", content: "Acesse sua conta StudyMind." },
+      { title: "Login de administração — StudyMind AI" },
+      { name: "description", content: "Acesso restrito às contas autorizadas." },
       { property: "og:title", content: "Entrar — StudyMind AI" },
       { property: "og:description", content: "Acesse sua conta StudyMind." },
       { property: "og:type", content: "website" },
@@ -30,6 +23,7 @@ function Login() {
   return (
     <AuthCard
       mode="login"
+      restricted
       notice={deleted ? "Sua conta foi apagada. Você pode criar uma nova conta quando quiser." : ""}
     />
   );

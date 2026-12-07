@@ -35,12 +35,18 @@ function Welcome() {
           <span />
         </div>
         <header className="welcome-brand">
-          <span className="welcome-mark">
-            <Brain aria-hidden />
-          </span>
-          <span>
-            StudyMind<span className="welcome-ai">AI</span>
-          </span>
+          <Link
+            to="/login"
+            aria-label="StudyMind AI — entrar"
+            className="flex items-center gap-3 rounded-lg"
+          >
+            <span className="welcome-mark">
+              <Brain aria-hidden />
+            </span>
+            <span>
+              StudyMind<span className="welcome-ai">AI</span>
+            </span>
+          </Link>
           <Link to="/demo/$section" params={{ section: "painel" }} className="welcome-explore">
             Explorar plataforma <ArrowRight className="size-4" aria-hidden />
           </Link>

@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   useRouter,
+  useRouterState,
   Link,
   createRootRouteWithContext,
   HeadContent,
@@ -141,6 +142,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
@@ -148,7 +150,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript + preferencesInitScript }} />
       </head>
       <body>
-        {maintenanceMode ? (
+        {maintenanceMode && pathname === "/" ? (
           <main className="maintenance-screen flex min-h-dvh items-center justify-center bg-background px-6 py-12 text-foreground">
             <div className="maintenance-glow maintenance-glow-one" aria-hidden="true" />
             <div className="maintenance-glow maintenance-glow-two" aria-hidden="true" />
@@ -167,10 +169,14 @@ function RootShell({ children }: { children: ReactNode }) {
               aria-labelledby="maintenance-title"
               className="maintenance-card w-full max-w-xl rounded-2xl border border-primary/20 bg-card p-8 text-center shadow-sm sm:p-12"
             >
-              <div className="mb-8 flex justify-center" aria-hidden="true">
-                <div className="maintenance-core bg-brand text-primary-foreground">
+              <div className="mb-8 flex justify-center">
+                <Link
+                  to="/login"
+                  aria-label="StudyMind AI — entrar ou trocar de conta"
+                  className="maintenance-core bg-brand text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                >
                   <Brain aria-hidden="true" />
-                </div>
+                </Link>
               </div>
               <p className="maintenance-brand-name mb-6 font-display text-lg font-semibold leading-none">
                 StudyMind <span className="text-primary">AI</span>

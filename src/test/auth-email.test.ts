@@ -29,11 +29,27 @@ async function signup() {
   return { response, token: mail.send.mock.calls.at(-1)![2] as string };
 }
 beforeEach(() => {
+  vi.stubEnv("LOGIN_ALLOWED_EMAILS", "");
   directory = mkdtempSync(resolve("data/auth-email-test-"));
   vi.stubEnv("LOCAL_DATA_DIR", directory);
   vi.stubEnv("VITE_BACKEND", "local");
   vi.stubEnv("APP_ORIGIN", "http://localhost:8080");
   mail.send.mockReset().mockResolvedValue(undefined);
+});
+it("restringe login, sessões existentes e cadastro pela lista do servidor", async () => {
+  const { token } = await signup();
+  await call({ op: "auth:confirm-email", token });
+  const login = await call({ op: "auth:login", email, password });
+  const cookie = login.headers.get("set-cookie")!.split(";")[0];
+  vi.stubEnv("LOGIN_ALLOWED_EMAILS", "admin@example.test,second@example.test");
+  expect((await call({ op: "auth:login", email, password })).status).toBe(403);
+  expect((await call({ op: "profile" }, cookie)).status).toBe(401);
+  expect(
+    (await call({ op: "auth:signup", email: "admin@example.test", password, name: "Admin" }))
+      .status,
+  ).toBe(403);
+  vi.stubEnv("LOGIN_ALLOWED_EMAILS", `admin@example.test,${email}`);
+  expect((await call({ op: "auth:login", email, password })).status).toBe(200);
 });
 afterEach(() => {
   closeLocalDatabase();

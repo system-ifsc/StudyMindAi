@@ -2655,3 +2655,18 @@ it("mover cartões altera só o conjunto e a disciplina dos selecionados", async
   expect(cards).toEqual(before);
   expect(() => flashcardMove(cards, [cards[0]!.id], "  ", null)).toThrow();
 });
+
+import { loginAllowed } from "@/lib/core/login-access";
+
+describe("restrição de login", () => {
+  const accounts = "admin@example.test,student@example.test";
+  it("aceita somente os dois endereços completos autorizados", () => {
+    expect(loginAllowed(" ADMIN@example.test ", accounts)).toBe(true);
+    expect(loginAllowed("student@example.test", accounts)).toBe(true);
+    expect(loginAllowed("other@example.test", accounts)).toBe(false);
+    expect(loginAllowed("admin@example.test.attacker.test", accounts)).toBe(false);
+  });
+  it("permite acesso normal quando a lista não foi configurada", () => {
+    expect(loginAllowed("other@example.test", "")).toBe(true);
+  });
+});

@@ -1,7 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthCard } from "@/components/auth/AuthCard";
 
 export const Route = createFileRoute("/cadastro")({
+  beforeLoad: () => {
+    throw redirect({ to: "/login" });
+  },
   head: () => ({
     meta: [
       { title: "Criar conta — StudyMind AI" },

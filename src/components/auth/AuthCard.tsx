@@ -45,10 +45,12 @@ export function AuthCard({
   mode,
   initialForgot = false,
   notice = "",
+  restricted = false,
 }: {
   mode: "login" | "cadastro";
   initialForgot?: boolean;
   notice?: string;
+  restricted?: boolean;
 }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -58,7 +60,8 @@ export function AuthCard({
   const [confirmationEmail, setConfirmationEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const local = backendMode() === "local";
-  const googleEnabled = !local && import.meta.env["VITE_GOOGLE_AUTH_ENABLED"] === "true";
+  const googleEnabled =
+    !restricted && !local && import.meta.env["VITE_GOOGLE_AUTH_ENABLED"] === "true";
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -147,7 +150,9 @@ export function AuthCard({
   const title = forgot
     ? "Recuperar senha"
     : mode === "login"
-      ? "Bem-vindo de volta"
+      ? restricted
+        ? "Login de administração"
+        : "Bem-vindo de volta"
       : "Crie sua conta";
   return (
     <div className="auth-app auth-refresh relative min-h-svh">
@@ -252,7 +257,9 @@ export function AuthCard({
             {forgot
               ? "VAMOS TE AJUDAR"
               : mode === "login"
-                ? "BOM TER VOCÊ POR AQUI"
+                ? restricted
+                  ? "ACESSO RESTRITO"
+                  : "BOM TER VOCÊ POR AQUI"
                 : "SEU PRÓXIMO CAPÍTULO"}
           </span>
           <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>
@@ -260,7 +267,9 @@ export function AuthCard({
             {forgot
               ? "Informe seu e-mail para receber o link."
               : mode === "login"
-                ? "Entre para continuar seus estudos."
+                ? restricted
+                  ? "Entre com uma das duas contas autorizadas."
+                  : "Entre para continuar seus estudos."
                 : "Crie seu espaço e comece a construir sua rotina de estudos."}
           </p>
 
@@ -403,38 +412,42 @@ export function AuthCard({
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {forgot ? (
-              <button className="text-primary hover:underline" onClick={() => setForgot(false)}>
-                Voltar ao login
-              </button>
-            ) : mode === "login" ? (
-              <>
-                Ainda não tem conta?{" "}
-                <Link to="/cadastro" className="text-primary hover:underline">
-                  Cadastre-se
-                </Link>
-              </>
-            ) : (
-              <>
-                Já tem conta?{" "}
-                <Link to="/login" className="text-primary hover:underline">
-                  Entrar
-                </Link>
-              </>
-            )}
-          </p>
+          {!restricted && (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              {forgot ? (
+                <button className="text-primary hover:underline" onClick={() => setForgot(false)}>
+                  Voltar ao login
+                </button>
+              ) : mode === "login" ? (
+                <>
+                  Ainda não tem conta?{" "}
+                  <Link to="/cadastro" className="text-primary hover:underline">
+                    Cadastre-se
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Já tem conta?{" "}
+                  <Link to="/login" className="text-primary hover:underline">
+                    Entrar
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
           <div className="auth-security-note">
             <LockKeyhole aria-hidden />
             <span>Seu espaço de estudo, só seu.</span>
           </div>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Só quer conhecer?{" "}
-            <Link to="/demo/$section" params={{ section: "painel" }} className="underline">
-              Abrir demonstração
-            </Link>{" "}
-            (dados fictícios).
-          </p>
+          {!restricted && (
+            <p className="mt-3 text-center text-xs text-muted-foreground">
+              Só quer conhecer?{" "}
+              <Link to="/demo/$section" params={{ section: "painel" }} className="underline">
+                Abrir demonstração
+              </Link>{" "}
+              (dados fictícios).
+            </p>
+          )}
         </main>
       </div>
     </div>

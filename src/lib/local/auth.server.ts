@@ -1,4 +1,5 @@
 import { sendAuthEmail } from "@/lib/auth/mail.server";
+import { loginAllowed } from "@/lib/core/login-access";
 import type { DatabaseSync } from "node:sqlite";
 import { isIP } from "node:net";
 import { AUTH_WINDOW_MS, authBuckets, authAttemptAllowed } from "@/lib/core/auth-limits";
@@ -113,7 +114,9 @@ function sessionById(id: string) {
     .get(id, Date.now()) as { owner: string } | undefined;
   if (!session) return null;
   const user = db.prepare("SELECT * FROM users WHERE id=?").get(session.owner) as User | undefined;
-  return user && (!user.banned_until || Date.parse(user.banned_until) <= Date.now())
+  return user &&
+    loginAllowed(user.email, process.env["LOGIN_ALLOWED_EMAILS"] || "") &&
+    (!user.banned_until || Date.parse(user.banned_until) <= Date.now())
     ? { user: publicUser(user), access_token: accessToken(id) }
     : null;
 }
@@ -211,8 +214,15 @@ export async function handleLocalAuth(
     return { data: {}, cookie: sessionCookie("", request, 0) };
   }
   if (action === "signup" || action === "login") {
+    if (action === "signup" && process.env["LOGIN_ALLOWED_EMAILS"]?.trim())
+      throw new LocalError(
+        "Cadastro público desativado. Acesso restrito às contas autorizadas.",
+        403,
+      );
     const parsed = credentials.parse(body);
     const sourceAttempt = limit(parsed.email, request, peer);
+    if (!loginAllowed(parsed.email, process.env["LOGIN_ALLOWED_EMAILS"] || ""))
+      throw new LocalError("Acesso restrito às contas autorizadas.", 403);
     const user = db.prepare("SELECT * FROM users WHERE email=?").get(parsed.email) as
       User | undefined;
     if (action === "signup") {

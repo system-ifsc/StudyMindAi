@@ -263,15 +263,15 @@ export function AuthCard({
                 : "SEU PRÓXIMO CAPÍTULO"}
           </span>
           <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {forgot
-              ? "Informe seu e-mail para receber o link."
-              : mode === "login"
-                ? restricted
-                  ? "Entre com uma das duas contas autorizadas."
-                  : "Entre para continuar seus estudos."
-                : "Crie seu espaço e comece a construir sua rotina de estudos."}
-          </p>
+          {(forgot || !restricted) && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {forgot
+                ? "Informe seu e-mail para receber o link."
+                : mode === "login"
+                  ? "Entre para continuar seus estudos."
+                  : "Crie seu espaço e comece a construir sua rotina de estudos."}
+            </p>
+          )}
 
           {!isAuthConfigured() && (
             <p role="status" className="mt-6 rounded-lg bg-muted p-3 text-sm">

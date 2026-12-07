@@ -172,16 +172,16 @@ function RootShell({ children }: { children: ReactNode }) {
                   <Brain aria-hidden="true" />
                 </div>
               </div>
-              <p className="maintenance-brand-name mb-8 font-display text-3xl font-bold leading-none sm:text-4xl">
+              <p className="maintenance-brand-name mb-6 font-display text-lg font-semibold leading-none">
                 StudyMind <span className="text-primary">AI</span>
               </p>
-              <h1 id="maintenance-title" className="text-xl leading-relaxed sm:text-2xl">
+              <h1 id="maintenance-title" className="text-base leading-relaxed">
                 <span className="font-semibold">Servidor temporariamente parado.</span>{" "}
                 <span className="font-normal text-muted-foreground">
                   Voltaremos em janeiro com novas funcionalidades e recursos.
                 </span>
               </h1>
-              <p className="mt-4 text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                 Agradecemos pela paciência e esperamos você na reabertura!
               </p>
             </section>

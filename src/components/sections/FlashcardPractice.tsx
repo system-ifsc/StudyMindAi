@@ -9,6 +9,7 @@ import {
   Check,
   Minus,
 } from "lucide-react";
+import { claimAudio } from "@/lib/audio-focus";
 import { BlockBoard } from "./BlockBoard";
 import {
   createBlockGame,
@@ -29,7 +30,6 @@ import {
   cardOptions,
   practiceSelection,
   trueFalsePrompt,
-  flashcardSessionMinutes,
   sameAnswer,
   adaptiveRetry,
 } from "@/lib/core/flashcards";
@@ -39,6 +39,8 @@ import type { Grade } from "@/lib/core/srs";
 import { today } from "@/lib/core/dates";
 import type { Flashcard } from "@/lib/core/types";
 import { useStudyAI } from "@/hooks/use-study-ai";
+import { practiceStateSchema } from "@/lib/core/practice-session";
+import { usePracticePersistence } from "@/hooks/use-practice-persistence";
 import { usePodcastAudio } from "@/hooks/use-podcast-audio";
 
 import { modes, modeDetails, type Mode } from "./flashcard-modes";
@@ -77,7 +79,7 @@ export function FlashcardPractice({
     if (mode === "blocks" && blockQuestion)
       blockPrompt.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [mode, blockQuestion]);
-  const [elapsed, setElapsed] = useState(0);
+
   const run = useRef({ id: "", start: 0, attempts: 0 });
   const card = queue[index];
   const active = !!queue.length && !finished;
@@ -90,47 +92,87 @@ export function FlashcardPractice({
     onActiveChange?.(active);
     return () => onActiveChange?.(false);
   }, [active, onActiveChange]);
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(
-      () => setElapsed(Math.floor((Date.now() - run.current.start) / 1000)),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [active]);
   useEffect(
     () => () => {
       if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
     },
     [],
   );
-  const save = useSave<{ card: Flashcard; right: boolean; grade?: Grade }>(
+  const save = useSave<{
+    card: Flashcard;
+    right: boolean;
+    grade?: Grade;
+    assessment: "self" | "objective" | "ai";
+  }>(
     async (repo, value) => {
       const latest = await repo.get("flashcards", value.card.id);
       if (!latest) throw new Error("Cartão excluído. Reinicie com os cartões atuais.");
       await repo.update(
         "flashcards",
         latest.id,
-        reviewWithHistory(latest, value.grade ?? (value.right ? 2 : 0), today()),
+        reviewWithHistory(latest, value.grade ?? (value.right ? 2 : 0), today(), {
+          practice_id: `${run.current.id}:${index}`,
+          mode,
+          assessment: value.assessment,
+          ...(value.assessment !== "self" ? { correct: value.right } : {}),
+        }),
       );
     },
     { invalidate: ["flashcards"] },
   );
+  const persistence = usePracticePersistence(
+    `${mode}:${cards
+      .map((c) => c.id)
+      .sort()
+      .join(",")}`,
+    active,
+    run.current,
+    {
+      queue: queue.map((c) => c.id),
+      index,
+      answer,
+      flipped,
+      revealed,
+      feedback,
+      result,
+      correct,
+      marked: [...marked.current.entries()],
+      blockGame,
+      blockQuestion,
+    },
+    practiceStateSchema,
+  );
+  persistence.configure(queue[0]?.subject_id ?? null, `Flashcards · ${modes[mode]}`);
+  const elapsed = persistence.seconds;
   const complete = useSave<void>(
-    async (repo) => {
-      const end = Date.now();
-      await repo.recordSession({
-        client_id: run.current.id,
-        subject_id: queue[0]?.subject_id ?? null,
-        task_id: null,
-        title: `Flashcards · ${modes[mode]}`,
-        started_at: new Date(run.current.start).toISOString(),
-        ended_at: new Date(end).toISOString(),
-        minutes: flashcardSessionMinutes(run.current.start, end),
-      });
+    async () => {
+      await persistence.finish();
     },
     { invalidate: ["study_sessions"], success: "Sessão registrada" },
   );
+  function resume() {
+    const draft = persistence.draft;
+    if (!draft) return;
+    const restored = draft.data.queue.map((id) => cards.find((c) => c.id === id));
+    if (!restored.length || restored.some((c) => !c) || draft.data.index >= restored.length) {
+      setError("A seleção mudou. Inicie uma nova sessão com os cartões atuais.");
+      return;
+    }
+    run.current = draft.run;
+    marked.current = new Map(draft.data.marked);
+    setQueue(restored as Flashcard[]);
+    setIndex(draft.data.index);
+    setAnswer(draft.data.answer);
+    setFlipped(draft.data.flipped);
+    setRevealed(draft.data.revealed);
+    setFeedback(draft.data.feedback);
+    setResult(draft.data.result);
+    setCorrect(draft.data.correct);
+    setBlockGame(draft.data.blockGame);
+    setBlockQuestion(draft.data.blockQuestion);
+    setFinished(false);
+    persistence.begin(draft.milliseconds);
+  }
   async function finish() {
     if (marking.current || ai.busy || completing.current) return false;
     if (!run.current.attempts || finished) return true;
@@ -138,6 +180,7 @@ export function FlashcardPractice({
     try {
       await complete.mutateAsync();
       narration.stop();
+      persistence.clear();
       setFinished(true);
       if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
       return true;
@@ -165,14 +208,21 @@ export function FlashcardPractice({
     setRevealed(false);
     setFinished(false);
     setError("");
-    setElapsed(0);
+    persistence.begin();
   }
-  async function mark(right: boolean, explanation = "", grade?: Grade) {
+  async function mark(
+    right: boolean,
+    explanation = "",
+    grade?: Grade,
+    assessment: "self" | "objective" | "ai" = mode === "cards" || mode === "review"
+      ? "self"
+      : "objective",
+  ) {
     if (!card || result !== null || marking.current || marked.current.has(index)) return;
     marking.current = true;
     try {
       setError("");
-      await save.mutateAsync({ card, right, grade: grade ?? (right ? 2 : 0) });
+      await save.mutateAsync({ card, right, grade: grade ?? (right ? 2 : 0), assessment });
       setResult(right);
       const message =
         explanation || (right ? "Resposta correta!" : "Compare sua resposta com a referência.");
@@ -226,7 +276,7 @@ export function FlashcardPractice({
         },
       })) as { evaluation: unknown };
       const grade = gradingSchema.parse(payload.evaluation);
-      await mark(grade.correct, grade.feedback);
+      await mark(grade.correct, grade.feedback, undefined, "ai");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -253,6 +303,7 @@ export function FlashcardPractice({
     narration.stop();
     setError("");
     speechSynthesis.cancel();
+    claimAudio(run.current);
     const speech = new SpeechSynthesisUtterance(card.back);
     speech.lang = "pt-BR";
     speech.onerror = (event) => {
@@ -272,6 +323,26 @@ export function FlashcardPractice({
       title={active ? "" : modes[mode]}
     >
       <div className="space-y-5">
+        {!active && persistence.draft && (
+          <div className="space-y-3 rounded-xl border p-3">
+            <p>Você possui uma sessão em andamento. Deseja continuar de onde parou?</p>
+            <Button onClick={resume}>Continuar sessão</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                persistence.clear();
+                start();
+              }}
+            >
+              Iniciar nova sessão
+            </Button>
+          </div>
+        )}
+        {persistence.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {persistence.error}
+          </p>
+        )}
         {!active && (
           <>
             <p className="text-sm text-muted-foreground">{modeDetails[mode].description}</p>
@@ -564,14 +635,14 @@ export function FlashcardPractice({
                       <Button
                         type="button"
                         disabled={save.isPending || ai.busy}
-                        onClick={() => mark(false)}
+                        onClick={() => mark(false, "", undefined, "self")}
                       >
                         Preciso revisar
                       </Button>
                       <Button
                         type="button"
                         disabled={save.isPending || ai.busy}
-                        onClick={() => mark(true, "Resposta avaliada por você.")}
+                        onClick={() => mark(true, "Resposta avaliada por você.", undefined, "self")}
                       >
                         Minha resposta está correta
                       </Button>

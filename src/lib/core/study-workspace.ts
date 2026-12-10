@@ -2,10 +2,17 @@ import type { Flashcard, Material, QuizAnswer } from "./types";
 import type { Grade } from "./srs";
 import { review } from "./srs";
 
-export function reviewWithHistory(card: Flashcard, grade: Grade, on: string) {
+export function reviewWithHistory(
+  card: Flashcard,
+  grade: Grade,
+  on: string,
+  detail?: Omit<NonNullable<Flashcard["reviews"]>[number], "grade" | "on">,
+) {
+  if (detail?.practice_id && card.reviews?.some((r) => r.practice_id === detail.practice_id))
+    return card;
   return {
     ...review(card, grade, on),
-    reviews: [...(card.reviews ?? []), { grade, on }].slice(-200),
+    reviews: [...(card.reviews ?? []), { grade, on, ...detail }].slice(-200),
   };
 }
 

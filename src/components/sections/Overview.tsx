@@ -1,3 +1,4 @@
+import { PlatformUpdate } from "@/components/announcements/PlatformUpdate";
 import {
   Clock,
   Timer,
@@ -259,6 +260,7 @@ export function Overview({ go }: SectionProps) {
         />
         <Stat icon={Layers} label="Cartões para revisar" value={due} hint="vencidos até hoje" />
       </div>
+      <PlatformUpdate />
       {late.length > 0 && (
         <div
           role="status"

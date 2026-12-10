@@ -1,576 +1,543 @@
-# Implementação completa da central de Flashcards — StudyMind AI
+# StudyMind AI — Correção completa, estabilidade e qualidade da plataforma
 
-Atue como um engenheiro de software full-stack sênior, especialista em UI/UX, inteligência artificial, gamificação e plataformas educacionais.
+Atue como engenheiro de software sênior, especialista em React, TypeScript, Supabase, inteligência artificial, UX/UI, segurança e testes automatizados.
 
-Sua missão é analisar o projeto StudyMind AI existente e implementar completamente todas as modalidades de estudo presentes na aba Flashcards que atualmente apresentam a mensagem "Em breve".
+Sua missão é analisar, corrigir, implementar e validar as melhorias abaixo no projeto StudyMind AI, com base nos resultados da auditoria funcional de 30 minutos realizada na plataforma.
 
-Não quero apenas interfaces demonstrativas. Quero funcionalidades reais, completas, integradas ao sistema e prontas para utilização.
+Não quero apenas sugestões, explicações ou exemplos de código. Quero que você implemente efetivamente as correções no projeto.
 
 ## 1. Regras obrigatórias
 
-- Analise toda a estrutura atual do projeto antes de modificar qualquer arquivo.
-- Utilize as tecnologias, bibliotecas e padrões já existentes.
-- Preserve a identidade visual do StudyMind AI.
-- Não modifique o sistema de podcast, pois ele já está funcionando.
-- Não altere funcionalidades externas à central de Flashcards sem necessidade.
-- Preserve o sistema de autenticação e as informações dos usuários.
-- Utilize o banco de dados e a infraestrutura existentes.
-- Reaproveite componentes sempre que possível.
-- Não utilize dados fictícios como solução definitiva.
-- Remova as mensagens "Em breve" somente após implementar e validar cada modalidade.
-- Todos os botões devem possuir funcionalidades reais.
-- Não envie alterações ao GitHub, não realize commits e não faça deploy. Trabalhe exclusivamente no ambiente local.
+- Analise toda a arquitetura atual antes de modificar os arquivos.
+- Preserve a identidade visual, as cores e o design geral da plataforma.
+- Não remova funcionalidades existentes.
+- Não substitua tecnologias que já funcionam corretamente.
+- Reutilize componentes, serviços e estruturas existentes.
+- Não utilize dados fictícios para simular funcionalidades.
+- Preserve os dados existentes dos usuários.
+- Não exponha chaves de API ou informações confidenciais.
+- Evite aumentar desnecessariamente os custos de inteligência artificial.
+- Mantenha a compatibilidade com a versão web e mobile.
+- Realize todas as alterações localmente.
+- Não faça commit, push ou publicação no GitHub sem minha autorização.
+- Não interrompa o trabalho após apenas apresentar um planejamento. Execute as correções e valide os resultados.
 
-## 2. Central de Flashcards
+## 2. Corrigir o salvamento das sessões de estudo
 
-Mantenha a estrutura principal da página, aprimorando a organização visual quando necessário.
+### Problema identificado
 
-Todas as modalidades devem permitir estudar utilizando:
+Quando o estudante sai de uma sessão de flashcards utilizando o menu inferior, as respostas são salvas, mas o tempo de estudo não é registrado no histórico.
 
-- Conjuntos de flashcards existentes.
-- Materiais de estudo compatíveis já cadastrados.
-- Temas informados pelo estudante.
-- Conteúdos gerados pela inteligência artificial.
+### Implementação necessária
 
-Crie um seletor de conteúdo reutilizável, permitindo selecionar o material antes de iniciar qualquer modalidade.
+- Implementar salvamento automático das sessões.
+- Registrar o tempo efetivamente estudado.
+- Salvar respostas, progresso e modo de estudo.
+- Permitir que o estudante continue uma sessão interrompida.
+- Preservar o progresso ao atualizar a página.
+- Tratar mudanças de rota e fechamento da página.
+- Evitar registros duplicados.
+- Evitar contabilizar períodos prolongados de inatividade como tempo de estudo.
+- Implementar persistência periódica para reduzir perdas caso o navegador seja fechado inesperadamente.
 
-O estudante também deverá conseguir visualizar seu progresso, continuar uma sessão interrompida e acessar seus resultados anteriores.
+Aplicar essas melhorias a todos os modos:
 
-## 3. Modalidade Flashcards
+- Flashcards;
+- Aprender;
+- Teste;
+- Escrever;
+- Soletrar;
+- Blocos;
+- Blast;
+- Associar;
+- Verdadeiro ou Falso;
+- Revisão inteligente (SRS).
 
-### Design
+Caso o estudante retorne a uma sessão incompleta, apresentar uma opção clara:
 
-Crie uma interface moderna e minimalista, com um cartão central de tamanho confortável, cantos arredondados, sombras suaves e animação de rotação 3D.
+“Você possui uma sessão em andamento. Deseja continuar de onde parou?”
 
-Inclua:
+O salvamento não deve depender exclusivamente do botão de encerramento.
 
-- Barra de progresso.
-- Contador de cartões.
-- Botões anterior e próximo.
-- Botão de áudio.
-- Botão de embaralhamento.
-- Modo tela cheia.
-- Botão de configurações.
-- Indicadores de domínio do conteúdo.
+## 3. Melhorar a qualidade da Study IA
 
-### Funcionalidades
+### Problemas identificados
 
-- Virar o cartão ao clicar ou pressionar espaço.
-- Exibir pergunta na frente e resposta no verso.
-- Classificar cartões como aprendidos ou não aprendidos.
-- Repetir cartões não aprendidos.
-- Inverter perguntas e respostas.
-- Reproduzir o conteúdo por áudio.
-- Permitir navegação pelo teclado.
-- Salvar o progresso automaticamente.
-- Exibir relatório ao finalizar.
+Durante os testes, a inteligência artificial confundiu acidificação com aumento de pH e utilizou informações escolares do estudante de maneira inadequada dentro de uma explicação científica.
 
-## 4. Modalidade Aprender
+### Implementação necessária
 
-### Design
+Revise os prompts de sistema, o gerenciamento de contexto, os serviços de IA e a estrutura das respostas.
 
-Crie uma interface focada no aprendizado progressivo, com perguntas centralizadas, alternativas organizadas, barra de progresso e feedback visual imediato.
+A inteligência artificial deve:
 
-### Funcionalidades
+- Priorizar precisão conceitual e científica.
+- Verificar cálculos, unidades, fórmulas e contradições antes de responder.
+- Reconhecer quando não possui informações suficientes.
+- Não inventar informações, referências ou fontes.
+- Utilizar o perfil escolar apenas para adaptar a dificuldade e a linguagem.
+- Não misturar informações pessoais com conceitos científicos.
+- Respeitar o tamanho de resposta solicitado.
+- Manter o contexto das conversas.
+- Corrigir erros anteriores quando identificados.
+- Fundamentar respostas nos materiais fornecidos pelo estudante quando aplicável.
+- Diferenciar informações presentes no material de conhecimentos complementares.
+- Evitar respostas repetitivas e desnecessariamente extensas.
 
-- Gerar perguntas com base no conjunto selecionado.
-- Alternar entre múltipla escolha, resposta escrita e verdadeiro ou falso.
-- Identificar conceitos em que o estudante apresenta dificuldade.
-- Repetir perguntas respondidas incorretamente.
-- Aumentar gradualmente a dificuldade.
-- Apresentar explicações após os erros.
-- Classificar conceitos como não estudados, em aprendizado ou dominados.
-- Salvar o nível de domínio de cada conceito.
-- Finalizar a sessão com um relatório de aprendizado.
+Quando uma pergunta envolver cálculos, apresentar o raciocínio educacional necessário, as fórmulas utilizadas e o resultado.
 
-O sistema deve adaptar as próximas perguntas de acordo com o desempenho real do estudante.
+Implemente validações adequadas ao tipo de conteúdo, sem realizar chamadas adicionais à API indiscriminadamente.
 
-## 5. Modalidade Teste
+Crie testes de regressão para os erros encontrados na auditoria, incluindo o conceito de acidificação e a utilização inadequada do ano escolar.
 
-### Design
+## 4. Corrigir e melhorar o sistema de desempenho
 
-Desenvolva uma interface semelhante a uma plataforma moderna de simulados, com navegação entre questões, contador, cronômetro opcional e painel de acompanhamento.
+### Problema identificado
 
-### Configurações
+O painel de desempenho contabiliza respostas dos exercícios, mas não apresenta adequadamente os resultados dos flashcards.
 
-Permita escolher:
+### Implementação necessária
 
-- Quantidade de perguntas.
-- Nível de dificuldade.
-- Tempo limite opcional.
-- Múltipla escolha.
-- Verdadeiro ou falso.
-- Respostas escritas.
-- Associação de conceitos.
+Integrar os dados das diferentes ferramentas de estudo, apresentando:
 
-### Funcionalidades
+- Tempo total de estudo;
+- Sessões realizadas;
+- Exercícios respondidos;
+- Exercícios corretos e incorretos;
+- Flashcards revisados;
+- Cartões dominados;
+- Cartões que precisam de revisão;
+- Desempenho nos jogos educativos;
+- Evolução por disciplina;
+- Evolução semanal e mensal;
+- Histórico de atividades;
+- Progresso na revisão espaçada.
 
-- Gerar testes utilizando os conteúdos selecionados.
-- Embaralhar perguntas e alternativas.
-- Permitir avançar e retornar às questões.
-- Marcar questões para revisão.
-- Salvar respostas durante a realização.
-- Entregar o teste manualmente ou ao término do tempo configurado.
-- Calcular a nota automaticamente.
-- Apresentar gabarito comentado.
-- Exibir percentual de acertos e erros.
-- Permitir refazer somente as questões erradas.
-- Armazenar o histórico de testes.
+Diferencie claramente respostas corrigidas objetivamente de autoavaliações realizadas nos flashcards.
 
-Não revele as respostas corretas antes da finalização do teste.
+Não considere automaticamente o botão “Sei” como uma resposta objetivamente correta.
 
-## 6. Modalidade Escrever
+Evite métricas duplicadas e utilize os dados reais armazenados na conta do estudante.
 
-### Design
+Garanta que o painel seja atualizado após a conclusão das atividades e que os resultados permaneçam corretos após recarregar a página.
 
-Crie uma interface limpa, com a pergunta em destaque, campo de resposta amplo e botão de confirmação.
+## 5. Corrigir a responsividade da plataforma
 
-Utilize animações discretas para apresentar os resultados.
+### Problema identificado
 
-### Funcionalidades
+Na área de Materiais, nomes extensos de arquivos de podcast fizeram o conteúdo atingir 765 pixels de largura em uma janela de apenas 475 pixels.
 
-- Exibir uma pergunta por vez.
-- Solicitar que o estudante digite a resposta.
-- Comparar a resposta com o conteúdo correto.
-- Aceitar variações válidas e sinônimos quando apropriado.
-- Utilizar inteligência artificial para avaliar respostas abertas quando necessário.
-- Diferenciar respostas corretas, parcialmente corretas e incorretas.
-- Apresentar explicações.
-- Permitir uma nova tentativa.
-- Repetir os conceitos com maior dificuldade.
-- Salvar os resultados.
+### Implementação necessária
 
-Não considere uma resposta incorreta apenas por diferenças de capitalização ou pontuação irrelevantes.
+Revise especialmente:
 
-## 7. Modalidade Soletrar
+- Materiais;
+- Podcasts;
+- Flashcards;
+- Exercícios;
+- Jogos educativos;
+- Study IA;
+- Resumidor de vídeos;
+- Planejamento;
+- Desempenho.
 
-### Design
+Corrija:
 
-Desenvolva uma interface voltada ao aprendizado auditivo, com um botão central de reprodução, ondas sonoras animadas e campo de resposta.
+- Rolagem horizontal indevida;
+- Textos ultrapassando os componentes;
+- Botões excessivamente largos;
+- Cards desproporcionais;
+- Elementos sobrepostos;
+- Modais maiores que a tela;
+- Alternativas de respostas difíceis de visualizar;
+- Problemas de espaçamento e alinhamento.
 
-Inclua controles de áudio claros e acessíveis.
+Utilize quebra de texto, truncamento adequado, layouts flexíveis e componentes responsivos.
 
-### Funcionalidades
+Teste as interfaces nas seguintes larguras:
 
-- Reproduzir palavras, frases ou respostas por áudio.
-- Permitir repetir a reprodução.
-- Ajustar a velocidade da fala.
-- Selecionar o idioma quando disponível.
-- Solicitar que o estudante escreva o conteúdo ouvido.
-- Comparar a escrita com a resposta correta.
-- Destacar diferenças ortográficas.
-- Apresentar a escrita correta.
-- Repetir conteúdos respondidos incorretamente.
-- Salvar o desempenho.
+320px, 360px, 375px, 390px, 475px, 768px, 1024px, 1440px e 1920px.
 
-Priorize recursos de síntese de voz nativos do navegador quando compatíveis, evitando custos desnecessários com APIs externas.
+Não esconda conteúdo importante apenas para eliminar a rolagem horizontal.
 
-Implemente tratamento para dispositivos sem suporte à síntese de voz.
+Preserve o design atual, deixando a plataforma limpa, intuitiva e sem poluição visual.
 
-## 8. Modalidade Blocos
+## 6. Melhorar a área de Materiais
 
-### Design
+Implemente as seguintes melhorias:
 
-Crie um jogo educacional de quebra-cabeça com identidade visual própria.
-
-Utilize um tabuleiro central, peças coloridas, animações suaves, pontuação e indicador de progresso.
-
-### Mecânica
-
-- Apresente perguntas relacionadas ao material estudado.
-- Cada resposta correta libera uma peça.
-- O estudante deve posicionar a peça no tabuleiro.
-- Permita arrastar e soltar ou selecionar a peça e sua posição.
-- Ao completar o tabuleiro, finalize a rodada.
-- Respostas incorretas devem apresentar uma explicação e permitir continuar aprendendo.
-
-### Funcionalidades
-
-- Diferentes níveis de dificuldade.
-- Tabuleiros com tamanhos variados.
-- Pontuação por acertos.
-- Bônus por sequências de respostas corretas.
-- Animação ao encaixar peças.
-- Cronômetro opcional.
-- Sistema de fases.
-- Histórico de partidas.
-- Relatório de desempenho educacional.
-
-O jogo deve funcionar com mouse, teclado e dispositivos touchscreen.
-
-Não crie apenas uma animação de quebra-cabeça. Implemente uma mecânica real e jogável.
-
-## 9. Modalidade Blast
-
-### Design
-
-Desenvolva um jogo educacional com temática espacial.
-
-Utilize:
-
-- Fundo espacial.
-- Estrelas e planetas.
-- Partículas animadas.
-- Elementos com iluminação suave.
-- Painel de pontuação.
-- Indicador de fases.
-- Efeitos visuais ao acertar.
-
-Mantenha a interface organizada, legível e sem poluição visual.
-
-### Mecânica
-
-- Exiba perguntas ou conceitos.
-- Distribua possíveis respostas em elementos espaciais interativos.
-- O estudante deverá selecionar ou associar a resposta correta.
-- Ao acertar, o elemento será eliminado com uma animação de partículas.
-- Ao errar, apresente uma explicação e permita continuar.
-- A dificuldade deverá aumentar progressivamente.
-
-### Funcionalidades
-
-- Sistema de fases.
-- Pontuação.
-- Combos de acertos.
-- Diferentes velocidades de apresentação.
-- Modo sem cronômetro.
-- Pausar e retomar.
-- Controle de efeitos sonoros.
-- Recordes pessoais.
-- Histórico de partidas.
-- Relatório dos conceitos estudados.
-
-Priorize animações leves para que o jogo funcione bem também em computadores e celulares menos potentes.
-
-## 10. Modalidade Associar
-
-### Design
-
-Crie um tabuleiro de cartões interativos distribuídos em uma grade responsiva.
-
-Utilize cores suaves, animações de seleção e efeitos visuais quando os pares forem encontrados.
-
-### Funcionalidades
-
-- Gerar pares de perguntas e respostas.
-- Embaralhar os cartões.
-- Permitir selecionar dois cartões.
-- Verificar se os cartões correspondem ao mesmo conceito.
-- Remover ou destacar pares corretos.
-- Indicar associações incorretas.
-- Contabilizar tentativas.
-- Exibir pontuação.
-- Disponibilizar cronômetro opcional.
-- Permitir escolher a quantidade de pares.
-- Salvar resultados.
-- Permitir jogar novamente.
-
-Utilize identificadores únicos para verificar os pares, evitando erros quando existirem textos semelhantes.
-
-## 11. Modalidade Verdadeiro ou Falso
-
-### Design
-
-Crie uma interface com uma afirmação central e dois botões grandes:
-
-- Verdadeiro, com destaque verde.
-- Falso, com destaque vermelho.
-
-Inclua ícones, barra de progresso e feedback visual.
-
-### Funcionalidades
-
-- Gerar afirmações verdadeiras e falsas a partir do conteúdo selecionado.
-- Equilibrar a distribuição das respostas.
-- Embaralhar as afirmações.
-- Apresentar explicações após cada resposta.
-- Corrigir afirmações falsas.
-- Contabilizar acertos e erros.
-- Registrar conceitos com maior dificuldade.
-- Exibir relatório final.
-- Permitir revisar somente os erros.
-
-A inteligência artificial deve gerar afirmações claras, evitando ambiguidades e informações sem relação com o material.
-
-## 12. Revisão inteligente — SRS
-
-Implemente um sistema real de repetição espaçada.
-
-### Design
-
-Crie um painel de revisão contendo:
-
-- Cartões disponíveis para revisar hoje.
-- Próximas revisões.
-- Conceitos dominados.
-- Conceitos com dificuldade.
-- Calendário de estudos.
-- Histórico de revisões.
-- Progresso de aprendizado.
-
-### Funcionalidades
-
-Utilize um algoritmo de repetição espaçada, preferencialmente FSRS ou SM-2, considerando a compatibilidade com a arquitetura atual.
-
-Após visualizar a resposta, permita classificar cada cartão como:
-
-- Esqueci.
-- Difícil.
-- Bom.
-- Fácil.
-
-O sistema deverá calcular automaticamente a próxima data de revisão.
-
-Armazene:
-
-- Identificador do usuário.
-- Identificador do cartão.
-- Data da última revisão.
-- Próxima data de revisão.
-- Intervalo entre revisões.
-- Quantidade de revisões.
-- Histórico de acertos e erros.
-- Parâmetros necessários ao algoritmo escolhido.
-
-O agendamento deve ser real, persistente e individual para cada usuário.
-
-## 13. Menu inferior
-
-Implemente também as funcionalidades do menu inferior da central de Flashcards.
-
-### Início
-
-- Exibir todas as modalidades.
-- Mostrar conjuntos recentes.
-- Permitir continuar estudos anteriores.
-- Apresentar recomendações de estudo.
-
-### Meu plano
-
-- Criar planos personalizados de estudo.
-- Definir matérias e objetivos.
-- Configurar metas diárias.
-- Organizar conteúdos por prioridade.
-- Acompanhar tarefas concluídas.
-- Integrar as revisões programadas.
-
-### Foco
-
-- Implementar cronômetro de concentração.
-- Disponibilizar técnica Pomodoro.
-- Permitir configurar duração das sessões e intervalos.
-- Pausar, continuar e finalizar sessões.
-- Registrar tempo de estudo.
-- Disponibilizar modo com menos distrações.
-
-### Revisar
-
-- Exibir cartões pendentes.
-- Mostrar conceitos com dificuldade.
-- Integrar o sistema de repetição espaçada.
-- Permitir revisar erros de outras modalidades.
-- Apresentar histórico e próximas revisões.
-
-### Mais
-
-- Histórico de estudos.
-- Estatísticas.
-- Configurações.
-- Gerenciamento de conjuntos.
-- Preferências de áudio.
-- Preferências de acessibilidade.
-
-## 14. Integração com inteligência artificial
-
-Utilize o provedor de inteligência artificial já configurado no StudyMind AI.
-
-A IA deverá ser utilizada para:
-
-- Gerar perguntas e respostas.
-- Criar alternativas incorretas plausíveis.
-- Gerar explicações.
-- Avaliar respostas abertas.
-- Criar afirmações verdadeiras e falsas.
-- Adaptar a dificuldade.
-- Recomendar conteúdos para revisão.
-
-Implemente respostas estruturadas, validação dos dados recebidos e tratamento de erros.
-
-Evite chamadas desnecessárias à API.
-
-Sempre que possível:
-
-- Gere perguntas em lote.
-- Reutilize conteúdos já gerados.
-- Utilize cache.
-- Execute verificações simples localmente.
-- Utilize algoritmos locais para pontuação e repetição espaçada.
-
-Não faça uma chamada à inteligência artificial para cada interação quando isso puder ser resolvido por código convencional.
-
-Nunca exponha chaves de API no frontend.
-
-## 15. Banco de dados e persistência
-
-Analise o banco de dados existente antes de criar novas tabelas.
-
-Implemente persistência para:
-
-- Conjuntos de flashcards.
-- Cartões.
-- Sessões de estudo.
-- Respostas.
-- Resultados.
-- Histórico de aprendizado.
-- Revisões programadas.
-- Planos de estudo.
-- Sessões de foco.
-- Pontuações e recordes.
-- Preferências do usuário.
-
-Caso o projeto utilize Supabase, preserve a autenticação e implemente políticas RLS adequadas.
-
-Cada usuário deverá acessar exclusivamente os próprios dados privados.
-
-Crie migrations compatíveis com a estrutura existente, sem excluir dados anteriores.
-
-## 16. Gamificação
-
-Implemente um sistema compartilhado entre as modalidades, incluindo:
-
-- Experiência por atividades concluídas.
-- Níveis de aprendizado.
-- Conquistas.
-- Recordes pessoais.
-- Metas opcionais.
-- Progresso por matéria.
-
-Priorize o aprendizado real. Não penalize estudantes por fazerem pausas ou deixarem de estudar em determinado dia.
-
-Evite notificações excessivas e elementos que prejudiquem a concentração.
-
-## 17. Design e experiência do usuário
-
-Cada modalidade deverá possuir uma interface própria, sem parecer apenas uma cópia das demais com cores diferentes.
-
-Entretanto, todas devem compartilhar a identidade visual do StudyMind AI.
-
-Utilize:
-
-- Paleta de cores existente.
-- Tipografia consistente.
-- Cantos arredondados.
-- Sombras suaves.
-- Ícones modernos.
-- Animações leves.
-- Espaçamento adequado.
-- Hierarquia visual clara.
-- Tema claro e escuro, conforme suporte existente.
-- Layout responsivo.
-- Feedback visual de carregamento.
-- Estados vazios.
+- Pré-visualização de imagens.
+- Nomes amigáveis para arquivos.
+- Identificação visual dos tipos de arquivo.
+- Visualização adequada de documentos.
+- Organização dos arquivos de áudio.
+- Player integrado para podcasts.
+- Botões de download claros.
+- Indicadores de carregamento.
+- Tratamento de arquivos indisponíveis.
 - Mensagens de erro compreensíveis.
-- Navegação acessível.
 
-Utilize os recursos do Quizlet apenas como referência funcional. Não copie diretamente sua identidade visual, marca ou elementos proprietários.
+Não apresente nomes técnicos extensos de arquivos de áudio como elementos principais da interface.
 
-## 18. Arquitetura
+Substitua a apresentação desses nomes por informações como:
 
-Organize o código em componentes reutilizáveis, serviços, hooks e módulos específicos para cada modalidade, respeitando a arquitetura existente.
+“Podcast — Fotossíntese”
 
-Crie mecanismos compartilhados para:
+“Trecho 1 de 8”
 
-- Seleção de conteúdo.
-- Geração de perguntas.
-- Correção de respostas.
-- Controle de sessões.
-- Salvamento de progresso.
-- Estatísticas.
-- Áudio.
-- Pontuação.
-- Configurações.
-- Relatórios finais.
+“Reproduzir áudio”
 
-Evite duplicação de código e arquivos excessivamente grandes.
+“Baixar arquivo”
 
-Garanta que as modalidades possam receber novas funcionalidades futuramente.
+Preserve os nomes originais internamente.
 
-## 19. Relatório de desempenho
+Valide o download real dos arquivos. A auditoria confirmou a preparação do arquivo de áudio, mas não conseguiu observar a conclusão do download pelo navegador de testes. Não classifique isso automaticamente como um bug sem reproduzi-lo.
 
-Ao finalizar uma atividade, apresente um relatório contendo, quando aplicável:
+## 7. Padronizar o sistema de narração
 
-- Quantidade de perguntas.
-- Total de acertos.
-- Total de erros.
-- Percentual de aproveitamento.
-- Tempo de estudo.
-- Conceitos dominados.
-- Conceitos que precisam de revisão.
-- Pontuação conquistada.
-- Recomendações para continuar estudando.
+### Problema identificado
 
-Disponibilize botões para refazer a atividade, revisar erros, trocar de modalidade ou retornar à central.
+A leitura em voz alta dos materiais falhou em um navegador sem vozes instaladas, enquanto Soletrar e Podcast conseguiram utilizar narração por IA.
 
-## 20. Testes obrigatórios
+### Implementação necessária
 
-Antes de considerar a implementação concluída, teste:
+Crie ou reutilize um serviço centralizado de reprodução de áudio.
 
-- Abertura de todas as modalidades.
-- Funcionamento de todos os botões.
-- Seleção de materiais.
-- Geração de perguntas.
-- Correção de respostas.
-- Pontuação.
-- Salvamento de progresso.
-- Persistência após atualizar a página.
-- Recuperação de sessões interrompidas.
-- Funcionamento dos jogos.
-- Agendamento de revisões.
-- Autenticação.
-- Isolamento de dados entre usuários.
-- Responsividade em computadores e celulares.
-- Tema claro e escuro, quando disponível.
-- Tratamento de falhas da inteligência artificial.
-- Funcionamento do podcast sem regressões.
+O sistema deve:
 
-Execute também os testes automatizados, lint, verificação de tipos e build disponíveis no projeto.
+- Detectar a disponibilidade de vozes locais.
+- Utilizar narração local quando apropriado.
+- Utilizar a narração por IA existente como alternativa.
+- Permitir reproduzir, pausar, continuar e interromper.
+- Controlar a velocidade de reprodução quando suportado.
+- Evitar áudios simultâneos.
+- Exibir indicadores de carregamento.
+- Tratar falhas de conexão.
+- Reutilizar áudios já gerados quando possível.
+- Evitar cobranças duplicadas de créditos.
+- Informar previamente quando a narração utilizar créditos, conforme as regras da plataforma.
 
-Corrija os erros encontrados antes de finalizar.
+Aplicar o serviço às funcionalidades compatíveis:
 
-## 21. Critérios de conclusão
+- Materiais;
+- Soletrar;
+- Flashcards;
+- Study IA;
+- Podcasts;
+- Resumos.
 
-A implementação somente será considerada concluída quando:
+Preserve o funcionamento atual do podcast, que conseguiu reproduzir os oito trechos durante a auditoria.
 
-- Todas as dez modalidades estiverem funcionais.
-- Nenhuma modalidade implementada apresentar "Em breve".
-- Todos os itens do menu inferior estiverem funcionais.
-- Cada modalidade possuir design e mecânica próprios.
-- Os resultados forem persistidos corretamente.
-- Os jogos forem realmente jogáveis.
-- A revisão inteligente possuir agendamento real.
-- A inteligência artificial estiver integrada.
-- O podcast continuar funcionando sem alterações.
-- O projeto estiver compilando sem novos erros.
+## 8. Melhorar a geração de flashcards
 
-## 22. Entrega final
+Revise os prompts responsáveis pela geração dos cartões.
 
-Não entregue apenas sugestões, exemplos de código ou um planejamento.
+Cada flashcard deve:
 
-Execute as alterações diretamente nos arquivos do projeto local.
+- Abordar preferencialmente um conceito por vez.
+- Possuir perguntas claras e objetivas.
+- Apresentar respostas proporcionais à pergunta.
+- Evitar conteúdos repetidos.
+- Respeitar o nível de dificuldade selecionado.
+- Permanecer relacionado ao tema escolhido.
+- Utilizar corretamente o material de origem.
 
-Ao finalizar, apresente um relatório informando:
+Se a pergunta solicitar valores, cálculos ou relações estequiométricas, a resposta deverá apresentar essas informações quando houver dados suficientes.
 
-1. Funcionalidades implementadas.
-2. Arquivos criados.
-3. Arquivos modificados.
-4. Alterações no banco de dados.
-5. Testes executados e seus resultados.
-6. Erros encontrados e corrigidos.
-7. Dependências adicionadas.
-8. Configurações necessárias.
-9. Possíveis limitações restantes.
-10. Instruções para testar todas as modalidades.
+Melhore também a interface de feedback, evitando repetir integralmente textos extensos.
 
-Caso alguma funcionalidade dependa de uma configuração externa indisponível, informe exatamente qual é a dependência. Não simule funcionamento e não declare como concluído aquilo que não foi validado.
+Não altere automaticamente os cartões existentes dos usuários sem autorização.
 
-Comece agora analisando o projeto e prossiga com a implementação completa, modalidade por modalidade, sem modificar o podcast e sem publicar alterações no GitHub.
+## 9. Melhorar a geração de exercícios e questionários
+
+### Problema identificado
+
+Os questionários funcionam, mas algumas perguntas repetem excessivamente os mesmos conceitos.
+
+Implemente geração mais diversificada, incluindo:
+
+- Múltipla escolha;
+- Verdadeiro ou falso;
+- Respostas escritas;
+- Interpretação;
+- Aplicação prática;
+- Resolução de problemas;
+- Questões conceituais.
+
+A quantidade de questões deve considerar o tamanho do material e as preferências do estudante.
+
+Permita selecionar níveis de dificuldade:
+
+- Fácil;
+- Intermediário;
+- Difícil;
+- Personalizado, caso seja compatível com a estrutura atual.
+
+Melhore a correção de respostas escritas, considerando respostas equivalentes, sinônimos e diferentes formas corretas de explicar um conceito.
+
+Não penalize erros de escrita que não alterem o significado, salvo quando a ortografia for o objetivo da atividade.
+
+Preserve o histórico e o salvamento automático dos questionários.
+
+## 10. Revisar todos os jogos educativos
+
+Analise individualmente:
+
+- Blocos;
+- Blast;
+- Associar;
+- Verdadeiro ou Falso;
+- Soletrar;
+- Demais modos existentes.
+
+Verifique:
+
+- Regras de funcionamento;
+- Pontuação;
+- Acertos e erros;
+- Seleção de conjuntos;
+- Progressão;
+- Encerramento;
+- Recuperação de sessões;
+- Registro de tempo;
+- Integração com desempenho;
+- Compatibilidade mobile;
+- Acessibilidade dos controles.
+
+No jogo Blocos, preserve a validação de posições ocupadas e a lógica de pontuação que funcionaram durante os testes.
+
+Melhore a apresentação das alternativas extensas sem prejudicar a compreensão.
+
+Não transforme os jogos em interfaces genéricas sem mecânicas próprias.
+
+## 11. Verificar metas, atividades e planejamento
+
+Durante a auditoria, houve uma tentativa de marcar uma meta como concluída em que o estado do checkbox não mudou imediatamente.
+
+Investigue se isso representa uma falha real, atraso de sincronização ou limitação do teste automatizado.
+
+Verifique:
+
+- Criação de metas;
+- Conclusão de metas;
+- Edição e exclusão;
+- Criação de atividades;
+- Alteração de prazos;
+- Filtros;
+- Sincronização com o calendário;
+- Planejamento automático;
+- Persistência após atualizar a página;
+- Consistência entre o banco de dados e a interface.
+
+Implemente feedback visual adequado durante operações assíncronas e tratamento de falhas de salvamento.
+
+## 12. Melhorar o resumidor de vídeos e áudios
+
+Preserve o fluxo de transcrição automática que funcionou durante os testes.
+
+Melhore:
+
+- Indicadores de progresso;
+- Tratamento de arquivos inválidos;
+- Mensagens de erro;
+- Qualidade das transcrições;
+- Organização da biblioteca;
+- Recuperação de resultados;
+- Visualização e edição da transcrição;
+- Geração de resumos fundamentados na transcrição.
+
+Permita que o estudante confira o conteúdo antes de gerar materiais derivados.
+
+Não invente trechos ausentes ou informações que não estejam presentes no conteúdo original.
+
+## 13. Revisar a funcionalidade Slide
+
+A funcionalidade atualmente aparece como “Em breve”.
+
+Não apresente esse recurso como concluído ou funcional.
+
+Nesta etapa, preserve a indicação de desenvolvimento e priorize a estabilidade das funcionalidades existentes.
+
+Não implemente um gerador de apresentações completo sem autorização específica.
+
+## 14. Otimizar créditos e custos operacionais
+
+Durante os 30 minutos de teste, foram consumidos oito créditos, passando de 170 para 162.
+
+Analise:
+
+- Quais operações consomem créditos;
+- Chamadas duplicadas à API;
+- Geração repetida de conteúdo;
+- Consumo de tokens;
+- Reutilização de respostas;
+- Cache de áudio;
+- Requisições desnecessárias;
+- Falhas que possam consumir créditos indevidamente.
+
+Implemente, quando necessário:
+
+- Cache seguro e isolado por usuário;
+- Prevenção de requisições duplicadas;
+- Controle de concorrência;
+- Limites de utilização;
+- Registro de consumo;
+- Tratamento consistente de falhas;
+- Operações de cobrança idempotentes.
+
+Não confunda os créditos internos da plataforma com os custos reais cobrados pelo provedor de IA.
+
+Preserve a qualidade das respostas e as regras comerciais existentes.
+
+## 15. Segurança e preparação para comercialização
+
+Realize uma revisão técnica pensando na futura utilização por instituições de ensino e estudantes.
+
+Verifique:
+
+- Autenticação;
+- Autorização;
+- Isolamento de dados entre usuários;
+- Políticas RLS do Supabase;
+- Proteção das rotas privadas;
+- Validação de arquivos enviados;
+- Proteção das chaves de API;
+- Validação de requisições no servidor;
+- Limites de consumo;
+- Segurança dos dados pessoais;
+- Privacidade dos estudantes;
+- Tratamento de erros;
+- Possíveis vulnerabilidades;
+- Comportamento com usuários simultâneos.
+
+Utilize ambientes e contas de teste para verificar o isolamento de dados.
+
+Não execute testes de carga agressivos em produção.
+
+Caso seja necessário modificar o banco de dados, crie migrations seguras, documentadas e compatíveis com os registros existentes.
+
+Não execute alterações destrutivas no banco de produção.
+
+## 16. Otimização geral de desempenho
+
+Analise o projeto em busca de:
+
+- Renderizações desnecessárias;
+- Consultas repetidas ao banco;
+- Componentes excessivamente grandes;
+- Requisições redundantes;
+- Vazamentos de memória;
+- Timers não encerrados;
+- Problemas de carregamento;
+- Dependências desnecessárias;
+- Falhas de sincronização;
+- Erros de TypeScript.
+
+Implemente otimizações justificadas, evitando reescrever componentes que já funcionam corretamente.
+
+## 17. Testes obrigatórios
+
+Após implementar as correções, execute uma nova auditoria funcional.
+
+Utilize Playwright ou a infraestrutura de testes existente para verificar os fluxos reais da plataforma.
+
+Realize testes de:
+
+- Login e cadastro;
+- Recuperação de sessão;
+- Flashcards;
+- Todos os modos de estudo;
+- Exercícios;
+- Questionários;
+- Podcasts;
+- Narração;
+- Materiais;
+- Downloads;
+- Study IA;
+- Pomodoro;
+- Planejamento;
+- Calendário;
+- Metas;
+- Atividades;
+- Desempenho;
+- Resumidor de vídeos;
+- Responsividade;
+- Persistência dos dados;
+- Consumo de créditos;
+- Isolamento entre contas.
+
+Execute também os comandos de build, lint, verificação de tipos e testes disponíveis no projeto.
+
+Reproduza especificamente os problemas identificados na auditoria anterior e comprove que foram corrigidos.
+
+Realize uma nova sessão prática de estudo de aproximadamente 30 minutos, caso o ambiente e o orçamento de créditos permitam.
+
+Não simule resultados nem declare que uma funcionalidade funciona sem testá-la.
+
+Caso algum teste não possa ser realizado, informe o motivo.
+
+## 18. Ordem de execução
+
+**Prioridade crítica:**
+
+1. Segurança e isolamento de dados.
+2. Salvamento e recuperação de sessões.
+3. Precisão da inteligência artificial.
+4. Consistência das estatísticas.
+5. Controle de créditos.
+
+**Prioridade alta:**
+
+6. Responsividade.
+7. Sistema de narração.
+8. Área de Materiais.
+9. Flashcards e exercícios.
+10. Jogos educativos.
+
+**Prioridade complementar:**
+
+11. Metas e planejamento.
+12. Resumidor de vídeos.
+13. Otimização geral.
+14. Testes de regressão e documentação.
+
+## 19. Relatório final obrigatório
+
+Ao finalizar, entregue um relatório contendo:
+
+- Resumo das alterações realizadas;
+- Problemas encontrados;
+- Causas dos problemas;
+- Soluções implementadas;
+- Arquivos modificados;
+- Arquivos criados;
+- Alterações necessárias no banco de dados;
+- Testes executados;
+- Resultados dos testes;
+- Comparação antes e depois;
+- Consumo de créditos durante a validação;
+- Problemas ainda existentes;
+- Limitações encontradas;
+- Recomendações para comercialização;
+- Instruções para executar o projeto localmente.
+
+Classifique cada item como:
+
+- CORRIGIDO E VALIDADO;
+- CORRIGIDO, MAS NÃO VALIDADO;
+- PARCIALMENTE CORRIGIDO;
+- NÃO CORRIGIDO;
+- NÃO REPRODUZIDO;
+- NÃO TESTADO.
+
+Crie também um arquivo chamado `RELATORIO_CORRECOES_STUDYMIND.md` na raiz do projeto.
+
+## Objetivo final
+
+Transformar o StudyMind AI em uma plataforma educacional mais estável, confiável, segura, intuitiva e preparada para futuros testes institucionais.
+
+Não quero apenas uma plataforma visualmente bonita. Quero funcionalidades realmente operacionais, dados consistentes, inteligência artificial de qualidade e uma experiência de estudo eficiente.
+
+Comece analisando o projeto, identifique as causas dos problemas, implemente as soluções, execute os testes e entregue o relatório completo.
+
+Trabalhe localmente e não envie nenhuma alteração ao GitHub sem minha autorização.

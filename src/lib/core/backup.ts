@@ -79,6 +79,10 @@ export const backupSchema = z
               z.object({
                 grade: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
                 on: date,
+                practice_id: z.string().max(100).optional(),
+                mode: z.string().max(40).optional(),
+                assessment: z.enum(["self", "objective", "ai"]).optional(),
+                correct: z.boolean().optional(),
               }),
             )
             .max(200)

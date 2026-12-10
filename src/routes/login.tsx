@@ -7,8 +7,8 @@ export const Route = createFileRoute("/login")({
     search["deleted"] === "1" || search["deleted"] === true ? { deleted: true } : {},
   head: () => ({
     meta: [
-      { title: "Login de administração — StudyMind AI" },
-      { name: "description", content: "Acesso restrito às contas autorizadas." },
+      { title: "Entrar — StudyMind AI" },
+      { name: "description", content: "Acesse sua conta StudyMind." },
       { property: "og:title", content: "Entrar — StudyMind AI" },
       { property: "og:description", content: "Acesse sua conta StudyMind." },
       { property: "og:type", content: "website" },
@@ -23,7 +23,6 @@ function Login() {
   return (
     <AuthCard
       mode="login"
-      restricted
       notice={deleted ? "Sua conta foi apagada. Você pode criar uma nova conta quando quiser." : ""}
     />
   );

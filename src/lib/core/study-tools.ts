@@ -125,12 +125,12 @@ export function studyPrompt(
   if (action === "flashcards")
     return (
       base +
-      `Gere ${count} cartões: {"type":"flashcards","cards":[{"front":"pergunta","back":"resposta"}]}. Uma ideia por cartão; front até 1000 e back até 3000 caracteres.`
+      `Gere ${count} cartões: {"type":"flashcards","cards":[{"front":"pergunta","back":"resposta"}]}. Uma ideia por cartão, sem repetir conceitos ou reformular a mesma pergunta. Pergunta clara e resposta proporcional, relacionada ao tema e à fonte. Se pedir valores, cálculos ou relações estequiométricas, inclua-os quando houver dados suficientes; explicite dados ausentes. front até 1000 e back até 3000 caracteres.`
     );
   if (action === "quiz" || action === "exam" || action === "enem")
     return (
       base +
-      `Gere ${count} questões variadas (múltipla escolha, verdadeiro/falso e discursiva) ${action === "exam" ? "para um simulado abrangente" : action === "enem" ? "inspiradas no ENEM e vestibulares, contextualizadas, com interpretação e aplicação de conceitos; não afirme que são questões oficiais" : "para praticar"}. Formato: {"type":"quiz","title":"título até 150 caracteres","questions":[{"type":"multiple_choice|true_false|open","topic":"tema até 80 caracteres","question":"enunciado","options":["alternativas"],"correct":0,"answer":"resposta de referência","explanation":"explicação didática do gabarito e dos erros"}]}. multiple_choice: 3 a 5 alternativas distintas, correct é índice iniciado em zero. true_false: options exatamente ["Verdadeiro","Falso"], correct 0 ou 1. open: options [], correct null. Não crie perguntas ambíguas.`
+      `Gere ${count} questões variadas (múltipla escolha, verdadeiro/falso e discursiva) ${action === "exam" ? "para um simulado abrangente" : action === "enem" ? "inspiradas no ENEM e vestibulares, contextualizadas, com interpretação e aplicação de conceitos; não afirme que são questões oficiais" : "para praticar"}. Formato: {"type":"quiz","title":"título até 150 caracteres","questions":[{"type":"multiple_choice|true_false|open","topic":"tema até 80 caracteres","question":"enunciado","options":["alternativas"],"correct":0,"answer":"resposta de referência","explanation":"explicação didática do gabarito e dos erros"}]}. multiple_choice: 3 a 5 alternativas distintas, correct é índice iniciado em zero. true_false: options exatamente ["Verdadeiro","Falso"], correct 0 ou 1. open: options [], correct null. Não crie perguntas ambíguas. Distribua conceitos distintos e varie interpretação, aplicação prática, problemas e compreensão conceitual; não repita o mesmo conceito apenas trocando palavras. Se o material não sustentar a quantidade solicitada, gere menos questões e priorize a cobertura sem inventar informações.`
     );
   const instructions: Record<
     Exclude<StudyAction, "flashcards" | "quiz" | "exam" | "enem">,

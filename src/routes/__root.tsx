@@ -1,6 +1,5 @@
 import { shouldReloadPageModule } from "@/lib/core/page-recovery";
 import { StartupScreen } from "@/components/brand/StartupScreen";
-import { Brain } from "lucide-react";
 import { finishPasswordRecovery } from "@/lib/auth/recovery";
 import { redirectPasswordRecovery } from "@/lib/auth/recovery-routing";
 import { useMonitoring, reportClientError } from "@/hooks/use-monitoring";
@@ -10,7 +9,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   useRouter,
-  useRouterState,
   Link,
   createRootRouteWithContext,
   HeadContent,
@@ -25,8 +23,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { auth } from "@/lib/auth/client";
 import { preferencesInitScript } from "@/hooks/use-preferences";
 import { themeInitScript } from "@/hooks/use-theme";
-
-const maintenanceMode = true;
 
 function NotFoundComponent() {
   return (
@@ -142,7 +138,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
@@ -150,51 +145,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript + preferencesInitScript }} />
       </head>
       <body>
-        {maintenanceMode && pathname === "/" ? (
-          <main className="maintenance-screen flex min-h-dvh items-center justify-center bg-background px-6 py-12 text-foreground">
-            <div className="maintenance-glow maintenance-glow-one" aria-hidden="true" />
-            <div className="maintenance-glow maintenance-glow-two" aria-hidden="true" />
-            <div className="maintenance-stars" aria-hidden="true" />
-            <div className="maintenance-asteroids" aria-hidden="true">
-              {Array.from({ length: 7 }, (_, index) => (
-                <div
-                  key={index}
-                  className={`maintenance-asteroid maintenance-asteroid-${index + 1}`}
-                >
-                  <span />
-                </div>
-              ))}
-            </div>
-            <section
-              aria-labelledby="maintenance-title"
-              className="maintenance-card w-full max-w-xl rounded-2xl border border-primary/20 bg-card p-8 text-center shadow-sm sm:p-12"
-            >
-              <div className="mb-8 flex justify-center">
-                <Link
-                  to="/login"
-                  aria-label="StudyMind AI — entrar ou trocar de conta"
-                  className="maintenance-core bg-brand text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-                >
-                  <Brain aria-hidden="true" />
-                </Link>
-              </div>
-              <p className="maintenance-brand-name mb-6 font-display text-lg font-semibold leading-none">
-                StudyMind <span className="text-primary">AI</span>
-              </p>
-              <h1 id="maintenance-title" className="text-base leading-relaxed">
-                <span className="font-semibold">Servidor temporariamente parado.</span>{" "}
-                <span className="font-normal text-muted-foreground">
-                  Voltaremos em janeiro com novas funcionalidades e recursos.
-                </span>
-              </h1>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Agradecemos pela paciência e esperamos você na reabertura!
-              </p>
-            </section>
-          </main>
-        ) : (
-          <StartupScreen>{children}</StartupScreen>
-        )}
+        <StartupScreen>{children}</StartupScreen>
         <Scripts />
       </body>
     </html>

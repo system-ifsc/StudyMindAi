@@ -11,7 +11,13 @@ vi.mock("@/hooks/use-data", () => ({
   useProfile: () => ({ data: null }),
   useSave: () => ({ isPending: false, mutate: vi.fn() }),
 }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
 vi.mock("@tanstack/react-query", () => ({
+  useQuery: () => ({ data: null, isLoading: false }),
   useQueryClient: () => ({ clear: vi.fn(), cancelQueries: vi.fn() }),
 }));
 vi.mock("@/components/sections/AcademicProfile", () => ({ AcademicProfile: () => null }));

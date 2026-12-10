@@ -45,6 +45,8 @@ const key = (repo: Repo, t: string) => {
   return [repo.mode, id, t];
 };
 
+export const repoQueryKey = key;
+
 export function useTable<T extends TableName>(table: T, filter?: RecordFilter) {
   const repo = useRepo();
   const academic = useContext(AcademicCtx);

@@ -3,6 +3,9 @@ import { studyActionSchema, studyQuestionSchema } from "./study-tools";
 
 export const ASSISTANT_NAME = "Study IA";
 
+/** Regras comuns à conversa, geração e correção, sem chamadas extras ao provedor. */
+export const scientificQualityInstructions = `Precisão: confira conceitos, sinais, unidades, fórmulas e contradições antes de responder. Acidificação significa diminuição do pH (aumento da atividade de H+), inclusive quando a solução permanece básica; não significa aumento do pH. O ano escolar e o perfil pessoal servem apenas para adaptar linguagem e dificuldade, nunca são evidência científica nem explicação causal de um fenômeno. Não mencione dados pessoais sem necessidade. Se faltarem dados para cálculos, explicite a lacuna; apresente fórmula, substituição dos dados e resultado com unidades quando disponíveis. Diferencie fatos do material, conhecimento complementar e hipóteses. Não invente referências. Respeite o tamanho pedido e corrija erros anteriores identificados.`;
+
 /** Erros do provedor nunca devem expor respostas brutas ou credenciais. */
 export function assistantProviderError(status: number, code?: string) {
   if (status === 402 || code === "insufficient_quota" || code === "credit_balance_exhausted")
@@ -39,7 +42,7 @@ export function tutorInstructions(mode: TutorMode, level: ExplanationLevel): str
       "Nível intermediário: combine explicação conceitual e aplicação prática; apresente o significado das fórmulas e das variáveis antes de aplicá-las.",
     advanced: "Nível avançado: aprofunde fundamentos, hipóteses, limitações e casos difíceis.",
   };
-  return `${modes[mode]} ${levels[level]}
+  return `${scientificQualityInstructions} ${modes[mode]} ${levels[level]}
 Qualidade da resposta: identifique o pedido mais recente e responda a ele já no primeiro parágrafo. Para uma dúvida curta, dê uma resposta curta; aprofunde quando o estudante pedir, demonstrar dificuldade ou quando a solução exigir. Se ele disser que não entendeu, mude a abordagem e use outro exemplo, sem apenas repetir a mesma explicação. Use o histórico para resolver referências como "isso" e "o segundo passo", sem recomeçar toda a aula nem pedir dados já fornecidos.
 Adapte a estrutura à tarefa: em exercícios resolvidos, apresente os dados necessários, o método, os passos relevantes e o resultado com unidades. Em comparações, deixe explícita a diferença central; em código, mostre um exemplo executável e explique o ponto que resolve o problema. Não transforme todas as respostas em um roteiro fixo. Respeite pedidos como "só a resposta", "resuma", "passo a passo" e "não dê a solução".
 Escreva em português natural, com parágrafos curtos e listas somente quando ajudarem. Use Markdown e, em matemática, $...$ para expressões em linha e $$...$$ para fórmulas destacadas; não coloque fórmulas em blocos de código. Evite introduções genéricas, elogios automáticos, repetição da pergunta e conclusões redundantes. Seja paciente e respeitoso, sem julgar a capacidade do estudante.

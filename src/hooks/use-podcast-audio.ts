@@ -1,3 +1,4 @@
+import { claimAudio, observeAudio } from "@/lib/audio-focus";
 import { useEffect, useRef, useState } from "react";
 import { auth } from "@/lib/auth/client";
 import { mergePodcastWav, podcastAudioSegments, PODCAST_AUDIO_VERSION } from "@/lib/core/podcast";
@@ -5,8 +6,12 @@ import { mergePodcastWav, podcastAudioSegments, PODCAST_AUDIO_VERSION } from "@/
 export function usePodcastAudio(
   episode: { id: string; content: string } | null,
   rate: number,
-  kind: "podcast" | "flashcard" = "podcast",
+  kind: "podcast" | "flashcard" | "material" = "podcast",
 ) {
+  const audioOwner = useRef({});
+  const stopLatest = useRef(() => {});
+  stopLatest.current = stop;
+  useEffect(() => observeAudio(audioOwner.current, () => stopLatest.current()), []);
   const context = useRef<AudioContext | null>(null);
   const source = useRef<AudioBufferSourceNode | null>(null);
   const playbackRate = useRef(rate);
@@ -107,7 +112,7 @@ export function usePodcastAudio(
                 audio_version: PODCAST_AUDIO_VERSION,
               }
             : {
-                action: "podcast_audio",
+                action: kind === "material" ? "material_audio" : "podcast_audio",
                 material_id: episode.id,
                 part,
                 audio_version: PODCAST_AUDIO_VERSION,
@@ -132,6 +137,8 @@ export function usePodcastAudio(
   }
   async function seek(part: number) {
     if (!episode || part < 0 || part >= parts.length) return;
+    claimAudio(audioOwner.current);
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
     halt(false);
     await activate();
     const current = ++run.current;
@@ -182,8 +189,10 @@ export function usePodcastAudio(
   async function toggle() {
     await activate();
     if (playing) {
-      if (paused) await context.current!.resume();
-      else await context.current!.suspend();
+      if (paused) {
+        claimAudio(audioOwner.current);
+        await context.current!.resume();
+      } else await context.current!.suspend();
       setPaused(!paused);
       return;
     }

@@ -1,4 +1,4 @@
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useInsert, useProfile, useRemove, useTable, useUpdate } from "@/hooks/use-data";
 import { ConfirmDelete, Empty, ErrorState, Loading, PageHeader, Panel } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ export function Goals() {
       { onSuccess: () => form.reset() },
     );
   }
+  const [pendingGoal, setPendingGoal] = useState<{ id: string; done: boolean } | null>(null);
   const t = today();
   const week = minutesInRange(sessions.data ?? [], addDays(t, -6), t),
     goal = (profile.data?.weekly_hours ?? 0) * 60;
@@ -67,8 +68,23 @@ export function Goals() {
             {goals.data!.map((g) => (
               <li key={g.id} className="flex items-center gap-3 py-3">
                 <Checkbox
-                  checked={g.done}
-                  onCheckedChange={() => upd.mutate({ id: g.id, patch: { done: !g.done } })}
+                  checked={pendingGoal?.id === g.id ? pendingGoal.done : g.done}
+                  disabled={upd.isPending}
+                  aria-busy={pendingGoal?.id === g.id}
+                  onCheckedChange={(checked) => {
+                    const done = checked === true;
+                    setPendingGoal({ id: g.id, done });
+                    upd.mutate(
+                      { id: g.id, patch: { done } },
+                      {
+                        onSuccess: async () => {
+                          await goals.refetch();
+                          setPendingGoal(null);
+                        },
+                        onError: () => setPendingGoal(null),
+                      },
+                    );
+                  }}
                   aria-label={`Marcar meta ${g.title}`}
                 />
                 <span

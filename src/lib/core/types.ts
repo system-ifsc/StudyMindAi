@@ -53,7 +53,16 @@ export interface Flashcard {
   folder?: string | undefined;
   favorite?: boolean | undefined;
   position?: number | undefined;
-  reviews?: { grade: 0 | 1 | 2 | 3; on: string }[] | undefined;
+  reviews?:
+    | {
+        grade: 0 | 1 | 2 | 3;
+        on: string;
+        practice_id?: string | undefined;
+        mode?: string | undefined;
+        assessment?: "self" | "objective" | "ai" | undefined;
+        correct?: boolean | undefined;
+      }[]
+    | undefined;
   id: string;
   subject_id: string | null;
   front: string;

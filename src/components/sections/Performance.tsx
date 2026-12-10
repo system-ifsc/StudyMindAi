@@ -1,3 +1,4 @@
+import { flashcardReviewStats } from "@/lib/core/practice-session";
 import { learningRewards } from "@/lib/core/engagement";
 import {
   Bar,
@@ -28,7 +29,8 @@ export function Performance() {
   const profile = useProfile();
   const sessions = useTable("study_sessions"),
     subjects = useTable("subjects"),
-    answers = useTable("quiz_answers");
+    answers = useTable("quiz_answers"),
+    cards = useTable("flashcards");
   if (sessions.isLoading || profile.isLoading) return <Loading rows={4} />;
   if (sessions.error || profile.error)
     return <ErrorState error={(sessions.error || profile.error)!} retry={sessions.refetch} />;
@@ -48,6 +50,8 @@ export function Performance() {
   const free = ss.filter((x) => !x.subject_id).reduce((n, x) => n + x.minutes, 0);
   if (free) bySub.push({ name: "Sem disciplina", value: free });
   const rewards = learningRewards(ss, answers.data ?? [], today());
+  const reviews = flashcardReviewStats(cards.data ?? [], today());
+  const monthMinutes = minutesInRange(ss, addDays(weekEnd, -29), weekEnd);
   const q = quizStats(answers.data ?? []);
   return (
     <div className="space-y-6">
@@ -81,6 +85,38 @@ export function Performance() {
           hint={`${formatMinutes(weekMinutes)} de ${formatMinutes(weekTarget)}`}
         />
       </div>
+      {cards.error ? (
+        <ErrorState error={cards.error} retry={cards.refetch} />
+      ) : cards.isLoading ? (
+        <Loading rows={1} />
+      ) : (
+        <Panel title="Revisão de flashcards">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Stat
+              label="Revisões registradas"
+              value={reviews.reviewed}
+              hint="Histórico disponível, até 200 por cartão"
+            />
+            <Stat
+              label="Domínio estimado no SRS"
+              value={reviews.mastered}
+              hint="3 repetições e intervalo de pelo menos 21 dias"
+            />
+            <Stat label="Cartões para revisar" value={reviews.due} />
+          </div>
+          <p className="mt-3 text-sm">
+            Treinos corrigidos objetivamente: {reviews.objectiveCorrect}/{reviews.objective}.
+            Autoavaliações e registros antigos: {reviews.self}. Avaliações por IA: {reviews.ai}.
+          </p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            As avaliações dos cartões são autoavaliações ou resultados de treino. O botão “Sei” não
+            é um acerto objetivo e não entra na taxa dos exercícios.
+          </p>
+        </Panel>
+      )}
+      <p className="text-sm text-muted-foreground">
+        Últimos 30 dias: {formatMinutes(monthMinutes)} de estudo.
+      </p>
       {!answers.isLoading && !answers.error && (
         <Panel title="Conquistas pessoais">
           <p className="font-semibold">

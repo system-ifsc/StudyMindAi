@@ -1,3 +1,5 @@
+import { matchingStateSchema } from "@/lib/core/practice-session";
+import { usePracticePersistence } from "@/hooks/use-practice-persistence";
 import { useEffect, useRef, useState } from "react";
 import { matchingPairs } from "@/lib/core/engagement";
 import type { Flashcard } from "@/lib/core/types";
@@ -10,28 +12,73 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
   const [matched, setMatched] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const pairs = matchingPairs(cards);
-  const started = useRef(0);
-  const [seconds, setSeconds] = useState(0);
-  const running = round.length > 0 && matched.length < round.length;
+  const run = useRef({ id: "", start: 0, attempts: 0 });
+  const [finished, setFinished] = useState(false);
+  const persistence = usePracticePersistence(
+    `match:${cards
+      .map((c) => c.id)
+      .sort()
+      .join(",")}`,
+    round.length > 0 && !finished,
+    run.current,
+    { round: round.map((c) => c.id), selected, matched, feedback },
+    matchingStateSchema,
+  );
+  persistence.configure(round[0]?.subject_id ?? null, "Flashcards · Associar");
+  const seconds = persistence.seconds;
+  const latestPersistence = useRef(persistence);
+  latestPersistence.current = persistence;
   useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(
-      () => setSeconds(Math.floor((Date.now() - started.current) / 1000)),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [running]);
+    if (!round.length || matched.length !== round.length || finished) return;
+    let cancelled = false;
+    const current = latestPersistence.current;
+    void current
+      .finish()
+      .then(() => {
+        if (!cancelled) {
+          current.clear();
+          setFinished(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [round.length, matched.length, finished]);
   return (
     <Panel title="Jogo de associação">
       <p className="mb-3 text-sm text-muted-foreground">
         Associe perguntas e respostas. Este treino não altera suas revisões.
       </p>
+      {persistence.draft && !round.length && (
+        <div className="my-3 space-y-2">
+          <p>Você possui uma sessão em andamento. Deseja continuar de onde parou?</p>
+          <Button
+            onClick={() => {
+              const draft = persistence.draft!;
+              const restored = draft.data.round.map((id) => cards.find((c) => c.id === id));
+              if (!restored.length || restored.some((c) => !c)) return;
+              run.current = draft.run;
+              setRound(restored as Flashcard[]);
+              setMatched(draft.data.matched);
+              setSelected(draft.data.selected);
+              setFeedback(draft.data.feedback);
+              persistence.begin(draft.milliseconds);
+            }}
+          >
+            Continuar sessão
+          </Button>
+        </div>
+      )}
+      {persistence.error && <p role="alert">{persistence.error}</p>}
       <Button
         variant="outline"
         disabled={pairs.length < 2}
         onClick={() => {
-          started.current = Date.now();
-          setSeconds(0);
+          if (round.length && !finished) void persistence.checkpoint().catch(() => {});
+          run.current = { id: crypto.randomUUID(), start: Date.now(), attempts: 0 };
+          persistence.begin();
+          setFinished(false);
           setRound(pairs);
           setMatched([]);
           setSelected("");
@@ -75,6 +122,7 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
                     className="h-auto min-h-16 w-full whitespace-normal"
                     disabled={!selected || matched.includes(c.id)}
                     onClick={() => {
+                      run.current.attempts++;
                       if (selected === c.id) {
                         setMatched((ids) => [...ids, c.id]);
                         setSelected("");

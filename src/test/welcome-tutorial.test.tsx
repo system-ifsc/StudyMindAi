@@ -50,7 +50,11 @@ function setup(completed = false, mode: "real" | "demo" = "real", fail = false) 
 describe("tutorial de boas-vindas", () => {
   it("apresenta todas as abas cadastradas, com um passo exclusivo por aba", () => {
     const targets = TUTORIAL_STEPS.flatMap((step) => (step.target ? [step.target] : []));
-    expect([...targets].sort()).toEqual(SECTIONS.map((section) => section.key).sort());
+    expect([...targets].sort()).toEqual(
+      SECTIONS.filter((section) => !["admin", "slide"].includes(section.key))
+        .map((section) => section.key)
+        .sort(),
+    );
     expect(new Set(targets).size).toBe(targets.length);
   });
   it("abre no primeiro acesso, permite avançar e voltar e persiste ao pular", async () => {

@@ -1,3 +1,4 @@
+import { MaterialFile } from "./MaterialFile";
 import { WorkspaceStats } from "@/components/app/StudyWorkspace";
 import { libraryMaterials } from "@/lib/core/study-workspace";
 import { materialReviewTasks } from "@/lib/core/engagement";
@@ -265,7 +266,7 @@ export function Materials() {
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]">
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <Input
               placeholder="Buscar em materiais…"
               aria-label="Buscar materiais"
@@ -429,7 +430,7 @@ export function Materials() {
               </>
             ) : (
               <div className="max-h-[32rem] overflow-auto whitespace-pre-wrap text-sm leading-relaxed">
-                <StudyText key={sel.id} content={sel.content} />
+                <StudyText key={sel.id} content={sel.content} materialId={sel.id} />
               </div>
             )}
           </Panel>
@@ -444,7 +445,7 @@ export function Materials() {
             </div>
             <Label htmlFor="material-folder">Pasta</Label>
             <form
-              className="mt-2 flex gap-2"
+              className="mt-2 flex flex-col gap-2 sm:flex-row"
               key={`${sel.id}-${sel.folder}`}
               onSubmit={(e) => {
                 e.preventDefault();
@@ -496,25 +497,7 @@ export function Materials() {
           {originals.data
             ?.filter((f) => f.material_id === sel.id)
             .map((f) => (
-              <Button
-                key={f.id}
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    const blob = await repo.downloadMaterialFile(f.id);
-                    const url = URL.createObjectURL(blob);
-                    Object.assign(document.createElement("a"), {
-                      href: url,
-                      download: f.original_name,
-                    }).click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                  } catch (e) {
-                    toast.error((e as Error).message);
-                  }
-                }}
-              >
-                Baixar original: {f.original_name}
-              </Button>
+              <MaterialFile key={f.id} file={f} title={sel.name} />
             ))}
           <Button
             variant="outline"

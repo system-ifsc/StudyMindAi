@@ -1,3 +1,4 @@
+import { PLATFORM_UPDATE_AT, platformUpdateCountdown } from "@/lib/core/platform-update";
 import {
   educationSchema,
   educationQuestions,
@@ -1629,7 +1630,7 @@ describe("biblioteca, revisão e transcrições", () => {
     };
     const patch = reviewWithHistory(card, 0, "2026-11-27");
     expect(patch.reviews).toHaveLength(200);
-    expect(patch.reviews.at(-1)).toEqual({ grade: 0, on: "2026-11-27" });
+    expect(patch.reviews?.at(-1)).toEqual({ grade: 0, on: "2026-11-27" });
     expect(patch.due_date).toBe("2026-11-28");
     expect(card.reviews.at(-1)?.grade).toBe(2);
   });
@@ -2656,6 +2657,44 @@ it("mover cartões altera só o conjunto e a disciplina dos selecionados", async
   expect(() => flashcardMove(cards, [cards[0]!.id], "  ", null)).toThrow();
 });
 
+import { activeStudyDelta, flashcardReviewStats } from "@/lib/core/practice-session";
+import { scientificQualityInstructions, tutorInstructions } from "@/lib/core/assistant";
+describe("regressões da auditoria de estudo", () => {
+  it("exclui segundo plano, suspensão e o período depois do limite de inatividade", () => {
+    expect(activeStudyDelta(1000, 2000, 0, true)).toBe(1000);
+    expect(activeStudyDelta(1000, 2000, 0, false)).toBe(0);
+    expect(activeStudyDelta(1000, 90000, 0, true)).toBe(0);
+    expect(activeStudyDelta(59500, 60500, 0, true)).toBe(500);
+    expect(activeStudyDelta(70000, 71000, 0, true)).toBe(0);
+  });
+  it("mantém autoavaliações separadas dos acertos objetivos", () => {
+    const cards = [
+      {
+        id: "a",
+        reviews: [{ on: "2026-12-06", grade: 2 }],
+        reps: 1,
+        interval_days: 1,
+        due_date: "2026-12-07",
+      },
+      { id: "b", reps: 3, interval_days: 21, due_date: "2026-12-06" },
+    ] as PracticeCard[];
+    expect(flashcardReviewStats(cards, "2026-12-06")).toEqual({
+      reviewed: 1,
+      mastered: 1,
+      due: 1,
+      objective: 0,
+      objectiveCorrect: 0,
+      self: 1,
+      ai: 0,
+    });
+  });
+  it("aplica a regra de acidificação e limita o uso do ano escolar em todos os modos do tutor", () => {
+    expect(scientificQualityInstructions).toContain("Acidificação significa diminuição do pH");
+    expect(scientificQualityInstructions).toContain("nunca são evidência científica");
+    for (const mode of ["teacher", "evaluator", "review"] as const)
+      expect(tutorInstructions(mode, "standard")).toContain(scientificQualityInstructions);
+  });
+});
 import { loginAllowed } from "@/lib/core/login-access";
 
 describe("restrição de login", () => {
@@ -2668,5 +2707,31 @@ describe("restrição de login", () => {
   });
   it("permite acesso normal quando a lista não foi configurada", () => {
     expect(loginAllowed("other@example.test", "")).toBe(true);
+  });
+});
+
+describe("contador da atualização da plataforma", () => {
+  const target = Date.parse(PLATFORM_UPDATE_AT);
+  it("usa meia-noite de Brasília e decompõe o tempo restante", () => {
+    expect(new Date(target).toISOString()).toBe("2027-02-01T03:00:00.000Z");
+    expect(platformUpdateCountdown(target - 90061000)).toEqual({
+      days: 1,
+      hours: 1,
+      minutes: 1,
+      seconds: 1,
+      reached: false,
+    });
+  });
+  it("não antecipa a chegada e não apresenta valores negativos", () => {
+    expect(platformUpdateCountdown(target - 1).seconds).toBe(1);
+    for (const now of [target, target + 86400000]) {
+      expect(platformUpdateCountdown(now)).toEqual({
+        days: 0,
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+        reached: true,
+      });
+    }
   });
 });

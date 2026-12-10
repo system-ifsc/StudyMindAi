@@ -95,6 +95,29 @@ describe("API autenticada de estudos", () => {
     await handleAssistant(request(body));
     expect(mocks.stream).toHaveBeenCalledTimes(3);
   });
+  it("compartilha geração simultânea sem duplicar chamada ou cobrança", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: crypto.randomUUID() } } });
+    mocks.stream.mockReturnValue({
+      text: new Promise((resolve) =>
+        setTimeout(
+          () =>
+            resolve(
+              JSON.stringify({ type: "text", title: "Resumo", content: "Resumo das fontes." }),
+            ),
+          30,
+        ),
+      ),
+    });
+    const body = { action: "generate", tool: "summary", material_id: id };
+    const responses = await Promise.all([
+      handleAssistant(request(body)),
+      handleAssistant(request(body)),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(await responses[0]!.json()).toEqual(await responses[1]!.json());
+    expect(mocks.stream).toHaveBeenCalledOnce();
+    expect(mocks.reserve).toHaveBeenCalledOnce();
+  });
   it("envia os bytes da imagem privada ao modelo junto da pergunta", async () => {
     mocks.get.mockResolvedValue({ id, name: "grafico.png", content: "Imagem anexada." });
     mocks.list.mockResolvedValue([

@@ -54,8 +54,10 @@ export function Panel({
       )}
     >
       {title && (
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold">{title}</h2>
+        <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <h2 className="min-w-0 [overflow-wrap:anywhere] font-display text-lg font-semibold">
+            {title}
+          </h2>
           {action}
         </div>
       )}

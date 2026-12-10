@@ -5723,3 +5723,192 @@ html[data-design="plasma"] :is(input, textarea, select):focus-visible {
     min-height: 110px;
   }
 }
+
+.platform-update {
+  grid-column: 1 / -1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(24px, 3vw, 42px);
+  border: 1px solid #395841;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 95% 0%, #315f3d66, transparent 65%), #101e17;
+  color: #f0f6ee;
+  box-shadow:
+    0 12px 32px -20px #07190d66,
+    inset 0 1px 0 #ffffff0a;
+}
+.platform-update-decoration {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(#a9d7ab17 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to right, transparent 15%, #000);
+}
+.platform-update-decoration span {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  right: -100px;
+  top: -140px;
+  border: 1px solid #b8e5b812;
+  border-radius: 50%;
+}
+.platform-update-decoration span:nth-child(2) {
+  width: 520px;
+  height: 520px;
+  right: -160px;
+  top: -200px;
+}
+.platform-update-decoration span:nth-child(3) {
+  width: 640px;
+  height: 640px;
+  right: -220px;
+  top: -260px;
+}
+.platform-update-copy {
+  flex: 1 1 300px;
+}
+.platform-update-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid #a7d8a72b;
+  border-radius: 6px;
+  background: #a7d8a70a;
+  color: #c1e7b8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.platform-update-copy h2 {
+  margin: 16px 0 12px;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(26px, 2.8vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+.platform-update-copy h2 span {
+  color: #b9e8a9;
+}
+.platform-update-copy p {
+  max-width: 370px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #b9c8bd;
+}
+.platform-update-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 16px;
+}
+.platform-update-tags span {
+  font-size: 10px;
+  color: #d3dfd2;
+}
+.platform-update-tags span::before {
+  content: "+";
+  color: #acd897;
+  margin-right: 5px;
+}
+.platform-update-copy time {
+  display: block;
+  margin-top: 16px;
+  font-size: 10px;
+  color: #a7b8ac;
+}
+.platform-update-countdown {
+  flex: 0 1 350px;
+  min-width: 0;
+}
+.platform-update-countdown-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  font-size: 10px;
+  color: #c0d1c3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.platform-update-countdown-label svg {
+  color: #b9e8a9;
+}
+.platform-update-clock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.platform-update-unit {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 6px 15px;
+  border: 1px solid #c1e3c126;
+  border-radius: 14px;
+  background: linear-gradient(155deg, #ecffe110, #ecffe103);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+.platform-update-unit strong {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.platform-update-unit:last-child strong {
+  color: #b9e8a9;
+}
+.platform-update-unit span {
+  margin-top: 10px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #afc4b4;
+}
+.platform-update-release {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 10px;
+  color: #acbeb0;
+}
+.platform-update-release > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #b9e8a9;
+}
+@media (max-width: 640px) {
+  .platform-update {
+    padding: 24px 20px;
+    gap: 24px;
+    border-radius: 20px;
+  }
+  .platform-update-copy {
+    flex-basis: 100%;
+  }
+  .platform-update-countdown {
+    flex-basis: 100%;
+  }
+  .platform-update-unit {
+    padding: 18px 6px 14px;
+  }
+  .platform-update-unit strong {
+    font-size: 32px;
+  }
+}

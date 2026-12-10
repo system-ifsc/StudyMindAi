@@ -31,6 +31,8 @@ const flashcardCache = new Map<string, Blob>();
 export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _signal: AbortSignal) {
   const isFlashcard =
     !!raw && typeof raw === "object" && "action" in raw && raw.action === "flashcard_audio";
+  const isMaterial =
+    !!raw && typeof raw === "object" && "action" in raw && raw.action === "material_audio";
   // Open tabs from the previous version keep their original part boundaries.
   const version =
     raw && typeof raw === "object" && "audio_version" in raw ? raw.audio_version : undefined;
@@ -54,7 +56,7 @@ export async function podcastAudio(raw: unknown, owner: string, repo: Repo, _sig
       .object({ material_id: z.string().uuid(), part: z.number().int().min(0).max(1000) })
       .parse(raw);
     material = (await repo.get("materials", body.material_id)) ?? undefined;
-    if (!material || material.folder !== "Podcasts")
+    if (!material || (!isMaterial && material.folder !== "Podcasts"))
       throw new Error("Podcast não encontrado nesta conta.");
     sourceId = material.id;
     content = material.content;

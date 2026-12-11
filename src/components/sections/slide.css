@@ -1,4 +1,5 @@
 .slide-workspace {
+  min-width: 0;
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
   border: 1px solid var(--border);
@@ -181,6 +182,7 @@
   padding-top: 14px;
 }
 .slide-fields {
+  min-inline-size: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 160px;
   gap: 18px;
@@ -188,6 +190,7 @@
   padding-top: 22px;
 }
 .slide-fields label {
+  min-width: 0;
   display: grid;
   gap: 8px;
   font-size: 12px;
@@ -281,6 +284,8 @@
   max-height: 100dvh;
 }
 .slide-ai-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 24px;
   padding: 28px;
@@ -293,11 +298,13 @@
   );
 }
 .slide-ai-fields {
+  min-inline-size: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 180px;
   gap: 18px;
 }
 .slide-ai-fields label {
+  min-width: 0;
   display: grid;
   gap: 8px;
   font-size: 12px;
@@ -318,6 +325,36 @@
     grid-template-columns: 1fr;
   }
   .slide-ai-panel {
-    padding: 20px;
+    padding: 16px;
+  }
+}
+
+.slide-toolbar > div,
+.slide-controls > div {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.slide-ai-panel input,
+.slide-ai-panel textarea,
+.slide-fields input,
+.slide-fields textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.slide-thumbnail {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .slide-ai-panel > div > div {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .slide-ai-panel button {
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+  }
+  .slide-presenter[role="dialog"] {
+    padding: max(44px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
   }
 }

@@ -1,4 +1,9 @@
 /** Server-only configuration for a Chat Completions compatible provider. */
+export function aiRequestTimeoutMs() {
+  const seconds = Number(process.env["AI_REQUEST_TIMEOUT_SECONDS"] || 180);
+  return (Number.isFinite(seconds) && seconds >= 10 && seconds <= 600 ? seconds : 180) * 1000;
+}
+
 export function aiProviderConfig() {
   const apiKey = process.env["AI_API_KEY"]?.trim();
   const baseURL = process.env["AI_BASE_URL"]?.trim();

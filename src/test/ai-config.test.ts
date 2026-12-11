@@ -1,7 +1,17 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from "vitest";
-import { aiProviderConfig } from "@/lib/ai/config.server";
+import { aiProviderConfig, aiRequestTimeoutMs } from "@/lib/ai/config.server";
 afterEach(() => vi.unstubAllEnvs());
+it("permite respostas lentas com tempo limite configurável e limitado", () => {
+  vi.stubEnv("AI_REQUEST_TIMEOUT_SECONDS", "");
+  expect(aiRequestTimeoutMs()).toBe(180000);
+  vi.stubEnv("AI_REQUEST_TIMEOUT_SECONDS", "240");
+  expect(aiRequestTimeoutMs()).toBe(240000);
+  for (const value of ["NaN", "0", "601"]) {
+    vi.stubEnv("AI_REQUEST_TIMEOUT_SECONDS", value);
+    expect(aiRequestTimeoutMs()).toBe(180000);
+  }
+});
 it("permite IA local sem chave sem liberar provedores remotos sem credenciais", () => {
   vi.stubEnv("AI_API_KEY", "");
   vi.stubEnv("AI_MODEL", "modelo-local-instalado");

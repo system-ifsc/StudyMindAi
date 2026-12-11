@@ -142,6 +142,7 @@ describe("erros do provedor de IA", () => {
   it("explica chave inválida e modelo indisponível sem expor o erro bruto", () => {
     expect(assistantProviderError(401)).toContain("chave de API");
     expect(assistantProviderError(404)).toContain("modelo");
+    expect(assistantProviderError(504)).toContain("demorou mais que o limite");
     expect(assistantProviderError(500)).toBe("O assistente está indisponível no momento.");
   });
 });

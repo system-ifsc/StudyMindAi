@@ -33,7 +33,7 @@ import { academicRequest } from "./academic.server";
 import { quadraticFacts, verifiedQuotes } from "@/lib/core/tutoring";
 import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, type ModelMessage } from "ai";
-import { aiProviderConfig } from "./config.server";
+import { aiProviderConfig, aiRequestTimeoutMs } from "./config.server";
 import {
   ASSISTANT_NAME,
   scientificQualityInstructions,
@@ -640,7 +640,7 @@ async function handleAssistantOperation(request: Request) {
         abortSignal: AbortSignal.any([
           request.signal,
           responseAbort.signal,
-          AbortSignal.timeout(60000),
+          AbortSignal.timeout(aiRequestTimeoutMs()),
         ]),
         onError: ({ error }: { error: unknown }) => {
           failure = error;
@@ -783,7 +783,9 @@ async function handleAssistantOperation(request: Request) {
         statusCode?: number;
         data?: { error?: { code?: string; type?: string } };
       };
-      const status = error.statusCode ?? 500;
+      const timedOut =
+        (e as Error)?.name === "TimeoutError" || (failure as Error)?.name === "TimeoutError";
+      const status = timedOut ? 504 : (error.statusCode ?? 502);
       const msg = assistantProviderError(
         status,
         error.data?.error?.code ?? error.data?.error?.type,

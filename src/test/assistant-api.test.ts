@@ -77,6 +77,18 @@ describe("API autenticada de estudos", () => {
     expect(response.status).toBe(503);
     expect((await response.json()).error).toContain("temporariamente sobrecarregado");
   });
+  it("informa quando o provedor excede o tempo de resposta", async () => {
+    mocks.stream.mockImplementationOnce((options) => {
+      const error = new DOMException("Timeout", "TimeoutError");
+      options.onError({ error });
+      return { text: Promise.reject(error) };
+    });
+    const response = await handleAssistant(
+      request({ action: "generate", tool: "slides", topic: "Biologia" }),
+    );
+    expect(response.status).toBe(504);
+    expect((await response.json()).error).toContain("demorou mais que o limite");
+  });
   it("gera slides validados pelo servidor usando o provedor autenticado", async () => {
     const deck = {
       version: 1,

@@ -8,6 +8,8 @@ export const scientificQualityInstructions = `Precisão: confira conceitos, sina
 
 /** Erros do provedor nunca devem expor respostas brutas ou credenciais. */
 export function assistantProviderError(status: number, code?: string) {
+  if (status === 408 || status === 504)
+    return "A IA demorou mais que o limite para responder. Tente novamente ou reduza o conteúdo enviado.";
   if (status === 402 || code === "insufficient_quota" || code === "credit_balance_exhausted")
     return "A cota ou os créditos de API disponíveis acabaram. Aguarde a renovação ou use as ferramentas manuais. Nenhum serviço pago foi habilitado.";
   if (status === 401)

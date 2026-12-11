@@ -66,6 +66,17 @@ describe("API autenticada de estudos", () => {
     mocks.reserve.mockResolvedValue(vi.fn().mockResolvedValue(undefined));
   });
   afterEach(() => vi.unstubAllEnvs());
+  it("preserva a indisponibilidade do provedor quando o SDK rejeita sem saída", async () => {
+    mocks.stream.mockImplementationOnce((options) => {
+      options.onError({ error: { statusCode: 503 } });
+      return { text: Promise.reject(new Error("No output generated")) };
+    });
+    const response = await handleAssistant(
+      request({ action: "generate", tool: "slides", topic: "Arduino" }),
+    );
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("temporariamente sobrecarregado");
+  });
   it("gera slides validados pelo servidor usando o provedor autenticado", async () => {
     const deck = {
       version: 1,

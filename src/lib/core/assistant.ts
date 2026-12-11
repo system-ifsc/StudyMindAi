@@ -17,6 +17,8 @@ export function assistantProviderError(status: number, code?: string) {
     return "O modelo de IA configurado não está disponível. Verifique o modelo no servidor.";
   if (status === 429)
     return "O provedor atingiu o limite de solicitações. Aguarde um pouco e tente de novo.";
+  if (status === 503)
+    return "O modelo de IA está temporariamente sobrecarregado. Tente novamente em instantes ou configure outro modelo no servidor.";
   return "O assistente está indisponível no momento.";
 }
 

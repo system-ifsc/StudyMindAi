@@ -779,7 +779,7 @@ async function handleAssistantOperation(request: Request) {
         })),
       });
     } catch (e) {
-      const error = e as {
+      const error = (failure ?? e) as {
         statusCode?: number;
         data?: { error?: { code?: string; type?: string } };
       };

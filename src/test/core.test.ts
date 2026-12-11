@@ -2735,3 +2735,46 @@ describe("contador da atualização da plataforma", () => {
     }
   });
 });
+
+// Presentations use the existing material repository and a versioned document format.
+import { changeSlide, newSlideDeck, readSlideDeck } from "@/lib/core/slides";
+describe("apresentações", () => {
+  it("valida o formato salvo e rejeita documentos incompatíveis", () => {
+    const deck = newSlideDeck();
+    expect(readSlideDeck(JSON.stringify(deck))).toEqual(deck);
+    expect(readSlideDeck("not json")).toBeNull();
+    expect(readSlideDeck(JSON.stringify({ ...deck, version: 2 }))).toBeNull();
+    expect(readSlideDeck(JSON.stringify({ ...deck, slides: [] }))).toBeNull();
+  });
+  it("duplica sem alterar o original, reordena e mantém ao menos um slide", () => {
+    const deck = newSlideDeck();
+    expect(changeSlide(deck, 0, "remove").slides).toHaveLength(1);
+    const copied = changeSlide(deck, 0, "duplicate");
+    expect(copied.slides).toHaveLength(2);
+    expect(deck.slides).toHaveLength(1);
+    copied.slides[1]!.title = "Segundo";
+    expect(copied.slides[0]!.title).toBe(deck.slides[0]!.title);
+    expect(changeSlide(copied, 1, "up").slides[0]!.title).toBe("Segundo");
+    expect(changeSlide(copied, 0, "remove").slides[0]!.title).toBe("Segundo");
+    expect(changeSlide(deck, -1, "duplicate")).toBe(deck);
+  });
+  it("limita a apresentação a 50 slides", () => {
+    const deck = newSlideDeck();
+    deck.slides = Array.from({ length: 50 }, () => ({ title: "Título", body: "", notes: "" }));
+    expect(changeSlide(deck, 0, "duplicate").slides).toHaveLength(50);
+  });
+});
+
+it("valida a saída de slides da IA e exige o formato solicitado", async () => {
+  const { studyPrompt } = await import("@/lib/core/study-tools");
+  const output = { type: "slides", deck: newSlideDeck() };
+  expect(parseStudyOutput(JSON.stringify(output), "slides")).toEqual(output);
+  expect(() => parseStudyOutput(JSON.stringify(output), "summary")).toThrow();
+  expect(() =>
+    parseStudyOutput(JSON.stringify({ ...output, deck: { ...output.deck, slides: [] } }), "slides"),
+  ).toThrow();
+  expect(studyPrompt("slides", 8, 3, "standard", "Células")).toContain("8 slides");
+  expect(studyPrompt("slides", 8, 3, "standard", "Células", true)).toContain(
+    "Use exclusivamente o material fornecido",
+  );
+});

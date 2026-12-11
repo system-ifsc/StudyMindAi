@@ -66,6 +66,33 @@ describe("API autenticada de estudos", () => {
     mocks.reserve.mockResolvedValue(vi.fn().mockResolvedValue(undefined));
   });
   afterEach(() => vi.unstubAllEnvs());
+  it("gera slides validados pelo servidor usando o provedor autenticado", async () => {
+    const deck = {
+      version: 1,
+      title: "Células",
+      theme: "midnight",
+      slides: [{ title: "Núcleo", body: "Contém DNA.", notes: "Explique a função do núcleo." }],
+    };
+    mocks.stream.mockReturnValueOnce({
+      text: Promise.resolve(JSON.stringify({ type: "slides", deck })),
+    });
+    const response = await handleAssistant(
+      request({ action: "generate", tool: "slides", topic: "Biologia celular", count: 6 }),
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json()).output).toEqual({ type: "slides", deck });
+    expect(mocks.stream.mock.calls[0]![0].messages.at(-1).content).toContain("6 slides");
+    expect(mocks.reserve).toHaveBeenCalledOnce();
+  });
+  it("rejeita apresentação inválida retornada pela IA", async () => {
+    mocks.stream.mockReturnValueOnce({
+      text: Promise.resolve(JSON.stringify({ type: "slides", deck: { slides: [] } })),
+    });
+    const response = await handleAssistant(
+      request({ action: "generate", tool: "slides", topic: "Tema inválido de teste" }),
+    );
+    expect(response.status).toBe(502);
+  });
   it("recusa usuários banidos e sessões revogadas antes de chamar a IA", async () => {
     mocks.getUser.mockResolvedValueOnce({
       data: { user: { id, banned_until: new Date(Date.now() + 86400000).toISOString() } },

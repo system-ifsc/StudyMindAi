@@ -354,7 +354,7 @@ export function StudyTools({
                 disabled={ai.busy || saving}
               >
                 {(Object.entries(studyActions) as [StudyAction, string][])
-                  .filter(([key]) => !allowed || allowed.includes(key))
+                  .filter(([key]) => key !== "slides" && (!allowed || allowed.includes(key)))
                   .map(([key, label]) => (
                     <option key={key} value={key}>
                       {label}

@@ -36,6 +36,7 @@ const colors = [
   ["green", "Verde", "oklch(0.45 0.135 145)"],
   ["amber", "Âmbar", "oklch(0.53 0.14 65)"],
   ["gray", "Cinza", "oklch(0.52 0 0)"],
+  ["black", "Preto", "oklch(0.15 0 0)"],
 ] as const;
 const labels = {
   design: "Design da plataforma",
@@ -54,6 +55,7 @@ const values: Record<string, string> = {
   green: "Verde",
   amber: "Âmbar",
   gray: "Cinza",
+  black: "Preto",
   manrope: "Manrope",
   arial: "Arial",
   georgia: "Georgia",

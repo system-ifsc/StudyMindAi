@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useTable } from "@/hooks/use-data";
-import { FlashcardHub } from "./FlashcardHub";
 import { FlashcardPractice, type FlashcardPracticeHandle } from "./FlashcardPractice";
 import { PodcastStudio } from "./PodcastStudio";
 import { FlashcardSetEditor } from "./FlashcardSetEditor";
@@ -12,9 +11,11 @@ import { today } from "@/lib/core/dates";
 import { flashcardCollections, resolveFlashcardSet } from "@/lib/core/flashcards";
 import { modes } from "./flashcard-modes";
 import type { Mode } from "./flashcard-modes";
+import { FlashcardChat } from "./FlashcardChat";
 
 export function Flashcards({ go }: { go?: (section: string) => void }) {
   const [podcastOpen, setPodcastOpen] = useState(false);
+  const [chatSelection, setChatSelection] = useState<Mode | "podcast" | null>("cards");
   const [mode, setMode] = useState<Mode | null>(null);
   const [source, setSource] = useState<"manual" | "material" | "topic" | null>(null);
   const [selectedSet, setSelectedSet] = useState("");
@@ -42,6 +43,24 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
     if (!practice.current || (await practice.current.finish())) action();
   }
 
+  if (chatSelection) {
+    return (
+      <FlashcardChat
+        selection={chatSelection}
+        onBack={() => (go ? go("painel") : window.history.back())}
+        onSelect={setChatSelection}
+        onOpen={() => {
+          if (chatSelection === "podcast") setPodcastOpen(true);
+          else {
+            setSource(null);
+            setMode(chatSelection);
+          }
+          setChatSelection(null);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="fc-workspace fc-screen-home mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
       <header className="fc-topbar">
@@ -61,7 +80,10 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
           <button
             type="button"
             className="mb-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
-            onClick={() => setPodcastOpen(false)}
+            onClick={() => {
+              setPodcastOpen(false);
+              setChatSelection("podcast");
+            }}
           >
             ← Voltar aos flashcards
           </button>
@@ -77,6 +99,7 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
             className="mb-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
             onClick={() =>
               void leavePractice(() => {
+                setChatSelection(mode);
                 setMode(null);
                 setCreatedIds(null);
               })
@@ -192,13 +215,7 @@ export function Flashcards({ go }: { go?: (section: string) => void }) {
               <Button onClick={() => void cards.refetch()}>Tentar novamente</Button>
             </div>
           ) : null}
-          <FlashcardHub
-            onMode={(next) => {
-              setSource(null);
-              setMode(next);
-            }}
-            onPodcast={() => setPodcastOpen(true)}
-          />
+          <Button onClick={() => setChatSelection("cards")}>Abrir chat de estudo</Button>
         </>
       )}
     </div>

@@ -75,13 +75,15 @@ export function useAssistantSession() {
     },
     { invalidate: ["study_conversations"], success: "Nome atualizado" },
   );
-  const deleteConversation = useSave<string>(
-    async (r, id) => {
-      await removeConversation(r, id);
-      if (conversationId === id) {
-        setConversationId("");
-        setInput("");
-        setError("");
+  const deleteConversation = useSave<string | string[]>(
+    async (r, value) => {
+      for (const id of typeof value === "string" ? [value] : value) {
+        await removeConversation(r, id);
+        if (conversationId === id) {
+          setConversationId("");
+          setInput("");
+          setError("");
+        }
       }
     },
     {
@@ -92,7 +94,7 @@ export function useAssistantSession() {
         "study_message_feedback",
         "generated_question_sets",
       ],
-      success: "Conversa excluída",
+      success: "Exclusão concluída",
     },
   );
   async function changeContext(values: {
@@ -262,9 +264,13 @@ export function useAssistantSession() {
     }
   }
 
-  async function send(e: FormEvent, regenerateText?: string) {
+  async function send(e: FormEvent, regenerateText?: string, activityContext?: string) {
     e.preventDefault();
-    const text = regenerateText ?? input.trim();
+    const rawText = regenerateText ?? input.trim();
+    const text =
+      rawText && activityContext
+        ? `Contexto da atividade: ${activityContext}.\n${rawText}`
+        : rawText;
     if (!text || busy || attaching || deleteConversation.isPending || status !== "ready" || unsaved)
       return;
     const lastUserIndex = msgs.map((m) => m.role).lastIndexOf("user");

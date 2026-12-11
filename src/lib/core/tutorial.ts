@@ -66,9 +66,9 @@ export const TUTORIAL_STEPS = [
   },
   {
     target: "assistente",
-    title: "Conheça o Study IA",
+    title: "Conheça o Assistente IA",
     description:
-      "Acesse Study IA no menu Mais. Ele ajuda com seus estudos quando o provedor de IA está configurado; caso contrário, você verá um aviso.",
+      "Acesse Assistente IA no menu Mais. Ele ajuda com seus estudos quando o provedor de IA está configurado; caso contrário, você verá um aviso.",
   },
   {
     target: "videos",

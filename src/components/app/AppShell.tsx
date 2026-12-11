@@ -1,10 +1,11 @@
 import { CreditBalance } from "./CreditBalance";
+import { SectionTransition } from "./SectionTransition";
 import { useAccountPresence, useAdminAccess } from "@/hooks/use-admin";
 import { StartupPending } from "@/components/brand/StartupScreen";
 import { useReveal } from "@/hooks/use-reveal";
 import { BackLink } from "@/components/navigation/BackLink";
 import { TutorialProvider } from "./WelcomeTutorial";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Loading } from "./ui";
 import {
@@ -45,6 +46,18 @@ type Mode = "real" | "demo";
 
 function MobileNavigation({ mode, current }: { mode: Mode; current: string }) {
   const { setOpenMobile, openMobile } = useSidebar();
+  const dockRef = useRef<HTMLElement>(null);
+  const [dockWidth, setDockWidth] = useState(360);
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const observer = new ResizeObserver(() => {
+      const width = dock.getBoundingClientRect().width;
+      if (width > 0) setDockWidth(width);
+    });
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, []);
   const tabs = [
     { key: "painel", label: "Início", icon: Home },
     { key: "planejador", label: "Meu plano", icon: CalendarDays },
@@ -52,14 +65,30 @@ function MobileNavigation({ mode, current }: { mode: Mode; current: string }) {
     { key: "flashcards", label: "Revisar", icon: Layers },
   ];
   const selected = ["atividades", "calendario"].includes(current) ? "planejador" : current;
+  const activeIndex = openMobile ? 4 : tabs.findIndex((tab) => tab.key === selected);
+  const notchCenter = 12 + ((dockWidth - 24) * ((activeIndex < 0 ? 4 : activeIndex) + 0.5)) / 5;
+  const notchStart = Math.max(2, notchCenter - 38);
+  const notchEnd = Math.min(dockWidth - 2, notchCenter + 38);
   return (
-    <nav aria-label="Navegação principal" className="mobile-dock md:hidden">
+    <nav ref={dockRef} aria-label="Navegação principal" className="mobile-dock md:hidden">
+      <svg
+        className="dock-surface"
+        viewBox={`0 0 ${dockWidth} 100`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d={`M 2 52 Q 2 24 ${Math.min(30, notchStart)} 24 H ${notchStart} C ${notchCenter - 30} 24 ${notchCenter - 36} 65 ${notchCenter} 65 C ${notchCenter + 36} 65 ${notchCenter + 30} 24 ${notchEnd} 24 H ${Math.max(dockWidth - 30, notchEnd)} Q ${dockWidth - 2} 24 ${dockWidth - 2} 52 V 70 Q ${dockWidth - 2} 98 ${dockWidth - 30} 98 H 30 Q 2 98 2 70 Z`}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           to={mode === "demo" ? "/demo/$section" : "/app/$section"}
           params={{ section: tab.key }}
           aria-current={selected === tab.key ? "page" : undefined}
+          data-raised={!openMobile && selected === tab.key ? true : undefined}
           className="dock-item"
           data-tour={tab.key}
         >
@@ -77,6 +106,7 @@ function MobileNavigation({ mode, current }: { mode: Mode; current: string }) {
         aria-label="Mais opções"
         aria-expanded={openMobile}
         data-active={!tabs.some((tab) => tab.key === selected) || undefined}
+        data-raised={activeIndex === 4 || activeIndex < 0 ? true : undefined}
       >
         <span className="dock-icon">
           <Grid2X2 className="size-5" aria-hidden />
@@ -224,9 +254,11 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
           <header className="app-topbar sticky top-0 z-10 flex h-20 items-center gap-1.5 px-3 sm:gap-3 sm:px-6">
             <SidebarTrigger aria-label="Abrir ou recolher menu" />
             <nav aria-label="Trilha" className="app-topbar-heading min-w-0 flex-1 text-sm">
-              <span className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:block">
-                Seu espaço de estudo
-              </span>
+              {sec.key !== "flashcards" && (
+                <span className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:block">
+                  Seu espaço de estudo
+                </span>
+              )}
               <span className="block break-words text-sm font-bold leading-tight text-foreground sm:mt-0.5 sm:text-base">
                 {sec.key === "painel" ? "StudyMind" : sec.label}
               </span>
@@ -289,20 +321,23 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
                 ))}
               </nav>
             )}
-            <div key={sec.key} className="section-transition">
-              <Suspense
-                fallback={
-                  <StartupPending>
-                    <Loading />
-                  </StartupPending>
-                }
-              >
+            <Suspense
+              key={sec.key}
+              fallback={
+                <StartupPending>
+                  <Loading />
+                </StartupPending>
+              }
+            >
+              <SectionTransition key={sec.key}>
                 <sec.Component go={go} />
-              </Suspense>
-            </div>
+              </SectionTransition>
+            </Suspense>
           </div>
         </SidebarInset>
-        {sec.key !== "admin" && <MobileNavigation mode={mode} current={sec.key} />}
+        {sec.key !== "admin" && sec.key !== "flashcards" && sec.key !== "assistente" && (
+          <MobileNavigation mode={mode} current={sec.key} />
+        )}
       </div>
     </TutorialProvider>
   );

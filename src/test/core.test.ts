@@ -1,3 +1,4 @@
+import { dayPeriod } from "@/lib/core/dates";
 import { PLATFORM_UPDATE_AT, platformUpdateCountdown } from "@/lib/core/platform-update";
 import {
   educationSchema,
@@ -964,6 +965,7 @@ describe("preferências da interface", () => {
   it("começa em verde e preserva uma cor escolhida anteriormente", () => {
     expect(parsePreferences({}).color).toBe("green");
     expect(parsePreferences({ color: "violet" }).color).toBe("violet");
+    expect(parsePreferences({ color: "black" }).color).toBe("black");
   });
   it("recupera configurações inválidas sem aplicar valores arbitrários", () => {
     expect(parsePreferences({ color: "invalid", font: "invalid" })).toEqual(defaultPreferences);
@@ -2778,4 +2780,17 @@ it("valida a saída de slides da IA e exige o formato solicitado", async () => {
   expect(studyPrompt("slides", 8, 3, "standard", "Células", true)).toContain(
     "Use exclusivamente o material fornecido",
   );
+});
+
+describe("paisagem pelo horário local", () => {
+  it("troca o período nos limites de manhã, tarde e noite", () => {
+    expect(dayPeriod(0)).toBe("night");
+    expect(dayPeriod(5)).toBe("night");
+    expect(dayPeriod(6)).toBe("morning");
+    expect(dayPeriod(11)).toBe("morning");
+    expect(dayPeriod(12)).toBe("afternoon");
+    expect(dayPeriod(17)).toBe("afternoon");
+    expect(dayPeriod(18)).toBe("night");
+    expect(dayPeriod(23)).toBe("night");
+  });
 });

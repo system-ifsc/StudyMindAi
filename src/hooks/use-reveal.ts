@@ -10,8 +10,13 @@ export function useReveal(section?: string) {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        for (const [index, entry] of visible.entries()) {
+          (entry.target as HTMLElement).style.setProperty(
+            "--reveal-delay",
+            `${Math.min(index * 55, 220)}ms`,
+          );
           entry.target.setAttribute("data-revealed", "true");
           observer.unobserve(entry.target);
         }
@@ -27,9 +32,15 @@ export function useReveal(section?: string) {
       }
       root
         .querySelectorAll(
-          ".study-panel:not([data-revealed]), .stat-card:not([data-revealed]), .study-shortcut:not([data-revealed]), .welcome-features article:not([data-revealed])",
+          ".study-panel:not([data-revealed]), .stat-card:not([data-revealed]), .study-shortcut:not([data-revealed]), .welcome-features article:not([data-revealed]), .section-transition > div > :not(.grid):not([data-revealed])",
         )
-        .forEach((element) => observer.observe(element));
+        .forEach((element) => {
+          // Reveal one surface per branch, avoiding movement stacked on its children.
+          const parent = element.parentElement?.closest(
+            ".study-panel, .stat-card, .study-shortcut, .section-transition > div > :not(.grid)",
+          );
+          if (!parent || !root.contains(parent)) observer.observe(element);
+        });
     };
     motionPreference.addEventListener("change", observe);
     observe();

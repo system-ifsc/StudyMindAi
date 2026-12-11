@@ -339,7 +339,7 @@ describe("API autenticada de estudos", () => {
     ];
     await handleAssistant(request({ messages, mode: "teacher", level: "simple" }));
     const call = mocks.stream.mock.calls[0]![0];
-    expect(call.instructions).toContain("Study IA");
+    expect(call.instructions).toContain("Assistente IA");
     expect(call.instructions).toContain("mude a abordagem");
     expect(call.instructions).toContain("sem entregar a solução");
     expect(call.instructions).not.toContain("termine com uma pergunta de compreensão");

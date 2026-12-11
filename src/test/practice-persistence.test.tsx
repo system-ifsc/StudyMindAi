@@ -13,12 +13,18 @@ const originalStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
 beforeEach(() => {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   const values = new Map<string, string>();
-  Object.defineProperty(window, "localStorage", { configurable: true, value: {
-    get length() { return values.size; },
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-    removeItem: (key: string) => values.delete(key), clear: () => values.clear(),
-  } });
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      get length() {
+        return values.size;
+      },
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+      clear: () => values.clear(),
+    },
+  });
 });
 const schema = z.object({ answer: z.string() });
 afterEach(() => {

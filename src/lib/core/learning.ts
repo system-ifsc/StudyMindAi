@@ -79,8 +79,8 @@ export function learningRecommendations(
   const pending = dueCards(cards, ref).length;
   if (pending)
     recommendations.push({
-      title: "Revisar cartões",
-      reason: `${pending} cartões chegaram à data de revisão.`,
+      title: "Estudar com Flashcards",
+      reason: "Reforce o que aprendeu e pratique no seu ritmo.",
       section: "flashcards",
     });
   const next = tasks

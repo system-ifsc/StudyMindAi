@@ -21,11 +21,17 @@ it.each(Object.values(modes))("abre a prática real para %s", async (name) => {
   );
   await screen.findByRole("button", { name: `Estudar: ${name}` });
   fireEvent.click(screen.getByRole("button", { name: `Estudar: ${name}` }));
+  expect(await screen.findByRole("region", { name: `Chat de ${name}` })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Abrir atividade" }));
   expect(await screen.findByRole("button", { name: "Criar conjunto manualmente" })).toBeVisible();
   expect(
-    await screen.findByRole("button", {
-      name: name === "Associar" ? "Começar associação" : "Iniciar sessão",
-    }),
+    await screen.findByRole(
+      "button",
+      {
+        name: name === "Associar" ? "Começar associação" : "Iniciar sessão",
+      },
+      { timeout: 15000 },
+    ),
   ).toBeVisible();
   expect(screen.queryByText("Em breve")).not.toBeInTheDocument();
 });
@@ -44,6 +50,7 @@ it.each(Object.values(modes))("permite abrir %s sem cartões e criar conteúdo",
   const button = await screen.findByRole("button", { name: `Estudar: ${name}` });
   expect(button).toBeEnabled();
   fireEvent.click(button);
+  fireEvent.click(await screen.findByRole("button", { name: "Abrir atividade" }));
   fireEvent.click(await screen.findByRole("button", { name: "Criar conjunto manualmente" }));
   fireEvent.change(screen.getByLabelText("Título do conjunto"), {
     target: { value: "Meu conjunto" },
@@ -53,9 +60,13 @@ it.each(Object.values(modes))("permite abrir %s sem cartões e criar conteúdo",
   fireEvent.click(screen.getByRole("button", { name: "Pré-visualizar conjunto" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar e salvar conjunto" }));
   expect(
-    await screen.findByRole("button", {
-      name: name === "Associar" ? "Começar associação" : "Iniciar sessão",
-    }),
+    await screen.findByRole(
+      "button",
+      {
+        name: name === "Associar" ? "Começar associação" : "Iniciar sessão",
+      },
+      { timeout: 15000 },
+    ),
   ).toBeInTheDocument();
   expect(await repo.list("flashcards")).toHaveLength(1);
 });

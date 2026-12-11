@@ -1,10 +1,25 @@
 import { planningScenario } from "@/lib/core/planner";
 import { ExamSprint } from "./ExamSprint";
 import { useEffect, useState } from "react";
-import { Cpu, AlertTriangle } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  Clock3,
+  Cpu,
+  Flame,
+  Info,
+  Pencil,
+  SlidersHorizontal,
+  Target,
+  AlertTriangle,
+} from "lucide-react";
 import { useProfile, useTable } from "@/hooks/use-data";
-import { Empty, ErrorState, Loading, PageHeader, Panel } from "@/components/app/ui";
-import { Badge } from "@/components/ui/badge";
+import { Empty, ErrorState, Loading, Panel } from "@/components/app/ui";
+import { completion, streak } from "@/lib/core/metrics";
+import { weekdayIndex } from "@/lib/core/dates";
+import "./Planner.css";
 import { formatBR, formatMinutes, today, WEEKDAYS_SHORT } from "@/lib/core/dates";
 import { buildAdaptivePlan } from "@/lib/core/adaptive-plan";
 import type { SectionProps } from "./registry";
@@ -72,87 +87,126 @@ export function Planner({ go }: SectionProps) {
   );
   const top = focus;
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Planejador"
-        description={`Distribui suas atividades pendentes nos próximos ${horizon} dias conforme sua disponibilidade e os prazos.`}
-      />
-      <ExamSprint />
-      <div className="flex items-start gap-3 rounded-2xl border bg-surface p-4 text-sm">
-        <Cpu className="mt-0.5 size-4 text-primary" aria-hidden />
-        <p>
-          <strong>Algoritmo determinístico, não IA.</strong> Adapta prioridades aos acertos dos
-          simulados e ao foco 80/20, respeitando os prazos. Desconta sessões já registradas e
-          redistribui atividades atrasadas nos dias disponíveis. Blocos de no mínimo {minBlock} min.
-          Mesmos dados → mesmo plano.
-        </p>
-      </div>
-      <Panel title="Minha semana mudou">
-        <p className="mb-3 text-sm text-muted-foreground">
-          Simule sua disponibilidade a partir de hoje, sem alterar o perfil.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label htmlFor="scenario-days">Dias sem disponibilidade a partir de hoje</Label>
-            <Input
-              id="scenario-days"
-              type="number"
-              min={0}
-              max={7}
-              value={unavailableDays}
-              onChange={(e) =>
-                setUnavailableDays(
-                  Math.max(0, Math.min(7, Math.floor(Number(e.target.value) || 0))),
-                )
-              }
-            />
+    <div className="planner-page space-y-4">
+      <header className="planner-hero">
+        <div className="planner-hero-icon">
+          <CalendarDays aria-hidden />
+        </div>
+        <div className="planner-hero-copy">
+          <h1>Planejamento</h1>
+          <p>Organize seus estudos, distribua atividades e mantenha o foco.</p>
+        </div>
+        <div className="planner-hero-art" aria-hidden="true">
+          <svg className="planner-calendar" viewBox="0 0 144 144" fill="none">
+            <ellipse className="planner-calendar-shadow" cx="73" cy="128" rx="43" ry="6" />
+            <g className="planner-calendar-body">
+              <rect
+                className="planner-calendar-back"
+                x="30"
+                y="29"
+                width="88"
+                height="88"
+                rx="20"
+                transform="rotate(8 74 73)"
+              />
+              <rect
+                className="planner-calendar-face"
+                x="22"
+                y="23"
+                width="92"
+                height="92"
+                rx="20"
+              />
+              <path
+                className="planner-calendar-top"
+                d="M42 23h52a20 20 0 0 1 20 20v9H22v-9a20 20 0 0 1 20-20Z"
+              />
+              <path className="planner-calendar-line" d="M23 52h90" />
+              <path className="planner-calendar-binding" d="M45 16v18M91 16v18" />
+              <g className="planner-calendar-days">
+                <rect x="39" y="65" width="13" height="12" rx="4" />
+                <rect x="62" y="65" width="13" height="12" rx="4" />
+                <rect x="85" y="65" width="13" height="12" rx="4" />
+                <rect x="39" y="87" width="13" height="12" rx="4" />
+                <rect x="62" y="87" width="13" height="12" rx="4" />
+              </g>
+              <g className="planner-calendar-badge">
+                <circle cx="108" cy="106" r="22" />
+                <path className="planner-calendar-check" d="m98 106 7 7 13-15" />
+              </g>
+            </g>
+            <g className="planner-calendar-sparkles">
+              <path d="m123 30 2-6 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" />
+              <circle cx="15" cy="80" r="3" />
+              <circle cx="123" cy="64" r="2" />
+            </g>
+          </svg>
+        </div>
+      </header>
+      <button className="planner-back" onClick={() => go("painel")}>
+        <ArrowLeft aria-hidden /> Voltar ao painel
+      </button>
+      <nav className="planner-tabs" aria-label="Navegação do planejamento">
+        <button aria-current="page">
+          <CalendarDays aria-hidden />
+          <span>Plano de estudos</span>
+        </button>
+        <button onClick={() => go("atividades")}>
+          <ClipboardCheck aria-hidden />
+          <span>Atividades</span>
+        </button>
+        <button onClick={() => go("calendario")}>
+          <CalendarDays aria-hidden />
+          <span>Calendário</span>
+        </button>
+      </nav>
+      <Panel
+        className="planner-overview"
+        title="Visão do plano"
+        action={<span className="planner-period">Próximos {horizon} dias</span>}
+      >
+        <div className="planner-stats">
+          <div>
+            <BookOpen aria-hidden />
+            <strong>{completion(tasks.data!).total}</strong>
+            <span>Atividades</span>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="scenario-minutes">Minutos disponíveis hoje (opcional)</Label>
-            <Input
-              id="scenario-minutes"
-              type="number"
-              min={0}
-              max={960}
-              value={minutesToday ?? ""}
-              placeholder="Usar disponibilidade habitual"
-              disabled={unavailableDays > 0}
-              onChange={(e) =>
-                setMinutesToday(
-                  e.target.value === ""
-                    ? null
-                    : Math.max(0, Math.min(960, Math.floor(Number(e.target.value) || 0))),
-                )
-              }
-            />
+          <div>
+            <Clock3 aria-hidden />
+            <strong>
+              {formatMinutes(blocks.reduce((total, block) => total + block.minutes, 0))}
+            </strong>
+            <span>Previstas</span>
+          </div>
+          <div>
+            <Target aria-hidden />
+            <strong>{completion(tasks.data!).pct}%</strong>
+            <span>Concluídas</span>
+          </div>
+          <div>
+            <Flame aria-hidden />
+            <strong>{streak(sessions.data!, t)} dias</strong>
+            <span>Sequência</span>
           </div>
         </div>
-        {(unavailableDays > 0 || minutesToday !== null) && (
-          <Button
-            className="mt-3"
-            variant="outline"
-            onClick={() => {
-              setUnavailableDays(0);
-              setMinutesToday(null);
-            }}
-          >
-            Voltar à rotina habitual
-          </Button>
-        )}
+        <p className="planner-stats-caption">
+          Atividades e conclusão gerais · sequência atual de estudo
+        </p>
       </Panel>
       <Panel
         title="Sua disponibilidade"
         action={
           <Button size="sm" variant="ghost" onClick={() => go("configuracoes")}>
-            Alterar
+            Alterar <Pencil className="size-4" aria-hidden />
           </Button>
         }
       >
-        <div className="flex flex-wrap gap-2 text-sm">
+        <div className="planner-week">
           {WEEKDAYS_SHORT.map((d, i) => (
-            <Badge key={d} variant="secondary">
-              {d}: {formatMinutes(p.availability[i] ?? 0)}
-            </Badge>
+            <div key={d} className={i === weekdayIndex(t) ? "is-today" : undefined}>
+              <span>{d}</span>
+              <strong>{formatMinutes(p.availability[i] ?? 0)}</strong>
+            </div>
           ))}
         </div>
       </Panel>
@@ -182,10 +236,82 @@ export function Planner({ go }: SectionProps) {
             />
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          A simulação não altera suas atividades.
+        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <Info className="size-4 text-primary" aria-hidden /> A simulação não altera suas
+          atividades.
         </p>
       </Panel>
+      <ExamSprint />
+      <aside className="planner-algorithm">
+        <Cpu aria-hidden />
+        <div>
+          <strong>Algoritmo determinístico, não IA.</strong>
+          <p>
+            Adapta prioridades aos acertos dos simulados e ao foco 80/20, respeitando os prazos.
+            Desconta sessões já registradas e redistribui atividades atrasadas nos dias disponíveis.
+            Blocos de no mínimo {minBlock} min. Mesmos dados → mesmo plano.
+          </p>
+        </div>
+        <BookOpen className="planner-algorithm-art" aria-hidden />
+      </aside>
+      <details className="planner-scenario">
+        <summary>
+          <SlidersHorizontal aria-hidden /> Minha semana mudou <span>Simular disponibilidade</span>
+        </summary>
+        <div className="pt-4">
+          <p className="mb-3 text-sm text-muted-foreground">
+            Simule sua disponibilidade a partir de hoje, sem alterar o perfil.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="scenario-days">Dias sem disponibilidade a partir de hoje</Label>
+              <Input
+                id="scenario-days"
+                type="number"
+                min={0}
+                max={7}
+                value={unavailableDays}
+                onChange={(e) =>
+                  setUnavailableDays(
+                    Math.max(0, Math.min(7, Math.floor(Number(e.target.value) || 0))),
+                  )
+                }
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="scenario-minutes">Minutos disponíveis hoje (opcional)</Label>
+              <Input
+                id="scenario-minutes"
+                type="number"
+                min={0}
+                max={960}
+                value={minutesToday ?? ""}
+                placeholder="Usar disponibilidade habitual"
+                disabled={unavailableDays > 0}
+                onChange={(e) =>
+                  setMinutesToday(
+                    e.target.value === ""
+                      ? null
+                      : Math.max(0, Math.min(960, Math.floor(Number(e.target.value) || 0))),
+                  )
+                }
+              />
+            </div>
+          </div>
+          {(unavailableDays > 0 || minutesToday !== null) && (
+            <Button
+              className="mt-3"
+              variant="outline"
+              onClick={() => {
+                setUnavailableDays(0);
+                setMinutesToday(null);
+              }}
+            >
+              Voltar à rotina habitual
+            </Button>
+          )}
+        </div>
+      </details>
       {unscheduled.length > 0 && (
         <div
           role="alert"

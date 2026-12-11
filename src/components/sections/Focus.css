@@ -1,0 +1,275 @@
+.focus-page {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.focus-page-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+.focus-page-header .page-heading {
+  margin: 0;
+  flex: 1;
+}
+.focus-header-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in oklab, var(--primary) 35%, var(--border));
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--primary) 9%, var(--card));
+  color: var(--primary);
+}
+.focus-header-icon svg {
+  width: 30px;
+  height: 30px;
+}
+.focus-header-art {
+  width: 78px;
+  height: 78px;
+  color: var(--primary);
+  opacity: 0.35;
+  transform: rotate(15deg);
+  stroke-width: 1;
+}
+.focus-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.focus-main {
+  min-width: 0;
+}
+.focus-page .focus-timer-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 24px;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      color-mix(in oklab, var(--primary) 7%, transparent),
+      transparent 70%
+    ),
+    var(--card);
+}
+.focus-dial {
+  position: relative;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  margin-bottom: 24px;
+}
+.focus-progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 10;
+}
+.focus-progress-track {
+  stroke: color-mix(in oklab, var(--primary) 12%, var(--border));
+}
+.focus-progress-value {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s linear;
+}
+.focus-dial-content {
+  position: absolute;
+  inset: 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+}
+.focus-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border: 1px solid color-mix(in oklab, var(--primary) 18%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 7%, var(--card));
+  font-size: 0.875rem;
+}
+.focus-mode svg {
+  color: var(--primary);
+}
+.focus-time {
+  font-size: clamp(3rem, 6vw, 4.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  margin: 16px 0 10px;
+}
+.focus-session-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+}
+.focus-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+.focus-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  flex-shrink: 0;
+}
+.focus-status > span[data-active="true"] {
+  background: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 12%, transparent);
+}
+.focus-controls {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.focus-controls > button {
+  border-radius: 999px;
+  min-height: 48px;
+}
+.focus-controls > button:first-child {
+  min-width: 180px;
+  flex-grow: 1;
+  max-width: 320px;
+}
+.focus-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.focus-stats > div {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+}
+.focus-stats svg {
+  color: var(--primary);
+  width: 24px;
+  height: 24px;
+  margin-bottom: 2px;
+}
+.focus-stats strong {
+  font-size: 1.25rem;
+}
+.focus-stats span {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.focus-page .focus-config {
+  border-radius: 24px;
+  padding: 26px;
+}
+.focus-config-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 26px;
+}
+.focus-config-title svg {
+  color: var(--primary);
+  width: 22px;
+}
+.focus-config :is(input, select) {
+  min-height: 50px;
+  border-radius: 14px;
+  margin-top: 6px;
+}
+.focus-help {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  padding-top: 10px;
+}
+.focus-help svg {
+  color: var(--primary);
+}
+.focus-config-note {
+  display: flex;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 22px;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+.focus-config-note svg {
+  color: var(--primary);
+  width: 22px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+@media (max-width: 767px) {
+  .focus-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .focus-page-header {
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .focus-header-icon {
+    width: 48px;
+    height: 48px;
+  }
+  .focus-header-icon svg {
+    width: 24px;
+  }
+  .focus-header-art {
+    display: none;
+  }
+  .focus-page-header h1 {
+    font-size: 1.6rem;
+  }
+  .focus-page-header p {
+    font-size: 0.85rem;
+  }
+  .focus-page .focus-timer-panel {
+    padding: 22px 18px;
+  }
+  .focus-time {
+    font-size: clamp(2.75rem, 15vw, 4.5rem);
+  }
+  .focus-page .focus-config {
+    padding: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-progress-value {
+    transition: none;
+  }
+}

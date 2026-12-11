@@ -39,12 +39,13 @@ export function ExamSprint() {
   );
   const steps = active ? examSprint(active.minutes) : [];
   return (
-    <Panel title="Prova amanhã · revisão com o tempo que você tem">
+    <Panel className="planner-review" title="Planejar revisão">
       <p className="mb-4 text-sm text-muted-foreground">
-        Escolha um material. Roteiro por algoritmo determinístico, com tempos estimados.
+        Crie uma revisão com base em uma prova ou conteúdo. Roteiro determinístico, com tempos
+        estimados.
       </p>
       <form
-        className="grid gap-3 sm:grid-cols-3"
+        className="grid gap-4 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           setError("");
@@ -105,7 +106,11 @@ export function ExamSprint() {
             required
           />
         </div>
-        <Button type="submit" disabled={materials.isLoading || !!materials.error || save.isPending}>
+        <Button
+          className="self-end rounded-2xl"
+          type="submit"
+          disabled={materials.isLoading || !!materials.error || save.isPending}
+        >
           Montar revisão
         </Button>
       </form>

@@ -39,3 +39,10 @@ export function formatMinutes(min: number): string {
 export function formatCount(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
+
+/** Período visual pelo horário local: dia das 6h às 18h. */
+export function dayPeriod(hour: number): "morning" | "afternoon" | "night" {
+  if (hour >= 6 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 18) return "afternoon";
+  return "night";
+}

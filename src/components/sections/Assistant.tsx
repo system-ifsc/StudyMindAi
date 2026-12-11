@@ -1,5 +1,5 @@
-import { ASSISTANT_NAME } from "@/lib/core/assistant";
 import { MaterialImage } from "@/components/app/MaterialImage";
+import { TwoLineMenuIcon } from "@/components/ui/two-line-menu-icon";
 import { detectKind } from "@/lib/core/files";
 import { useEffect, useRef, useState } from "react";
 import { CameraCapture } from "@/components/app/CameraCapture";
@@ -13,7 +13,6 @@ import {
   Paperclip,
   RotateCcw,
   MessageCircle,
-  PanelLeft,
   Pencil,
   Check,
   X,
@@ -65,6 +64,8 @@ export function Assistant() {
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const photosInput = useRef<HTMLInputElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(null);
   const {
     renameConversation,
@@ -185,10 +186,9 @@ export function Assistant() {
                     title="Conversas"
                     className="size-9 shrink-0 rounded-xl border-border/70 bg-background text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
                   >
-                    <PanelLeft className="size-4" aria-hidden />
+                    <TwoLineMenuIcon className="size-4" />
                   </Button>
                 </SheetTrigger>
-                <h1 className="text-base font-semibold">{ASSISTANT_NAME}</h1>
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col">
@@ -622,7 +622,72 @@ export function Assistant() {
             <Plus className="size-4" aria-hidden />
             Nova conversa
           </Button>
-          <h2 className="mb-3 mt-7 text-sm font-semibold">Conversas recentes</h2>
+          <div className="mt-7 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Conversas recentes</h2>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={
+                busy ||
+                !!unsaved ||
+                context.isPending ||
+                deleteConversation.isPending ||
+                renameConversation.isPending ||
+                !conversations.data?.length
+              }
+              onClick={() => {
+                setSelecting(!selecting);
+                setSelected([]);
+                setEditing(null);
+              }}
+            >
+              {selecting ? "Cancelar" : "Selecionar"}
+            </Button>
+          </div>
+          {selecting && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border p-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={deleteConversation.isPending}
+                onClick={() =>
+                  setSelected(
+                    selected.length === conversations.data?.length
+                      ? []
+                      : (conversations.data ?? []).map((item) => item.id),
+                  )
+                }
+              >
+                {selected.length === conversations.data?.length
+                  ? "Desmarcar todas"
+                  : "Selecionar todas"}
+              </Button>
+              <fieldset
+                disabled={!selected.length || deleteConversation.isPending}
+                className="flex items-center gap-1 disabled:opacity-50"
+              >
+                <span className="text-xs" aria-live="polite">
+                  {selected.length} selecionadas
+                </span>
+                <ConfirmDelete
+                  what={`${selected.length} conversas selecionadas`}
+                  onConfirm={() =>
+                    deleteConversation.mutate(selected, {
+                      onError: () => {
+                        setSelected([]);
+                        void conversations.refetch();
+                        void messages.refetch();
+                      },
+                      onSuccess: () => {
+                        setSelected([]);
+                        setSelecting(false);
+                      },
+                    })
+                  }
+                />
+              </fieldset>
+            </div>
+          )}
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
             {conversations.isLoading ? (
               <p className="py-4 text-sm text-muted-foreground">Carregando conversas…</p>
@@ -637,7 +702,25 @@ export function Assistant() {
                 .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
                 .map((conversation) => (
                   <div key={conversation.id} className="flex min-w-0 items-center gap-1">
-                    {editing?.id === conversation.id ? (
+                    {selecting ? (
+                      <label className="flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-4 hover:bg-accent">
+                        <input
+                          type="checkbox"
+                          className="mt-1 size-4 shrink-0 accent-primary"
+                          aria-label={`Selecionar ${conversation.title}`}
+                          checked={selected.includes(conversation.id)}
+                          disabled={deleteConversation.isPending}
+                          onChange={(event) =>
+                            setSelected((ids) =>
+                              event.target.checked
+                                ? [...ids, conversation.id]
+                                : ids.filter((id) => id !== conversation.id),
+                            )
+                          }
+                        />
+                        <span className="line-clamp-2 text-sm">{conversation.title}</span>
+                      </label>
+                    ) : editing?.id === conversation.id ? (
                       <form
                         className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border bg-muted/30 p-2"
                         onSubmit={(event) => {

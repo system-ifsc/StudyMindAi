@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { studyActionSchema, studyQuestionSchema } from "./study-tools";
 
-export const ASSISTANT_NAME = "Study IA";
+export const ASSISTANT_NAME = "Assistente IA";
 
 /** Regras comuns à conversa, geração e correção, sem chamadas extras ao provedor. */
 export const scientificQualityInstructions = `Precisão: confira conceitos, sinais, unidades, fórmulas e contradições antes de responder. Acidificação significa diminuição do pH (aumento da atividade de H+), inclusive quando a solução permanece básica; não significa aumento do pH. O ano escolar e o perfil pessoal servem apenas para adaptar linguagem e dificuldade, nunca são evidência científica nem explicação causal de um fenômeno. Não mencione dados pessoais sem necessidade. Se faltarem dados para cálculos, explicite a lacuna; apresente fórmula, substituição dos dados e resultado com unidades quando disponíveis. Diferencie fatos do material, conhecimento complementar e hipóteses. Não invente referências. Respeite o tamanho pedido e corrija erros anteriores identificados.`;

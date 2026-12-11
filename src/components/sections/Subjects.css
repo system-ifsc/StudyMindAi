@@ -1,0 +1,515 @@
+.subjects-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.subjects-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: relative;
+  min-height: 130px;
+  padding: 18px 8px;
+  overflow: hidden;
+}
+.subjects-hero h1 {
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.subjects-hero p {
+  color: var(--muted-foreground);
+  max-width: 370px;
+  margin-top: 4px;
+}
+.subjects-hero-icon,
+.subject-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border-radius: 18px;
+}
+.subjects-hero-icon {
+  width: 68px;
+  height: 68px;
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.subjects-hero-icon svg {
+  width: 36px;
+  height: 36px;
+}
+.subjects-hero-art {
+  margin-left: auto;
+  position: relative;
+  width: 155px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  isolation: isolate;
+}
+.subjects-art-halo {
+  position: absolute;
+  inset: 20% 8% 5%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--primary) 22%, transparent),
+    transparent 70%
+  );
+  filter: blur(10px);
+  animation: subjects-halo 4s ease-in-out infinite;
+  z-index: -1;
+}
+.subjects-hero-art .subjects-academic-art {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 8px 8px color-mix(in srgb, var(--primary) 18%, transparent));
+  animation: subjects-float 5s ease-in-out infinite;
+}
+.subjects-art-cap {
+  animation: subjects-cap 5s ease-in-out infinite;
+}
+.subjects-art-tassel {
+  transform-origin: 122px 77px;
+  animation: subjects-tassel 3s ease-in-out infinite;
+}
+.subjects-art-sparkles {
+  animation: subjects-sparkle 3s ease-in-out infinite;
+}
+@keyframes subjects-float {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1deg);
+  }
+}
+@keyframes subjects-cap {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes subjects-tassel {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes subjects-sparkle {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+@keyframes subjects-halo {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subjects-hero-art *,
+  .subjects-hero-art .subjects-academic-art {
+    animation: none;
+  }
+}
+.subjects-back {
+  align-self: flex-start;
+  margin-top: -16px;
+  padding-left: 0;
+}
+.subjects-course {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.subjects-course-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 13px 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 16px;
+}
+.subjects-course-label svg {
+  flex-shrink: 0;
+}
+.subjects-course > a {
+  height: auto;
+  min-height: 48px;
+  border-radius: 16px;
+}
+.subjects-semester {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 22px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--primary) 9%, var(--card)),
+    var(--card)
+  );
+}
+.subjects-semester h2,
+.subjects-section-title h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.subjects-semester p {
+  margin-top: 8px;
+  max-width: 480px;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+.subjects-semester-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.subjects-semester-art {
+  margin-left: auto;
+  align-self: center;
+  width: 85px;
+  height: 85px;
+  color: var(--primary);
+  opacity: 0.65;
+  transform: rotate(9deg);
+  flex-shrink: 0;
+  stroke-width: 1.3;
+}
+.subjects-overview {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 20px;
+  background: var(--card);
+}
+.subjects-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.subjects-section-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.subjects-section-title h2 svg {
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+}
+.subjects-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.1fr;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+.subjects-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 35%, var(--card));
+  border-radius: 18px;
+  min-height: 114px;
+}
+.subjects-stat svg {
+  color: var(--primary);
+  width: 25px;
+  height: 25px;
+  margin-bottom: 5px;
+}
+.subjects-stat strong {
+  font-size: clamp(1.1rem, 2.6vw, 1.65rem);
+  line-height: 1.4;
+}
+.subjects-stat span,
+.subjects-progress > span {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+.subjects-progress {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+}
+.subjects-ring {
+  width: 105px;
+  height: 105px;
+  padding: 9px;
+  border-radius: 50%;
+}
+.subjects-ring strong {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 1.5rem;
+}
+.subjects-list-title {
+  margin-top: 4px;
+}
+.subjects-list-title > button {
+  border-radius: 15px;
+}
+.subjects-search {
+  display: flex;
+  gap: 12px;
+}
+.subjects-search > div {
+  position: relative;
+  flex: 1;
+}
+.subjects-search > div > svg {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.subjects-search input {
+  height: 48px;
+  padding-left: 46px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.subjects-search > button {
+  height: 48px;
+  width: 48px;
+  border-radius: 16px;
+}
+.subjects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.subject-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  padding: 18px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.025);
+}
+.subject-accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+}
+.subject-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+}
+.subject-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.subject-content {
+  flex: 1;
+  min-width: 0;
+}
+.subject-content h3 {
+  font-weight: 700;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.subject-content p {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.subject-progress-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 7px;
+}
+.subject-progress-line > span {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.subject-track {
+  height: 8px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--muted);
+  flex: 1;
+  max-width: 360px;
+}
+.subject-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.subject-content .subject-time {
+  margin-top: 5px;
+  font-size: 0.72rem;
+}
+.subject-percent {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+  padding: 4px 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.subject-actions {
+  display: flex;
+}
+@media (max-width: 600px) {
+  .subjects-page {
+    gap: 18px;
+  }
+  .subjects-hero {
+    gap: 12px;
+    min-height: 110px;
+    padding-inline: 0;
+  }
+  .subjects-hero-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .subjects-hero-icon svg {
+    width: 28px;
+  }
+  .subjects-hero p {
+    font-size: 0.85rem;
+  }
+  .subjects-hero-art {
+    width: 82px;
+  }
+  .subjects-course {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .subjects-course-label {
+    flex-basis: 100%;
+    font-size: 0.9rem;
+  }
+  .subjects-course > a {
+    min-height: 38px;
+  }
+  .subjects-semester {
+    padding: 18px;
+    gap: 12px;
+  }
+  .subjects-semester-art {
+    display: none;
+  }
+  .subjects-overview {
+    padding: 14px;
+  }
+  .subjects-section-title h2 {
+    font-size: 1rem;
+    gap: 8px;
+  }
+  .subjects-section-title > button {
+    font-size: 0.75rem;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .subjects-section-title > button svg {
+    width: 15px;
+  }
+  .subjects-stats {
+    gap: 6px;
+  }
+  .subjects-stat {
+    min-height: 94px;
+    padding: 10px 3px;
+    border-radius: 13px;
+  }
+  .subjects-stat span,
+  .subjects-progress > span {
+    font-size: 0.65rem;
+  }
+  .subjects-ring {
+    width: 73px;
+    height: 73px;
+    padding: 7px;
+  }
+  .subjects-ring strong {
+    font-size: 1.1rem;
+  }
+  .subject-row {
+    padding: 14px 12px 14px 16px;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-radius: 17px;
+  }
+  .subject-icon {
+    width: 44px;
+    height: 48px;
+    border-radius: 12px;
+  }
+  .subject-content {
+    flex-basis: calc(100% - 140px);
+  }
+  .subject-content h3 {
+    font-size: 0.95rem;
+  }
+  .subject-progress-line {
+    gap: 7px;
+  }
+  .subject-progress-line > span {
+    font-size: 0.68rem;
+  }
+  .subject-percent {
+    font-size: 0.75rem;
+    padding: 3px 8px;
+  }
+  .subject-actions {
+    margin-left: auto;
+  }
+  .subject-actions button {
+    height: 28px;
+    width: 30px;
+  }
+}

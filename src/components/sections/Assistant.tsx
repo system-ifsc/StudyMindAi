@@ -450,7 +450,7 @@ export function Assistant() {
                 )}
                 <form
                   onSubmit={(e) => void send(e)}
-                  className="mx-auto flex w-full max-w-3xl shrink-0 items-end gap-2 rounded-[28px] border border-border/70 bg-muted/35 p-2.5 shadow-[0_4px_24px_-12px_rgba(0,0,0,0.25)] transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_hsl(var(--primary)/0.08)] sm:gap-3 sm:p-3"
+                  className="assistant-input-panel mx-auto flex w-full max-w-3xl shrink-0 items-end gap-2 rounded-[28px] border border-border/70 bg-muted/35 p-2.5 shadow-[0_4px_24px_-12px_rgba(0,0,0,0.25)] transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_8%,transparent)] sm:gap-3 sm:p-3"
                 >
                   <input
                     ref={attachmentInput}

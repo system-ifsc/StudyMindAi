@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const preferenceOptions = {
   design: ["classic", "plasma"],
-  color: ["violet", "rose", "blue", "green", "amber"],
+  color: ["violet", "rose", "blue", "green", "amber", "gray"],
   font: ["manrope", "arial", "georgia", "mono"],
   shape: ["rounded", "soft", "crisp"],
 } as const;

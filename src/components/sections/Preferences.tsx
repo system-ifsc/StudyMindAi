@@ -35,6 +35,7 @@ const colors = [
   ["blue", "Azul", "oklch(0.52 0.23 260)"],
   ["green", "Verde", "oklch(0.45 0.135 145)"],
   ["amber", "Âmbar", "oklch(0.53 0.14 65)"],
+  ["gray", "Cinza", "oklch(0.52 0 0)"],
 ] as const;
 const labels = {
   design: "Design da plataforma",
@@ -52,6 +53,7 @@ const values: Record<string, string> = {
   blue: "Azul",
   green: "Verde",
   amber: "Âmbar",
+  gray: "Cinza",
   manrope: "Manrope",
   arial: "Arial",
   georgia: "Georgia",
@@ -332,7 +334,7 @@ export function PreferencesSettings({ sections = [] }: { sections?: SettingsSect
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {design === "plasma"
-                      ? "Vidro translúcido, reflexos e luzes de plasma em toda a plataforma."
+                      ? "Vidro fosco, reflexos delicados e luz ambiente com profundidade."
                       : "Superfícies sólidas e um visual tranquilo para estudar."}
                   </span>
                 </button>

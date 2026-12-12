@@ -85,7 +85,6 @@ export function StartupScreen({ children }: { children: ReactNode }) {
           role="status"
           aria-label="Preparando StudyMind AI"
         >
-          <div className="startup-shape" aria-hidden="true" />
           <div className="startup-halo" aria-hidden="true" />
           <div className="startup-content" aria-hidden="true">
             <div className="startup-emblem">

@@ -891,17 +891,6 @@
   pointer-events: none;
   animation: splash-halo 2000ms 200ms ease both;
 }
-.startup-shape {
-  position: absolute;
-  width: 145vmax;
-  height: 145vmax;
-  border-radius: 36%;
-  background: var(--gradient-brand);
-  opacity: 0.07;
-  pointer-events: none;
-  transform: scale(0) rotate(-35deg);
-  animation: splash-expand 1500ms 1100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
 @keyframes splash-logo {
   from {
     opacity: 0;
@@ -918,11 +907,6 @@
   to {
     opacity: 1;
     transform: translateX(0);
-  }
-}
-@keyframes splash-expand {
-  to {
-    transform: scale(1) rotate(0);
   }
 }
 @keyframes splash-halo {
@@ -961,9 +945,6 @@
   }
   .startup-logo-loading {
     display: none;
-  }
-  .startup-shape {
-    transform: none;
   }
 }
 

@@ -6749,8 +6749,9 @@ html[data-design="plasma"] .design-choice[aria-pressed="true"] {
     font-size: 13px;
   }
   .overview-page .weekly-card .weekly-progress {
-    width: 74px;
-    height: 74px;
+    width: min(92px, 100%);
+    height: auto;
+    aspect-ratio: 1;
     grid-row: 2 / 4;
   }
   .overview-page .weekly-progress strong {

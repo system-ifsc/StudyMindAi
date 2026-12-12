@@ -5,6 +5,7 @@ export const preferenceOptions = {
   color: ["violet", "rose", "blue", "green", "amber", "gray", "black"],
   font: ["manrope", "arial", "georgia", "mono"],
   shape: ["rounded", "soft", "crisp"],
+  soundStyle: ["glass", "classic", "bubble", "wood", "bell"],
 } as const;
 
 export const preferenceSchema = z.object({
@@ -13,6 +14,7 @@ export const preferenceSchema = z.object({
   font: z.enum(preferenceOptions.font).default("manrope"),
   shape: z.enum(preferenceOptions.shape).default("rounded"),
   sound: z.boolean().default(true),
+  soundStyle: z.enum(preferenceOptions.soundStyle).default("glass"),
   vibration: z.boolean().default(false),
 });
 export type Preferences = z.infer<typeof preferenceSchema>;

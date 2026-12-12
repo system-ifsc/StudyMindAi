@@ -5690,6 +5690,42 @@ html[data-design="plasma"] :is(.focus-hero, .auth-brand-banner) {
       transparent 50%
     );
 }
+/* Black glass needs its own luminance: zero saturation alone also describes gray. */
+:root[data-design="plasma"][data-color="black"] {
+  --background: oklch(0.94 0 0);
+  --card: oklch(1 0 0 / 16%);
+  --surface: oklch(1 0 0 / 22%);
+  --sidebar: oklch(1 0 0 / 14%);
+  --plasma-control: oklch(0.15 0 0 / 8%);
+  --plasma-canvas:
+    radial-gradient(ellipse at 8% 12%, oklch(0.35 0 0 / 38%), transparent 46%),
+    radial-gradient(ellipse at 88% 32%, oklch(1 0 0 / 55%), transparent 44%),
+    radial-gradient(ellipse at 40% 88%, oklch(0.2 0 0 / 28%), transparent 48%);
+}
+:root.dark[data-design="plasma"][data-color="black"] {
+  --background: oklch(0.08 0 0);
+  --card: oklch(0.12 0 0 / 52%);
+  --surface: oklch(0.16 0 0 / 48%);
+  --sidebar: oklch(0.06 0 0 / 58%);
+  --popover: oklch(0.14 0 0 / 96%);
+  --border: oklch(1 0 0 / 22%);
+  --glass-edge: oklch(1 0 0 / 28%);
+  --glass-highlight: oklch(1 0 0 / 36%);
+  --glass-reflection: linear-gradient(
+    125deg,
+    oklch(1 0 0 / 10%),
+    oklch(1 0 0 / 2%) 34%,
+    transparent 52%,
+    oklch(1 0 0 / 4%)
+  );
+  --plasma-control: oklch(0.18 0 0 / 38%);
+  --plasma-control-edge: oklch(1 0 0 / 28%);
+  --plasma-control-glow: oklch(0.7 0 0 / 16%);
+  --plasma-canvas:
+    radial-gradient(ellipse at 5% 12%, oklch(0.29 0 0 / 45%), transparent 48%),
+    radial-gradient(ellipse at 95% 35%, oklch(0.32 0 0 / 30%), transparent 46%),
+    radial-gradient(ellipse at 35% 95%, oklch(0.2 0 0 / 35%), transparent 50%);
+}
 html[data-design="plasma"]
   :is(
     .glass-panel,
@@ -5827,7 +5863,9 @@ html[data-design="plasma"] .design-choice[aria-pressed="true"] {
 }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-design="plasma"],
-  :root.dark[data-design="plasma"] {
+  :root.dark[data-design="plasma"],
+  :root[data-design="plasma"][data-color="black"],
+  :root.dark[data-design="plasma"][data-color="black"] {
     --plasma-control: var(--background);
     --plasma-canvas: linear-gradient(transparent, transparent);
     --card: var(--background);
@@ -5843,7 +5881,9 @@ html[data-design="plasma"] .design-choice[aria-pressed="true"] {
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root[data-design="plasma"],
-  :root.dark[data-design="plasma"] {
+  :root.dark[data-design="plasma"],
+  :root[data-design="plasma"][data-color="black"],
+  :root.dark[data-design="plasma"][data-color="black"] {
     --card: var(--background);
     --surface: var(--background);
     --sidebar: var(--background);

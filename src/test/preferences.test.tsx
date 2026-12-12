@@ -21,6 +21,23 @@ afterEach(() => {
 });
 
 describe("configurações com revisão", () => {
+  it("descarta e salva a escolha de toque com revisão", async () => {
+    render(<PreferencesSettings />);
+    fireEvent.click(screen.getByRole("button", { name: /Notificações/ }));
+    const select = screen.getByRole("combobox", { name: "Tipo de toque" });
+    expect(select).toHaveValue("glass");
+    expect(screen.getAllByRole("option")).toHaveLength(5);
+    fireEvent.change(select, { target: { value: "wood" } });
+    expect(readPreferences().soundStyle).toBe("glass");
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(select).toHaveValue("glass");
+    fireEvent.change(select, { target: { value: "bell" } });
+    fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Sino delicado");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(readPreferences().soundStyle).toBe("bell");
+  });
   it("pré-visualiza, descarta e só persiste ao confirmar a revisão", async () => {
     render(<PreferencesSettings />);
     fireEvent.click(screen.getByRole("button", { name: /Aparência/ }));

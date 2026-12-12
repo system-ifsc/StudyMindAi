@@ -14,6 +14,8 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { NativeSelect } from "@/components/app/ui";
+import { playInteractionSound, soundLabels } from "@/lib/interaction-sound";
 import {
   Dialog,
   DialogContent,
@@ -44,9 +46,11 @@ const labels = {
   font: "Fonte do texto",
   shape: "Estilo",
   sound: "Som",
+  soundStyle: "Tipo de toque",
   vibration: "Vibração",
 };
 const values: Record<string, string> = {
+  ...soundLabels,
   classic: "Clássico",
   plasma: "Plasma Vidro",
   violet: "Violeta",
@@ -106,6 +110,14 @@ type SettingsSection = {
 };
 
 export function PreferencesSettings({ sections = [] }: { sections?: SettingsSection[] }) {
+  const previewAudio = useRef<AudioContext | null>(null);
+  const [previewError, setPreviewError] = useState("");
+  useEffect(
+    () => () => {
+      void previewAudio.current?.close().catch(() => {});
+    },
+    [],
+  );
   const committed = useRef(defaultPreferences);
   const [saved, setSaved] = useState(defaultPreferences);
   const [draft, setDraft] = useState(defaultPreferences);
@@ -460,6 +472,54 @@ export function PreferencesSettings({ sections = [] }: { sections?: SettingsSect
                 />
               }
             />
+          </div>
+          <div className="settings-list space-y-3 p-4" data-sound-preview>
+            <label htmlFor="sound-style" className="block text-sm font-semibold">
+              Tipo de toque
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <NativeSelect
+                id="sound-style"
+                value={draft.soundStyle}
+                onChange={(event) =>
+                  update("soundStyle", event.target.value as Preferences["soundStyle"])
+                }
+                className="min-w-0 flex-1"
+              >
+                {Object.entries(soundLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  try {
+                    if (!window.AudioContext) {
+                      setPreviewError("Este navegador não oferece prévia de áudio.");
+                      return;
+                    }
+                    const context =
+                      previewAudio.current ?? (previewAudio.current = new AudioContext());
+                    playInteractionSound(context, draft.soundStyle);
+                    setPreviewError("");
+                  } catch {
+                    setPreviewError("Não foi possível reproduzir a prévia neste navegador.");
+                  }
+                }}
+              >
+                <Volume2 className="size-4" aria-hidden /> Ouvir prévia
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Ouça antes de escolher, mesmo com o som desativado. Use Revisar para salvar seu toque.
+            </p>
+            {previewError && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {previewError}
+              </p>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
             Notificações push, mensagens e promoções ainda não estão disponíveis. A vibração depende

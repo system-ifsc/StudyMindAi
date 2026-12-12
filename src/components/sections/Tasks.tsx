@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { Plus, Pencil } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Check, Plus, Pencil } from "lucide-react";
 import { useInsert, useRemove, useTable, useUpdate } from "@/hooks/use-data";
 import {
   ConfirmDelete,
@@ -34,6 +34,12 @@ export function Tasks() {
     upd = useUpdate("tasks"),
     del = useRemove("tasks");
   const [edit, setEdit] = useState<Task | "new" | null>(null);
+  const [completion, setCompletion] = useState<{ title: string } | null>(null);
+  useEffect(() => {
+    if (!completion) return;
+    const timeout = window.setTimeout(() => setCompletion(null), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [completion]);
   const [q, setQ] = useState(""),
     [fSub, setFSub] = useState("all"),
     [fStatus, setFStatus] = useState("pending"),
@@ -93,15 +99,33 @@ export function Tasks() {
       );
   }
   const toggle = (x: Task) =>
-    upd.mutate({
-      id: x.id,
-      patch: { done: !x.done, completed_at: x.done ? null : new Date().toISOString() },
-    });
+    upd.mutate(
+      {
+        id: x.id,
+        patch: { done: !x.done, completed_at: x.done ? null : new Date().toISOString() },
+      },
+      {
+        onSuccess: () => setCompletion(x.done ? null : { title: x.title }),
+      },
+    );
   const subj = (id: string | null) => subjects.data?.find((s) => s.id === id);
   const cur = edit && edit !== "new" ? edit : null;
 
   return (
     <div>
+      <div className="task-completion-region" role="status" aria-live="polite" aria-atomic="true">
+        {completion && (
+          <div className="task-completion glass-floating" key={completion.title}>
+            <span className="task-completion-seal" aria-hidden="true">
+              <Check />
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold">Mais um passo concluído!</p>
+              <p className="truncate text-sm text-muted-foreground">{completion.title}</p>
+            </div>
+          </div>
+        )}
+      </div>
       <PageHeader
         title="Atividades"
         actions={
@@ -171,6 +195,7 @@ export function Tasks() {
             >
               <Checkbox
                 checked={x.done}
+                disabled={upd.isPending}
                 onCheckedChange={() => toggle(x)}
                 aria-label={`Marcar “${x.title}” como ${x.done ? "pendente" : "concluída"}`}
               />

@@ -1,3 +1,4 @@
+import { playInteractionSound } from "@/lib/interaction-sound";
 import { readPreferences } from "@/hooks/use-preferences";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,7 +29,9 @@ export function InteractionFeedback() {
       const control = event.target.closest<HTMLElement>(CONTROLS);
       if (
         !control ||
-        control.closest('[disabled], [aria-disabled="true"], [inert], [data-sound-toggle]')
+        control.closest(
+          '[disabled], [aria-disabled="true"], [inert], [data-sound-toggle], [data-sound-preview]',
+        )
       )
         return;
       const now = performance.now();
@@ -54,32 +57,7 @@ export function InteractionFeedback() {
       try {
         if (!window.AudioContext) return;
         const context = audio.current ?? (audio.current = new AudioContext());
-        const play = () => {
-          if (context.state !== "running") return;
-          const start = context.currentTime;
-          const gain = context.createGain();
-          gain.gain.setValueAtTime(0, start);
-          gain.gain.linearRampToValueAtTime(0.035, start + 0.005);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
-          gain.connect(context.destination);
-          const tone = context.createOscillator();
-          tone.type = "sine";
-          tone.frequency.setValueAtTime(880, start);
-          tone.frequency.exponentialRampToValueAtTime(520, start + 0.1);
-          tone.connect(gain);
-          tone.onended = () => {
-            tone.disconnect();
-            gain.disconnect();
-          };
-          tone.start(start);
-          tone.stop(start + 0.13);
-        };
-        if (context.state === "suspended")
-          void context
-            .resume()
-            .then(play)
-            .catch(() => {});
-        else play();
+        playInteractionSound(context, readPreferences().soundStyle);
       } catch {
         /* Unsupported or blocked audio must never interrupt navigation. */
       }

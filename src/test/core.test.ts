@@ -962,6 +962,20 @@ describe("posicionamento do tutorial", () => {
 import { parsePreferences, preferenceChanges, defaultPreferences } from "@/lib/core/preferences";
 
 describe("preferências da interface", () => {
+  it("migra o toque antigo e valida as opções de som", () => {
+    expect(parsePreferences({ color: "blue", sound: false })).toMatchObject({
+      color: "blue",
+      sound: false,
+      soundStyle: "glass",
+    });
+    for (const soundStyle of ["glass", "classic", "bubble", "wood", "bell"]) {
+      expect(parsePreferences({ soundStyle }).soundStyle).toBe(soundStyle);
+    }
+    expect(parsePreferences({ soundStyle: "invalid" })).toEqual(defaultPreferences);
+    expect(
+      preferenceChanges(defaultPreferences, { ...defaultPreferences, soundStyle: "bell" }),
+    ).toEqual(["soundStyle"]);
+  });
   it("começa em verde e preserva uma cor escolhida anteriormente", () => {
     expect(parsePreferences({}).color).toBe("green");
     expect(parsePreferences({ color: "violet" }).color).toBe("violet");

@@ -211,10 +211,14 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
           <SidebarFooter className="p-3">
             <div className="flex items-center gap-2 rounded-xl bg-sidebar-accent p-2 group-data-[collapsible=icon]:hidden">
               <span
-                className="grid size-8 place-items-center rounded-full bg-brand text-xs font-semibold text-primary-foreground"
+                className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-brand text-xs font-semibold text-primary-foreground"
                 aria-hidden
               >
-                {name.slice(0, 2).toUpperCase()}
+                {profile.data?.avatar_url ? (
+                  <img src={profile.data.avatar_url} alt="" className="size-full object-cover" />
+                ) : (
+                  name.slice(0, 2).toUpperCase()
+                )}
               </span>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium">{name}</p>
@@ -280,7 +284,15 @@ function AppShellContent({ mode, section }: { mode: Mode; section: string }) {
                 aria-label="Meu perfil"
                 className="profile-avatar"
               >
-                {name.slice(0, 1).toUpperCase()}
+                {profile.data?.avatar_url ? (
+                  <img
+                    src={profile.data.avatar_url}
+                    alt=""
+                    className="size-full rounded-full object-cover"
+                  />
+                ) : (
+                  name.slice(0, 1).toUpperCase()
+                )}
               </Link>
             </div>
           </header>

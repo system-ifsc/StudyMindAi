@@ -1,3 +1,4 @@
+import { ProfilePhotoPicker } from "@/components/app/ProfilePhotoPicker";
 import { CreditBalance } from "@/components/app/CreditBalance";
 import { accountDeletionConfirmed } from "@/lib/core/account-deletion";
 import { auth } from "@/lib/auth/client";
@@ -43,6 +44,7 @@ export function Settings() {
   const repo = useRepo(),
     qc = useQueryClient(),
     profile = useProfile();
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [p, setP] = useState<Profile | null>(null);
   const [pending, setPending] = useState<AnyBackup | null>(null),
     [importing, setImporting] = useState(false);
@@ -90,6 +92,7 @@ export function Settings() {
   const save = useSave<Profile>(
     (r, x) =>
       r.updateProfile({
+        avatar_url: x.avatar_url ?? null,
         display_name: x.display_name,
         course: requireCourse(x.course),
         objective: x.objective,
@@ -153,7 +156,7 @@ export function Settings() {
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (p) {
+    if (p && !photoBusy && !save.isPending) {
       const error = availabilityError(p.availability);
       if (error) toast.error(error);
       else save.mutate(p);
@@ -191,6 +194,12 @@ export function Settings() {
             content: p ? (
               <Panel>
                 <form onSubmit={submit} className="space-y-4">
+                  <ProfilePhotoPicker
+                    value={p.avatar_url}
+                    onChange={(avatar_url) => setP({ ...p, avatar_url })}
+                    disabled={save.isPending}
+                    onBusyChange={setPhotoBusy}
+                  />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="st-name">Nome</Label>
@@ -224,7 +233,7 @@ export function Settings() {
                     Total: {formatMinutes(p.availability.reduce((a, b) => a + b, 0))}/semana (vira a
                     meta semanal).
                   </p>
-                  <Button type="submit" disabled={save.isPending}>
+                  <Button type="submit" disabled={save.isPending || photoBusy}>
                     {save.isPending && <Spin />}Salvar
                   </Button>
                 </form>

@@ -49,6 +49,7 @@ const localAuth = {
           op: "auth:signup",
           email: input.email,
           password: input.password,
+          avatar_url: (input.options?.data as Record<string, unknown> | undefined)?.["avatar_url"],
           name: (input.options?.data as Record<string, unknown> | undefined)?.["name"],
         });
         if (data.session) changed("SIGNED_IN", data.session);

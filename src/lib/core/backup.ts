@@ -1,5 +1,6 @@
 import { academicProfileSchema } from "./academic";
 import { educationSchema } from "./education";
+import { avatarSchema } from "./avatar";
 import { z } from "zod";
 import { cardOrganizationSchema } from "./flashcards";
 
@@ -15,6 +16,7 @@ export const backupSchema = z
     profile: z.object({
       education: educationSchema.nullable().optional(),
       academic: academicProfileSchema.nullable().optional(),
+      avatar_url: avatarSchema.optional(),
       display_name: z.string().max(80),
       course: z.string().max(150),
       objective: z.string().max(300),

@@ -5,6 +5,7 @@ export interface Profile {
   id: string;
   education?: import("./education").Education | null | undefined;
   academic?: import("./academic").AcademicProfile | null | undefined;
+  avatar_url?: string | null | undefined;
   display_name: string;
   course: string;
   objective: string;

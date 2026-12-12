@@ -1,3 +1,4 @@
+import { avatarSchema } from "@/lib/core/avatar";
 import { readCreditBalance } from "./credits-client";
 import { verifyFullBackup, fullBackupAdditions, base64ToBytes } from "@/lib/core/full-backup";
 import { supabase } from "@/integrations/supabase/client";
@@ -122,6 +123,7 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
       patch = Object.fromEntries(
         Object.entries(patch).filter(([key]) =>
           [
+            "avatar_url",
             "display_name",
             "course",
             "education",
@@ -133,6 +135,8 @@ export function createCloudRepo(userId: string, client: SupabaseClient<Database>
           ].includes(key),
         ),
       );
+      if (patch.avatar_url !== undefined)
+        patch = { ...patch, avatar_url: avatarSchema.parse(patch.avatar_url) };
       if (patch.education != null)
         patch = { ...patch, education: educationSchema.parse(patch.education) };
       if (patch.course !== undefined) patch = { ...patch, course: requireCourse(patch.course) };

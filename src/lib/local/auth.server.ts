@@ -1,3 +1,4 @@
+import { avatarSchema } from "@/lib/core/avatar";
 import { sendAuthEmail } from "@/lib/auth/mail.server";
 import { loginAllowed } from "@/lib/core/login-access";
 import type { DatabaseSync } from "node:sqlite";
@@ -232,6 +233,7 @@ export async function handleLocalAuth(
       const recovery = randomBytes(24).toString("hex");
       const id = randomUUID();
       const profile = {
+        avatar_url: avatarSchema.parse(body["avatar_url"] ?? null),
         id,
         display_name: name,
         course: "",

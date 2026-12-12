@@ -2808,3 +2808,19 @@ describe("paisagem pelo horário local", () => {
     expect(dayPeriod(23)).toBe("night");
   });
 });
+
+import { avatarSchema, avatarFileError } from "@/lib/core/avatar";
+describe("foto de perfil", () => {
+  it("aceita foto opcional e limita formatos e tamanho", () => {
+    expect(avatarSchema.parse(null)).toBeNull();
+    expect(avatarSchema.parse("data:image/jpeg;base64,/9j/AA==")).toContain("image/jpeg");
+    expect(avatarSchema.safeParse("https://example.com/photo.jpg").success).toBe(false);
+    expect(avatarSchema.safeParse("data:image/svg+xml;base64,AAAA").success).toBe(false);
+    expect(avatarSchema.safeParse("data:image/jpeg;base64," + "A".repeat(90000)).success).toBe(
+      false,
+    );
+    expect(avatarFileError({ type: "image/png", size: 1024 })).toBeNull();
+    expect(avatarFileError({ type: "image/svg+xml", size: 1024 })).toBeTruthy();
+    expect(avatarFileError({ type: "image/jpeg", size: 6 * 1024 * 1024 })).toBeTruthy();
+  });
+});

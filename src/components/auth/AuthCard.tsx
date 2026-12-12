@@ -1,3 +1,4 @@
+import { ProfilePhotoPicker } from "@/components/app/ProfilePhotoPicker";
 import { isAuthConfigured, authUnavailableMessage, backendMode } from "@/lib/auth-config";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -53,6 +54,8 @@ export function AuthCard({
   restricted?: boolean;
 }) {
   const navigate = useNavigate();
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -65,7 +68,7 @@ export function AuthCard({
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || photoBusy) return;
     if (!isAuthConfigured()) return setError(authUnavailableMessage);
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email") || "").trim();
@@ -87,7 +90,10 @@ export function AuthCard({
         const { data, error } = await auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback`, data: { name } },
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            data: { name, ...(avatar ? { avatar_url: avatar } : {}) },
+          },
         });
         if (error) throw error;
         if (data.session) navigate({ to: "/onboarding" });
@@ -286,7 +292,7 @@ export function AuthCard({
                 variant="outline"
                 className="mt-6 h-11 w-full gap-2.5 rounded-full"
                 onClick={google}
-                disabled={busy || !isAuthConfigured()}
+                disabled={busy || photoBusy || !isAuthConfigured()}
               >
                 <GoogleG /> Continuar com Google
               </Button>
@@ -319,6 +325,14 @@ export function AuthCard({
                   maxLength={80}
                 />
               </div>
+            )}
+            {mode === "cadastro" && !forgot && (
+              <ProfilePhotoPicker
+                value={avatar}
+                onChange={setAvatar}
+                disabled={busy}
+                onBusyChange={setPhotoBusy}
+              />
             )}
             <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>
@@ -404,7 +418,7 @@ export function AuthCard({
             <Button
               type="submit"
               className="h-11 w-full rounded-full"
-              disabled={busy || !isAuthConfigured()}
+              disabled={busy || photoBusy || !isAuthConfigured()}
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {forgot ? "Enviar link" : mode === "login" ? "Entrar" : "Criar conta"}

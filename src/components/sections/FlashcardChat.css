@@ -659,9 +659,13 @@ html[data-design="plasma"] .fc-chat-shortcuts button[aria-pressed="true"] {
     var(--primary) 200deg,
     transparent 300deg 360deg
   );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   mask-composite: exclude;
   opacity: 0.8;
   animation: fc-composer-glow 4s linear infinite;
@@ -676,5 +680,48 @@ html[data-design="plasma"] .fc-chat-shortcuts button[aria-pressed="true"] {
   .fc-chat-add-trigger::after {
     animation: none;
     --fc-composer-glow-angle: 130deg;
+  }
+}
+
+/* Charcoal glass with diffuse light, matching the reference background. */
+:root body [role="dialog"].fc-chat-history-panel {
+  --foreground: #f5f5f5;
+  --muted-foreground: #b6b6b6;
+  --accent: #ffffff10;
+  --accent-foreground: #f5f5f5;
+  color: var(--foreground);
+  background:
+    radial-gradient(ellipse 10% 4% at 88% 10%, rgb(122 122 122 / 14%), transparent 100%),
+    radial-gradient(ellipse 24% 5% at 48% 46%, rgb(94 94 94 / 7%), transparent 100%),
+    radial-gradient(ellipse 13% 4% at 85% 85%, rgb(132 132 132 / 18%), transparent 100%),
+    linear-gradient(0deg, #222 0%, rgb(34 34 34 / 85%) 5%, transparent 20%),
+    linear-gradient(
+      90deg,
+      rgb(38 38 38 / 98%) 0%,
+      rgb(28 28 28 / 97%) 22%,
+      rgb(14 14 14 / 97%) 58%,
+      rgb(11 11 11 / 97%) 100%
+    );
+  border: 0;
+  border-radius: 0;
+  box-shadow: 24px 0 80px rgb(0 0 0 / 38%);
+  -webkit-backdrop-filter: blur(36px) saturate(0%);
+  backdrop-filter: blur(36px) saturate(0%);
+}
+
+:root body .fc-chat-history-backdrop {
+  background: rgb(9 9 9 / 94%);
+  -webkit-backdrop-filter: blur(30px) saturate(0%);
+  backdrop-filter: blur(30px) saturate(0%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root body [role="dialog"].fc-chat-history-panel {
+    background: linear-gradient(100deg, #262626, #090909 75%);
+  }
+  :root body [role="dialog"].fc-chat-history-panel,
+  :root body .fc-chat-history-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

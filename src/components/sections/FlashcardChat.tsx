@@ -192,7 +192,11 @@ export function FlashcardChat({
               </svg>
             </button>
           </SheetTrigger>
-          <SheetContent side="left" className="flex w-[min(90vw,380px)] flex-col">
+          <SheetContent
+            side="left"
+            overlayClassName="fc-chat-history-backdrop"
+            className="fc-chat-history-panel flex w-[min(90vw,380px)] flex-col"
+          >
             <SheetHeader className="pr-6 text-left">
               <SheetTitle>Histórico de conversas</SheetTitle>
               <SheetDescription>

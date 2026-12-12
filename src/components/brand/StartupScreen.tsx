@@ -7,5 +7,5 @@ export function StartupPending({ children }: { children: ReactNode }) {
 
 /** Keep server-rendered content accessible even if client hydration fails. */
 export function StartupScreen({ children }: { children: ReactNode }) {
-  return children;
+  return <div className="app-opening">{children}</div>;
 }

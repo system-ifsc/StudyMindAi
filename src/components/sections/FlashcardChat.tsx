@@ -5,7 +5,6 @@ import {
   Plus,
   Headphones,
   MessageCircle,
-  SquarePen,
   Pencil,
   Check,
   X,
@@ -194,28 +193,27 @@ export function FlashcardChat({
           </SheetTrigger>
           <SheetContent
             side="left"
-            overlayClassName="fc-chat-history-backdrop"
-            className="fc-chat-history-panel flex w-[min(90vw,380px)] flex-col"
+            className="flex w-[min(360px,90vw)] flex-col gap-5 bg-background p-5 sm:max-w-sm"
           >
-            <SheetHeader className="pr-6 text-left">
-              <SheetTitle>Histórico de conversas</SheetTitle>
-              <SheetDescription>
-                Retome uma conversa salva para continuar estudando.
-              </SheetDescription>
+            <SheetHeader className="pr-8 text-left">
+              <SheetTitle>Conversas</SheetTitle>
+              <SheetDescription>Inicie uma conversa ou retome o histórico.</SheetDescription>
             </SheetHeader>
             <Button
-              className="mt-5 shrink-0 gap-2"
+              size="sm"
+              className="w-full bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
               disabled={cannotSwitch}
               onClick={() => openConversation("")}
             >
-              <SquarePen aria-hidden className="size-4" /> Nova conversa
+              <Plus className="size-4" aria-hidden />
+              Nova conversa
             </Button>
-            <div
-              className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
-              aria-label="Conversas salvas"
-            >
+            <div className="mt-7 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Conversas recentes</h2>
+            </div>
+            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Conversas salvas">
               {chat.conversations.isPending && (
-                <p role="status" className="text-sm text-muted-foreground">
+                <p role="status" className="py-4 text-sm text-muted-foreground">
                   Carregando conversas…
                 </p>
               )}
@@ -234,9 +232,7 @@ export function FlashcardChat({
               {!chat.conversations.isPending &&
                 !chat.conversations.isError &&
                 !chat.conversations.data?.length && (
-                  <p className="text-sm text-muted-foreground">
-                    Suas conversas aparecerão aqui quando você começar a conversar.
-                  </p>
+                  <p className="px-3 py-4 text-xs text-muted-foreground">Nenhuma conversa ainda.</p>
                 )}
               {[...(chat.conversations.data ?? [])]
                 .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
@@ -244,7 +240,7 @@ export function FlashcardChat({
                   <div key={conversation.id} className="flex min-w-0 items-center gap-1">
                     {editing?.id === conversation.id ? (
                       <form
-                        className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border p-2"
+                        className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border bg-muted/30 p-2"
                         onSubmit={(event) => {
                           event.preventDefault();
                           if (!editing.title.trim() || cannotSwitch) return;
@@ -297,22 +293,22 @@ export function FlashcardChat({
                           aria-current={
                             chat.conversationId === conversation.id ? "true" : undefined
                           }
-                          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-3 text-left hover:bg-accent aria-[current=true]:bg-accent disabled:opacity-50"
+                          className="flex min-w-0 flex-1 items-start gap-3 rounded-xl px-3 py-4 text-left transition-colors hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground disabled:opacity-50"
                           onClick={() => openConversation(conversation.id)}
                         >
                           <MessageCircle
                             aria-hidden
-                            className="size-4 shrink-0 text-muted-foreground"
+                            className="mt-0.5 size-4 shrink-0 text-primary"
                           />
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">
+                            <span className="line-clamp-2 block text-sm font-medium leading-relaxed">
                               {conversation.title || "Conversa sem título"}
                             </span>
-                            {conversation.created_at && (
-                              <small className="text-muted-foreground">
-                                {new Date(conversation.created_at).toLocaleDateString("pt-BR")}
-                              </small>
-                            )}
+                            <span className="mt-1 block text-xs text-muted-foreground">
+                              {conversation.created_at
+                                ? new Date(conversation.created_at).toLocaleDateString("pt-BR")
+                                : "Conversa salva"}
+                            </span>
                           </span>
                         </button>
                         <fieldset

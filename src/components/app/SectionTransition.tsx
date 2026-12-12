@@ -9,10 +9,13 @@ export function SectionTransition({ children }: { children: ReactNode }) {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (!element?.animate || preference.matches) return;
 
-    const animation = element.animate([{ opacity: 0.35 }, { opacity: 1 }], {
-      duration: 180,
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-    });
+    const animation = element.animate(
+      [
+        { opacity: 0, transform: "translateY(8px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    );
     const stop = () => {
       if (preference.matches) animation.cancel();
     };

@@ -53,7 +53,7 @@ export function StartupScreen({ children }: { children: ReactNode }) {
     change();
     media.addEventListener("change", change);
     setPhase("opening");
-    const minimum = setTimeout(() => setElapsed(true), 3850);
+    const minimum = setTimeout(() => setElapsed(true), 2350);
     // A stalled network must still expose the route's own loading/error/retry UI.
     const maximum = setTimeout(() => setExpired(true), 8000);
     return () => {

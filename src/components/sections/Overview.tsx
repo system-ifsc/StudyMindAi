@@ -418,27 +418,12 @@ export function Overview({ go }: SectionProps) {
               <span>de {formatMinutes(goal)}</span>
             </div>
           </div>
-          <p className="weekly-description text-xs leading-relaxed text-muted-foreground">
-            Sessões registradas.
-          </p>
-          <Button
-            variant="ghost"
-            className="mt-3 w-full text-primary"
-            onClick={() => go("desempenho")}
-          >
-            Ver minha evolução <ArrowUpRight className="size-4" aria-hidden />
-          </Button>
         </Panel>
         <Panel className="streak-feature">
           <h2 className="flex items-center gap-2 font-semibold">
             <Flame className="size-5 text-primary" aria-hidden /> Sequência
           </h2>
           <strong>{formatCount(streak(ss, t), "dia", "dias")}</strong>
-          <p className="text-sm text-muted-foreground">
-            Consecutivos
-            <br />
-            estudando!
-          </p>
           <div className="streak-flame" aria-hidden="true">
             <svg viewBox="0 0 100 120" fill="none">
               <defs>

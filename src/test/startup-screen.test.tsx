@@ -70,10 +70,10 @@ function ReadyApp() {
   );
 }
 
-it("encerra em 4,5 segundos quando a rota e os dados estão prontos", () => {
+it("encerra em 3 segundos quando a rota e os dados estão prontos", () => {
   render(<ReadyApp />);
   act(() => vi.advanceTimersByTime(100));
-  act(() => vi.advanceTimersByTime(3750));
+  act(() => vi.advanceTimersByTime(2250));
   expect(screen.getByRole("status").dataset["phase"]).toBe("leaving");
   expect(document.querySelector(".startup-app")?.getAttribute("data-startup-phase")).toBe(
     "leaving",

@@ -1,41 +1,95 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { afterEach, expect, it } from "vitest";
-import { StartupPending, StartupScreen } from "@/components/brand/StartupScreen";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StartupReadiness, StartupScreen } from "@/components/brand/StartupScreen";
 
-afterEach(cleanup);
+vi.mock("@tanstack/react-router", () => ({ useRouterState: () => false }));
 
-it("mantém o HTML acessível antes da hidratação, inclusive em WebView", () => {
-  const html = renderToString(
-    <StartupScreen>
-      <button>Entrar na plataforma</button>
-    </StartupScreen>,
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
   );
-  expect(html).toContain("Entrar na plataforma");
-  expect(html).not.toContain("inert");
-  expect(html).not.toContain("startup-screen");
-  expect(html).not.toContain("aria-busy");
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
-it("não encobre a plataforma quando uma consulta ou seção permanece carregando", () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  function PendingQuery() {
-    useQuery({ queryKey: ["stalled"], queryFn: () => new Promise(() => {}) });
-    return <button>Gerenciar conta</button>;
-  }
-  const view = render(
-    <QueryClientProvider client={client}>
-      <StartupScreen>
-        <StartupPending>
-          <PendingQuery />
-        </StartupPending>
-      </StartupScreen>
-    </QueryClientProvider>,
+it("preserva HTML acessível se a hidratação falhar", () => {
+  const html = renderToString(
+    <StartupScreen>
+      <button>Entrar</button>
+    </StartupScreen>,
   );
-  expect(screen.getByRole("button", { name: "Gerenciar conta" }).closest("[inert]")).toBeNull();
-  expect(document.querySelector(".startup-screen")).toBeNull();
-  expect(document.body.style.overflow).not.toBe("hidden");
-  view.unmount();
-  client.clear();
+  expect(html).toContain("Entrar");
+  expect(html).not.toContain("inert");
+  expect(html).not.toContain('class="startup-screen"');
+});
+
+it("libera a rota quando o carregamento trava e não repete ao navegar", () => {
+  const view = render(
+    <StartupScreen>
+      <button>Entrar</button>
+    </StartupScreen>,
+  );
+  expect(screen.getByRole("status")).toBeTruthy();
+  expect(screen.getByText("Entrar").closest("[inert]")).not.toBeNull();
+  act(() => vi.advanceTimersByTime(8000));
+  expect(screen.getByRole("status").dataset["phase"]).toBe("leaving");
+  expect(document.querySelector(".startup-app")?.getAttribute("data-startup-phase")).toBe(
+    "leaving",
+  );
+  act(() => vi.advanceTimersByTime(650));
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("button", { name: "Entrar" }).closest("[inert]")).toBeNull();
+  view.rerender(
+    <StartupScreen>
+      <button>Painel</button>
+    </StartupScreen>,
+  );
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+function ReadyApp() {
+  const client = new QueryClient();
+  return (
+    <StartupScreen>
+      <QueryClientProvider client={client}>
+        <StartupReadiness />
+        <button>Painel</button>
+      </QueryClientProvider>
+    </StartupScreen>
+  );
+}
+
+it("encerra em 4,5 segundos quando a rota e os dados estão prontos", () => {
+  render(<ReadyApp />);
+  act(() => vi.advanceTimersByTime(100));
+  act(() => vi.advanceTimersByTime(3750));
+  expect(screen.getByRole("status").dataset["phase"]).toBe("leaving");
+  expect(document.querySelector(".startup-app")?.getAttribute("data-startup-phase")).toBe(
+    "leaving",
+  );
+  act(() => vi.advanceTimersByTime(650));
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("dispensa a sequência animada com movimento reduzido", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  render(<ReadyApp />);
+  act(() => vi.advanceTimersByTime(100));
+  act(() => vi.advanceTimersByTime(1));
+  expect(screen.queryByRole("status")).toBeNull();
 });

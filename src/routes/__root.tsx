@@ -1,5 +1,5 @@
 import { shouldReloadPageModule } from "@/lib/core/page-recovery";
-import { StartupScreen } from "@/components/brand/StartupScreen";
+import { StartupReadiness, StartupScreen } from "@/components/brand/StartupScreen";
 import { finishPasswordRecovery } from "@/lib/auth/recovery";
 import { redirectPasswordRecovery } from "@/lib/auth/recovery-routing";
 import { useMonitoring, reportClientError } from "@/hooks/use-monitoring";
@@ -200,6 +200,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <StartupReadiness />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <InteractionFeedback />
